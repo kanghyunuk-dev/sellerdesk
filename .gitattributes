@@ -1,0 +1,4 @@
+# Shell scripts must keep LF line endings.
+# On Windows (core.autocrlf=true) git would otherwise check them out with CRLF,
+# and bash fails on the trailing \r (hooks such as scripts/hooks/tdd-guard.sh stop working).
+*.sh text eol=lf

@@ -3,7 +3,7 @@
 Harness Step Executor — phase 내 step을 순차 실행하고 자가 교정한다.
 
 Usage:
-    python3 scripts/execute.py <phase-dir> [--push]
+    python3 scripts/execute.py <phase-dir> [--push] [--model <모델>]
 """
 
 import argparse
@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Optional
 
 ROOT = Path(__file__).resolve().parent.parent
+# 모든 step을 같은 모델로 실행한다. 전역 설정(~/.claude/settings.json)에 결과가 좌우되지 않게 명시한다
+DEFAULT_MODEL = "opus"
 
 
 @contextlib.contextmanager
@@ -60,13 +62,14 @@ class StepExecutor:
     FINALIZE_MSG = "chore({phase}): 페이즈 완료 처리"
     TZ = timezone(timedelta(hours=9))
 
-    def __init__(self, phase_dir_name: str, *, auto_push: bool = False):
+    def __init__(self, phase_dir_name: str, *, auto_push: bool = False, model: str = DEFAULT_MODEL):
         self._root = str(ROOT)
         self._phases_dir = ROOT / "phases"
         self._phase_dir = self._phases_dir / phase_dir_name
         self._phase_dir_name = phase_dir_name
         self._top_index_file = self._phases_dir / "index.json"
         self._auto_push = auto_push
+        self._model = model
 
         if not self._phase_dir.is_dir():
             print(f"ERROR: {self._phase_dir} not found")
@@ -240,7 +243,7 @@ class StepExecutor:
         # 프롬프트는 명령줄 인자가 아니라 stdin으로 전달한다.
         # Windows는 명령줄 전체 길이를 32,767자로 제한해서, 문서가 길어지면 인자로는 실행이 실패한다.
         result = subprocess.run(
-            ["claude", "-p", "--dangerously-skip-permissions", "--output-format", "json"],
+            ["claude", "-p", "--dangerously-skip-permissions", "--model", self._model, "--output-format", "json"],
             input=prompt,
             cwd=self._root, capture_output=True, text=True, timeout=1800,
         )
@@ -267,6 +270,7 @@ class StepExecutor:
         print(f"\n{'='*60}")
         print(f"  Harness Step Executor")
         print(f"  Phase: {self._phase_name} | Steps: {self._total}")
+        print(f"  Model: {self._model}")
         if self._auto_push:
             print(f"  Auto-push: enabled")
         print(f"{'='*60}")
@@ -413,9 +417,11 @@ def main():
     parser = argparse.ArgumentParser(description="Harness Step Executor")
     parser.add_argument("phase_dir", help="Phase directory name (e.g. 0-mvp)")
     parser.add_argument("--push", action="store_true", help="Push branch after completion")
+    parser.add_argument("--model", default=DEFAULT_MODEL,
+                        help=f"Claude model for every step (default: {DEFAULT_MODEL})")
     args = parser.parse_args()
 
-    StepExecutor(args.phase_dir, auto_push=args.push).run()
+    StepExecutor(args.phase_dir, auto_push=args.push, model=args.model).run()
 
 
 if __name__ == "__main__":

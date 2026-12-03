@@ -1,0 +1,16 @@
+{
+  "project": "SellerDesk",
+  "phase": "0-mvp",
+  "steps": [
+    { "step": 0, "name": "project-setup", "status": "pending" },
+    { "step": 1, "name": "domain-sample", "status": "pending" },
+    { "step": 2, "name": "csv-import", "status": "pending" },
+    { "step": 3, "name": "metrics-profit", "status": "pending" },
+    { "step": 4, "name": "metrics-ops", "status": "pending" },
+    { "step": 5, "name": "app-shell", "status": "pending" },
+    { "step": 6, "name": "analysis-pages", "status": "pending" },
+    { "step": 7, "name": "data-page", "status": "pending" },
+    { "step": 8, "name": "weekly-report", "status": "pending" },
+    { "step": 9, "name": "ai-comment", "status": "pending" }
+  ]
+}

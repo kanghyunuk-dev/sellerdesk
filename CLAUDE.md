@@ -1,17 +1,30 @@
-# 프로젝트: {프로젝트명}
+# 프로젝트: SellerDesk
+
+아마존·쿠팡 셀러를 위한 사내 운영 대시보드와 주간 리포트 자동화 도구. 판매·광고·정산·재고·발주 CSV를 올리면 SKU별 마진, 광고 효율, 재고·발주 상태를 보여 주고 주간 리포트를 만든다. 서버 DB 없이 브라우저에서만 데이터를 처리하는 MVP다.
 
 ## 기술 스택
-- {프레임워크 (예: Next.js 15)}
-- {언어 (예: TypeScript strict mode)}
-- {스타일링 (예: Tailwind CSS)}
+- Next.js 16 (App Router), TypeScript strict mode, Tailwind CSS
+- papaparse(CSV), idb-keyval(브라우저 저장), Recharts(차트), exceljs(엑셀), zod(AI 라우트 입력 검증)
+- @google/genai + server-only (AI 코멘트, 서버에서만)
+- Vitest + Testing Library + jsdom
+- 배포: Vercel
 
 ## 아키텍처 규칙
-- CRITICAL: {절대 지켜야 할 규칙 1 (예: 모든 API 로직은 app/api/ 라우트 핸들러에서만 처리)}
-- CRITICAL: {절대 지켜야 할 규칙 2 (예: 클라이언트 컴포넌트에서 직접 외부 API를 호출하지 말 것)}
-- {일반 규칙 (예: 컴포넌트는 components/ 폴더에, 타입은 types/ 폴더에 분리)}
+- CRITICAL: 계산은 `src/lib/`의 순수 함수로만 한다. 0으로 나누면 `null`을 돌려주고, 화면에는 "—"로 표시한다
+- CRITICAL: `src/lib/**`에서는 react와 next를 import하지 않는다 (ESLint로 강제)
+- CRITICAL: 외부 AI 호출은 `src/app/api/`와 `src/services/`에서만 한다. `src/services/`의 파일은 `import 'server-only'`로 시작한다. API 키에 `NEXT_PUBLIC_`를 붙이지 않고, `.env*` 파일은 커밋하지 않는다(`.env.example`만 빈 값으로 커밋). 환경변수는 요청 시점에 읽어서, 키가 없어도 build와 test가 통과해야 한다
+- CRITICAL: AI에는 집계 수치와 SKU 코드만 보낸다. 화면의 수치는 AI 응답이 아니라 `lib`의 계산 결과에서 가져온다
+- CRITICAL: 금액 필드에는 통화 접미사(`_usd`, `_krw`)를 붙이고, KRW 환산은 `toKrw`로만 한다. 날짜는 `YYYY-MM-DD` 문자열이고 `src/lib/metrics/period.ts`의 헬퍼로만 계산한다 (`new Date('YYYY-MM-DD')` 금지)
+- CRITICAL: SKU처럼 사용자 값을 키로 쓰는 집계에는 `Map`을 쓴다. 사용자 값과 AI 출력은 텍스트로만 렌더링한다 (`dangerouslySetInnerHTML` 금지)
+- CRITICAL: `src/lib/import/`의 함수는 예외를 던지지 않는다. 오류는 결과 객체에 담아 돌려준다
+- 폴더 구조와 모듈 시그니처는 `docs/ARCHITECTURE.md`, 화면과 플로우는 `docs/PRD.md`, 양식과 계산은 `docs/DATA_SPEC.md`, 스타일은 `docs/UI_GUIDE.md`를 따른다
+- 실제 회사·브랜드·상품명과 로고·사진을 쓰지 않는다. 샘플은 가상 브랜드 데이터다
+- 문서에 없는 기능, 파일, 추상화를 더하지 않는다
 
 ## 개발 프로세스
 - CRITICAL: 새 기능 구현 시 반드시 테스트를 먼저 작성하고, 테스트가 통과하는 구현을 작성할 것 (TDD)
+  - `scripts/hooks/tdd-guard.sh`가 테스트 파일(같은 폴더의 `<이름>.test.ts(x)`) 없이 `.ts`·`.tsx`를 쓰는 것을 막는다. 예외: `types/`, 설정 파일, Next.js의 `page`·`layout`·`error`·`loading`·`not-found`
+  - 컴포넌트와 Provider도 렌더링 테스트를 먼저 쓴다. 컴포넌트 테스트 파일 맨 위에 `// @vitest-environment jsdom`을 적는다
 - 커밋 메시지는 conventional commits 형식을 따를 것 (feat:, fix:, docs:, refactor:)
 
 ## Git 규칙

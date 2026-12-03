@@ -1,0 +1,30 @@
+name: 버전 태그
+
+# develop에 머지되면 개발 태그(vX.Y-dev.N), main에 머지(릴리스)되면 릴리스 태그(vX.Y)를 자동으로 붙인다.
+# 계산 규칙은 scripts/version-tag.sh 참고.
+
+on:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: write   # 태그를 push하기 위해 필요
+
+concurrency:
+  group: version-tag   # 머지가 연달아 일어나도 번호가 겹치지 않게 한 번에 하나씩 실행
+  cancel-in-progress: false
+
+jobs:
+  version-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # 기존 태그 전체가 있어야 다음 번호를 계산할 수 있다
+
+      - name: 버전 태그 붙이기 (develop → 개발 태그, main → 릴리스 태그)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then MODE=release; else MODE=dev; fi
+          bash scripts/version-tag.sh "$MODE"

@@ -3,6 +3,16 @@ node_modules/
 out/
 next-env.d.ts
 tsconfig.tsbuildinfo
+coverage/
+.vercel/
+__pycache__/
+
+# 환경변수 (API 키). 예시 파일만 커밋한다
+.env*
+!.env.example
+
+# 계획용 임시 파일 (커밋하지 않음)
+plan.md
 
 # phase execution outputs
 phases/**/phase*-output.json

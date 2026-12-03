@@ -20,6 +20,11 @@
 - main과 develop에는 직접 커밋하지 않는다. develop에서 feat-<작업명> 브랜치를 만들어 작업하고, develop으로 PR을 연다
 - scripts/execute.py는 develop 브랜치에서 실행한다 (실행한 브랜치를 기준으로 feat-<작업명> 브랜치가 만들어진다)
 
+## 버전 규칙
+- main에는 릴리스 태그 vX.Y를 붙인다 (예: v0.0, v0.1). 한 번 붙인 태그는 옮기지 않는다
+- develop에 PR이 머지되면 GitHub Actions(.github/workflows/dev-version-tag.yml)가 다음 버전의 개발 태그 vX.Y-dev.N을 자동으로 붙인다. 개발 태그는 직접 붙이지 않는다
+- 릴리스: develop → main PR을 머지한 뒤 main의 머지 커밋에 다음 버전 태그(vX.Y)를 붙인다. 이후 develop 개발 태그는 그다음 버전으로 이어진다 (예: v0.1 릴리스 후 v0.2-dev.1)
+
 ## 명령어
 npm run dev      # 개발 서버
 npm run build    # 프로덕션 빌드

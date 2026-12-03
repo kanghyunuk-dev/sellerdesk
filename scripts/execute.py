@@ -54,8 +54,10 @@ class StepExecutor:
     """Phase 디렉토리 안의 step들을 순차 실행하는 하네스."""
 
     MAX_RETRIES = 3
-    FEAT_MSG = "feat({phase}): step {num} — {name}"
-    CHORE_MSG = "chore({phase}): step {num} output"
+    # 커밋 메시지는 한국어로 남긴다 (conventional commits 접두사는 영어 그대로)
+    FEAT_MSG = "feat({phase}): {num}단계 — {name}"
+    CHORE_MSG = "chore({phase}): {num}단계 실행 결과 기록"
+    FINALIZE_MSG = "chore({phase}): 페이즈 완료 처리"
     TZ = timezone(timedelta(hours=9))
 
     def __init__(self, phase_dir_name: str, *, auto_push: bool = False):
@@ -389,7 +391,7 @@ class StepExecutor:
 
         self._run_git("add", "-A")
         if self._run_git("diff", "--cached", "--quiet").returncode != 0:
-            msg = f"chore({self._phase_name}): mark phase completed"
+            msg = self.FINALIZE_MSG.format(phase=self._phase_name)
             r = self._run_git("commit", "-m", msg)
             if r.returncode == 0:
                 print(f"  ✓ {msg}")

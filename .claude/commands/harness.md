@@ -132,12 +132,9 @@ npm test        # 테스트 통과
 ### E. 실행
 
 ```bash
-python3 scripts/execute.py {task-name}                 # 순차 실행 (모델: opus)
-python3 scripts/execute.py {task-name} --push          # 실행 후 push
-python3 scripts/execute.py {task-name} --model sonnet  # 다른 모델로 실행
+python3 scripts/execute.py {task-name}        # 순차 실행
+python3 scripts/execute.py {task-name} --push  # 실행 후 push
 ```
-
-모델은 `--model`로 정하고 기본값은 `opus`다. 모든 step이 같은 모델로 실행된다. 지정하지 않아도 사용자 전역 설정이 아니라 이 기본값을 쓰며, 실행 헤더에 모델이 표시된다. effort는 사용자 전역 설정을 따른다.
 
 execute.py가 자동으로 처리하는 것:
 

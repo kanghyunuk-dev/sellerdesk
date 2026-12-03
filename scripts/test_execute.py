@@ -495,50 +495,6 @@ class TestInvokeClaude:
 
         assert mock_run.call_args[1]["timeout"] == 1800
 
-    def test_default_model_is_opus(self, executor):
-        mock_result = MagicMock(returncode=0, stdout="{}", stderr="")
-        step = {"step": 2, "name": "ui"}
-
-        with patch("subprocess.run", return_value=mock_result) as mock_run:
-            executor._invoke_claude(step, "preamble")
-
-        cmd = mock_run.call_args[0][0]
-        assert cmd[cmd.index("--model") + 1] == "opus"
-
-    def test_passes_given_model(self, tmp_project, phase_dir):
-        with patch.object(ex, "ROOT", tmp_project):
-            inst = ex.StepExecutor("0-mvp", model="sonnet")
-        mock_result = MagicMock(returncode=0, stdout="{}", stderr="")
-        step = {"step": 2, "name": "ui"}
-
-        with patch("subprocess.run", return_value=mock_result) as mock_run:
-            inst._invoke_claude(step, "preamble")
-
-        cmd = mock_run.call_args[0][0]
-        assert cmd[cmd.index("--model") + 1] == "sonnet"
-
-
-# ---------------------------------------------------------------------------
-# 모델 선택 (--model)
-# ---------------------------------------------------------------------------
-
-class TestModelOption:
-    def test_header_shows_model(self, executor, capsys):
-        executor._print_header()
-        assert "Model: opus" in capsys.readouterr().out
-
-    def test_main_defaults_to_opus(self):
-        with patch.object(sys, "argv", ["execute.py", "0-mvp"]), \
-             patch.object(ex, "StepExecutor") as mock_cls:
-            ex.main()
-        assert mock_cls.call_args.kwargs["model"] == "opus"
-
-    def test_main_passes_model_option(self):
-        with patch.object(sys, "argv", ["execute.py", "0-mvp", "--model", "sonnet"]), \
-             patch.object(ex, "StepExecutor") as mock_cls:
-            ex.main()
-        assert mock_cls.call_args.kwargs["model"] == "sonnet"
-
 
 # ---------------------------------------------------------------------------
 # progress_indicator (= 이전 Spinner)

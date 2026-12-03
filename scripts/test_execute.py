@@ -247,7 +247,8 @@ class TestBuildPreamble:
 
     def test_includes_commit_example(self, executor):
         result = executor._build_preamble("", "")
-        assert "feat(mvp):" in result
+        # 커밋 메시지 예시는 한국어 형식이어야 한다
+        assert "feat(mvp): N단계 — <step-name>" in result
 
     def test_includes_rules(self, executor):
         result = executor._build_preamble("", "")
@@ -396,8 +397,9 @@ class TestCommitStep:
 
         commit_calls = [c for c in calls if c[0] == "commit"]
         assert len(commit_calls) == 2
-        assert "feat(mvp):" in commit_calls[0][2]
-        assert "chore(mvp):" in commit_calls[1][2]
+        # 커밋 메시지는 한국어로 남긴다
+        assert commit_calls[0][2] == "feat(mvp): 2단계 — ui"
+        assert commit_calls[1][2] == "chore(mvp): 2단계 실행 결과 기록"
 
     def test_no_code_changes_skips_feat_commit(self, executor):
         call_count = {"diff": 0}
@@ -417,6 +419,27 @@ class TestCommitStep:
         commit_msgs = [c[2] for c in calls if c[0] == "commit"]
         assert len(commit_msgs) == 1
         assert "chore" in commit_msgs[0]
+
+
+# ---------------------------------------------------------------------------
+# _finalize
+# ---------------------------------------------------------------------------
+
+class TestFinalize:
+    def test_phase_completed_commit_message_is_korean(self, executor, top_index):
+        executor._top_index_file = top_index
+        calls = []
+        def fake_git(*args):
+            calls.append(args)
+            if args[:2] == ("diff", "--cached"):
+                return MagicMock(returncode=1)
+            return MagicMock(returncode=0, stdout="", stderr="")
+        executor._run_git = fake_git
+
+        executor._finalize()
+
+        commit_msgs = [c[2] for c in calls if c[0] == "commit"]
+        assert commit_msgs == ["chore(mvp): 페이즈 완료 처리"]
 
 
 # ---------------------------------------------------------------------------

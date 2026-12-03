@@ -7,7 +7,7 @@
 - `/CLAUDE.md`
 - `/docs/ARCHITECTURE.md`
 - `/docs/ADR.md`
-- `/.gitignore` (이미 `.env*`, `plan.md`, `coverage/`, `.vercel/` 등이 들어 있다)
+- `/.gitignore` (이미 `.env*`, `coverage/`, `.vercel/` 등이 들어 있다)
 - `/.claude/settings.json`, `/scripts/hooks/tdd-guard.sh` (이 세션에서 동작하는 훅)
 - `/.github/workflows/version-tag.yml` (기존 워크플로 형식)
 
@@ -49,7 +49,7 @@ npm run lint
 npm run build
 npm run test
 echo "import { useState } from 'react'; export const x = useState;" | npx eslint --stdin --stdin-filename src/lib/check.ts | grep -q "no-restricted-imports" && echo "lib rule ok"
-git check-ignore -q .env.local && git check-ignore -q plan.md && echo "gitignore ok"
+git check-ignore -q .env.local && echo "gitignore ok"
 ```
 
 ## 검증 절차

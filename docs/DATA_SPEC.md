@@ -1,6 +1,6 @@
 # 데이터 명세
 
-> SellerDesk의 **표준 양식**이다. 실제 아마존·쿠팡 리포트를 단순화한 것이며, 실제 형식(컬럼 별칭)은 2차에 추가한다.
+> SellerDesk의 **표준 양식**이다. 실제 아마존·쿠팡 리포트를 단순화한 것이며, 실제 형식(컬럼 별칭)은 다음 단계에 추가한다.
 
 ## 데이터 규칙
 - 금액: 숫자, 필드명에 통화 접미사. KRW 환산은 `toKrw(usd, fx)`에서만 하고 원 단위로 반올림한다.
@@ -20,7 +20,7 @@
 | `amazon_sales` 아마존 판매 | date, sku, units_ordered, ordered_product_sales_usd |
 | `amazon_ads` 아마존 광고 | date, campaign, sku, impressions, clicks, spend_usd, sales_usd, orders |
 | `amazon_settlement` 아마존 정산 | settlement_id, posted_date, sku?, amount_type, amount_usd |
-| `inventory` 재고 | snapshot_date, sku, location, available, inbound |
+| `inventory` 재고 | snapshot_date, sku, location, available, inbound(입고 예정: 공장에 발주했지만 아직 창고에 들어오지 않은 수량 포함) |
 | `coupang_po` 쿠팡 발주·입고 | po_id, po_date, sku, ordered_qty, confirmed_qty, received_qty, expected_date, received_date? |
 
 - 값 타입: `*_qty`·`units_ordered`·`impressions`·`clicks`·`orders`·`available`·`inbound`·`lead_time_days`·`moq` = int, `*_usd`·`*_krw` = money, `amazon_referral_rate` = rate, `date`·`*_date` = date, `location`(`warehouse`·`fba`)·`amount_type`(`sales`·`referral_fee`·`fba_fee`·`refund`·`other`) = enum, 나머지 = text.
@@ -48,14 +48,14 @@
 | 쿠팡 매출·이익 | 기간 안에 `received_date`가 있는 행: 매출 = `coupang_supply_price_krw × received_qty`, 이익 = `(공급가 − unit_cost_krw − coupang_inbound_cost_krw) × received_qty` |
 | SKU 합계 | 매출 = 아마존(KRW) + 쿠팡, 순이익 = 아마존 이익 + 쿠팡 이익(하나라도 `null`이면 `null`), 마진율 = 순이익 ÷ 매출 |
 | KPI 합계 | 매출·광고비는 전체 합. 순이익은 `null`이 아닌 SKU만 더한다(빠진 SKU는 `warnings`에 있다) |
-| 광고 지표 | ACoS = 광고비 ÷ 광고 매출, ROAS = 광고 매출 ÷ 광고비, TACoS = 광고비 ÷ 아마존 판매액 |
+| ACoS | 광고비 ÷ 광고 매출 |
 | 손익분기 ACoS | 광고 전 마진율 = (`toKrw(판매액 − 수수료)` − 원가 × 판매 수량) ÷ `toKrw(판매액)` |
 | 일평균 수요 | 기준일까지 28일(기준일 포함)의 (아마존 판매 수량 + 쿠팡 `received_qty`) ÷ min(28, 가장 이른 판매일부터 기준일까지 일수) |
 | 재고 | SKU·위치별 가장 최근 `snapshot_date`의 (`available + inbound`)를 위치끼리 더한 값 |
 | 발주 추천 | 소진 예상일 = 재고 ÷ 일평균 수요. 기준 일수 = 리드타임 + 안전재고. 추천 수량 = max(⌈수요 × (리드타임 + 목표 보유일) − 재고⌉, MOQ). MOQ는 최소 주문 수량이며 배수로 올리지 않는다 |
 | 재고 상태 | 재고 0이고 수요 > 0 → `stockout` / 소진 예상일 < 기준 일수 → `risk` / 수요 0 → `no_demand` / 그 밖 `ok`. 표는 stockout, risk(소진 빠른 순), ok, no_demand 순 |
 | 쿠팡 미납 | `expected_date < 기준일`이고 `received_qty < confirmed_qty`. 부족 수량 = 확정 − 입고, 지연 일수 = 기준일 − 예정일 |
-| 정산 요약 | `settlement_id`별: 기간(최소·최대 `posted_date`), 판매, 수수료(referral+fba), 환불, 기타, 합계. 환불은 이익 계산에 넣지 않는다 |
+| 정산 요약 | `settlement_id`별: 기간(최소·최대 `posted_date`), 판매, 수수료(referral+fba), 환불, 기타, 합계. 환불은 이익 계산에 넣지 않는다(ADR-008) |
 | 확인 필요 | 품절 > 품절 위험(소진 빠른 순) > 광고 손실(`loss`·`no_ad_sales`·`pre_ad_loss`) > 쿠팡 미납. 광고 손실은 직전 완성 주 기준 |
 | 주간 리포트 | 직전 완성 주와 그 전 주의 KPI. 전 주에 판매·광고 데이터가 없으면 `previous = null` |
 | 3줄 요약 | ① 매출·순이익·마진율과 전주 대비 ② 발주 필요 SKU 수와 가장 급한 SKU ③ 광고 손실 SKU 수와 쿠팡 미납 건수(없으면 "없습니다") |
@@ -66,7 +66,7 @@
 | 조건 | 결과 |
 |---|---|
 | 매출 0 | 마진율·손익분기 ACoS `null` |
-| 광고비 0 | ACoS·ROAS `null`, `ad_status='none'` |
+| 광고비 0 | ACoS `null`, `ad_status='none'` |
 | 광고비 > 0, 광고 매출 0 | ACoS `null`, `ad_status='no_ad_sales'` |
 | 손익분기 ACoS ≤ 0, 광고비 > 0 | `ad_status='pre_ad_loss'` |
 | ACoS > 손익분기 ACoS | `ad_status='loss'`, 아니면 `'ok'`. 손익분기 ACoS가 `null`이면 `null` |
@@ -81,7 +81,7 @@
   - 수수료 = 1,999 × 0.15 + 100 × 3.50 = $649.85
   - 손익분기 ACoS = (toKrw(1,349.15) − 600,000) ÷ 2,798,600 = 1,288,810 ÷ 2,798,600 ≈ 46.1%
   - 아마존 이익 = toKrw(1,049.15) − 600,000 = 868,810원, 마진율 ≈ 31.0%
-  - ACoS = 50% > 46.1% → `loss`, TACoS ≈ 15.0%
+  - ACoS = 50% > 46.1% → `loss`
 - 발주: 수요 10개/일, 재고 500, 리드타임 45, 안전재고 14 → 소진 50일 < 59일 → `risk`. 추천 = max(10 × 105 − 500, MOQ) → MOQ 500이면 550, 1,000이면 1,000.
 
 ## 샘플 데이터 (`lib/sample`)

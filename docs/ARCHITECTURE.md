@@ -3,31 +3,32 @@
 ## 디렉토리 구조
 ```
 src/
-├── app/                         # 페이지 / /sku /inventory /report /data, layout.tsx, error.tsx, globals.css
-│   └── api/report/summary/route.ts   # 유일한 서버 API: 집계 수치 → AI 코멘트
-├── components/                  # 화면 조각: 표, KPI 카드, 차트, 안내 카드, 용어 툴팁, 다운로드 헬퍼
-├── providers/DataProvider.tsx   # 유일한 React 상태. useData()
-├── types/index.ts               # 모든 도메인 타입
-├── lib/                         # 순수 TypeScript. react·next import 금지 (ESLint)
-│   ├── import/                  # columns, decode, parse, values, detect, importFile, apply
-│   ├── metrics/                 # period, fx, settings, profit, ads, inventory, coupang, actions, dashboard
-│   ├── report/                  # weekly, markdown, workbook, aiInput
-│   ├── sample/                  # generate(시드 고정 샘플), csv(toCsv, templateCsv)
-│   ├── store.ts                 # load / save / clear (idb-keyval)
-│   └── format.ts                # 표시 형식 (null → "—")
-└── services/gemini.ts           # server-only. Gemini 호출
+├── app/                              # 페이지 / 개요, /sku SKU 성과, /inventory 재고·발주, /report 주간 리포트, /data 데이터. layout.tsx, error.tsx, globals.css
+│   └── api/report/comment/route.ts   # 유일한 서버 API: 집계 수치 → Gemini AI 코멘트
+├── components/                       # UI 컴포넌트: 표, KPI 카드, 차트, 안내 카드, 용어 툴팁, 다운로드 헬퍼
+│   └── DataProvider.tsx              # 유일한 React 상태. useData()
+├── types/index.ts                    # 모든 도메인 타입
+├── lib/                              # 순수 TypeScript. react·next import 금지 (ESLint)
+│   ├── import/                       # CSV 읽기와 검증: columns, decode, parse, values, detect, importFile, apply
+│   ├── metrics/                      # 마진·광고·발주 계산: period, fx, settings, profit, ads, inventory, coupang, actions, dashboard
+│   ├── report/                       # 주간 리포트, 엑셀, 메신저용 글: weekly, markdown, workbook, aiInput
+│   ├── sample/                       # 가상 브랜드 샘플: generate(시드 고정), csv(toCsv, templateCsv)
+│   ├── store.ts                      # 브라우저 저장: load / save / clear (idb-keyval)
+│   └── format.ts                     # 금액·비율 표시. 계산할 수 없는 값(null)은 "—"
+└── services/gemini.ts                # 외부 API 래퍼. server-only
 ```
-- 테스트는 대상 파일 옆에 `<이름>.test.ts(x)`로 둔다. import 별칭은 `@/` → `src/`.
-- 파일 하나에 모듈 하나. 위 목록에 없는 폴더(`hooks/`, `utils/` 등)를 만들지 않는다.
+- 테스트는 대상 파일과 같은 폴더에 `<이름>.test.ts(x)`로 둔다. import 별칭은 `@/` → `src/`.
+- 파일 하나에 모듈 하나. 위 목록에 없는 폴더(`hooks/`, `utils/`, `providers/` 등)를 만들지 않는다.
 
 ## 패턴
 | 규칙 | 강제 방법 |
 |---|---|
 | `src/lib/**`는 react·next를 import하지 않는다 | ESLint `no-restricted-imports` |
-| 계산은 `lib`에서만. 페이지·컴포넌트는 `useData().model`을 그리기만 한다 | CLAUDE.md |
+| 계산은 `lib`의 순수 함수에서만 한다. 페이지·컴포넌트는 `useData().model`을 그리기만 해서 화면마다 숫자가 어긋나지 않게 한다 | CLAUDE.md |
 | `src/services/**`는 `import 'server-only'`로 시작하고 `src/app/api/**`에서만 import한다 | 클라이언트에서 import하면 빌드 실패 |
+| API 키는 서버 환경변수(`GEMINI_API_KEY`, `GEMINI_MODEL`)에만 둔다. `NEXT_PUBLIC_`를 붙이지 않고, 요청 시점에 읽어서 키가 없어도 build와 test가 통과한다 | CLAUDE.md |
 | React 상태는 `DataProvider` 하나. 브라우저 저장은 `lib/store.ts`만(예외: 안내 카드 닫힘 여부는 localStorage) | 폴더 구조 |
-| 페이지와 화면 컴포넌트는 `'use client'`. `layout.tsx`만 서버 컴포넌트로 `DataProvider`를 감싼다 | — |
+| 데이터가 브라우저에 있으므로 페이지와 화면 컴포넌트는 `'use client'`. `layout.tsx`만 서버 컴포넌트로 `DataProvider`를 감싼다 | — |
 
 ## 타입 (`src/types/index.ts`)
 - 이름 규칙: 타입의 필드는 snake_case, 함수와 변수는 camelCase.
@@ -36,7 +37,7 @@ src/
 - `Dataset = { [K in FileKind]: 레코드[] }` (예: `dataset.amazon_sales`)
 - `Settings { fx_krw_per_usd; safety_days; target_days }`, `Period = 'last_week' | 'last_4_weeks' | 'all'`, `DateRange { start; end }`(양 끝 포함)
 - `ImportResult { file_name; kind: FileKind | null; rows: 레코드[]; errors: { row: number; message: string }[]; file_error: string | null }`
-- `SkuRow { sku; name; amazon_units; amazon_sales_usd; amazon_revenue_krw; coupang_revenue_krw; revenue_krw; fee_source: 'actual'|'estimated'|null; ad_spend_usd; ad_sales_usd; profit_krw; margin; acos; roas; tacos; break_even_acos; ad_status: 'none'|'ok'|'loss'|'no_ad_sales'|'pre_ad_loss'|null }` (계산 불가 값은 `null`)
+- `SkuRow { sku; name; amazon_units; amazon_sales_usd; amazon_revenue_krw; coupang_revenue_krw; revenue_krw; fee_source: 'actual'|'estimated'|null; ad_spend_usd; ad_sales_usd; profit_krw; margin; acos; break_even_acos; ad_status: 'none'|'ok'|'loss'|'no_ad_sales'|'pre_ad_loss'|null }` (계산 불가 값은 `null`)
 - `ReorderRow { sku; name; stock; daily_demand; days_of_cover; lead_time_days; threshold_days; suggested_qty; status: 'stockout'|'risk'|'ok'|'no_demand' }`
 - `OverdueRow { po_id; sku; name; expected_date; confirmed_qty; received_qty; shortfall_qty; days_overdue }`
 - `SettlementSummaryRow { settlement_id; start; end; sales_usd; fees_usd; refund_usd; other_usd; total_usd }`
@@ -65,19 +66,26 @@ src/
 - **lib/sample**: `SAMPLE_END_DATE`, `SAMPLE_SCENARIO`, `generateSample(seed?): Dataset`, `toCsv(kind, rows): string`, `templateCsv(kind): string`
 - **lib/store**: `load(): Promise<{ dataset; settings } | null>`, `save(dataset, settings): Promise<boolean>`, `clear(): Promise<void>`. 레코드 `{ v: 1, dataset, settings }`, `v`가 다르거나 모양이 틀리면 `null`. 모든 작업은 try/catch(예외를 던지지 않는다)
 - **lib/format**: `formatKrw`, `formatUsd`, `formatPct`, `formatDays`, `formatQty`, `formatDelta`(변화율), `formatPpDelta`(비율 차이 %p) (`null` → "—")
-- **providers/DataProvider**: `useData() → { ready, mode: 'sample'|'user', dataset, settings, period, model, setPeriod, upload(files: File[]): Promise<ImportResult[]>, updateSettings(s): string | null, reset(), storageError, aiComment, setAiComment }`
+- **components/DataProvider**: `useData() → { ready, mode: 'sample'|'user', dataset, settings, period, model, setPeriod, upload(files: File[]): Promise<ImportResult[]>, updateSettings(s): string | null, reset(), storageError, aiComment, setAiComment }`
 - **services/gemini**: `summarize(input: AiInput, opts: { apiKey; model; timeoutMs }): Promise<string>`
-- **route** `POST /api/report/summary`: 본문 `AiInput` → zod `.strict()`·길이 상한 검증 실패 시 400 `{ error: 'invalid_input' }` / 키 없음·AI 실패·15초 초과 시 502 `{ error: 'ai_unavailable' }`(상세 없음) / 성공 시 200 `{ comment }`. 환경변수(`GEMINI_API_KEY`, `GEMINI_MODEL`)는 요청 시점에 읽는다.
+- **route** `POST /api/report/comment`: 본문 `AiInput` → zod `.strict()`·길이 상한 검증 실패 시 400 `{ error: 'invalid_input' }` / 키 없음·AI 실패·15초 초과 시 502 `{ error: 'ai_unavailable' }`(상세 없음) / 성공 시 200 `{ comment }`. 환경변수는 요청 시점에 읽는다.
 
 ## 데이터 흐름
 ```
 시작:   load() ─ 있음 → 내 데이터 모드 / 없음 → generateSample() 샘플 모드(저장 안 함)
         → computeDashboard(dataset, settings, period) → model → 페이지가 그림
 업로드: File[] → importFile()×n → applyImport(샘플 모드면 null, 아니면 dataset) → save() → 결과 카드
-리포트: model.report → ruleSummary → [AI 코멘트 생성] → toAiInput → POST /api/report/summary
-        → aiComment = { input_json, comment } (세션 상태) → toMarkdown / toWorkbook
+리포트: model.report → ruleSummary → [엑셀 다운로드] toWorkbook
+        → [AI 코멘트 생성] toAiInput → POST /api/report/comment → Gemini
+        → aiComment = { input_json, comment } (세션 상태) → toMarkdown / toWorkbook에 포함
 ```
+- 올린 원본 데이터는 서버로 보내지 않는다. 서버로 가는 것은 `toAiInput`의 집계 수치뿐이다.
 - AI 코멘트는 `input_json === JSON.stringify(toAiInput(현재 report))`일 때만 보여 주고 내보낸다.
+
+## 상태 관리
+- 앱 상태는 `DataProvider` 하나에 둔다: 데이터, 설정, 기간, 계산 결과(`model`), AI 코멘트.
+- 데이터, 설정, 기간이 바뀌면 `computeDashboard`로 `model`을 다시 만든다.
+- 브라우저 저장은 `lib/store.ts` 한 곳에서만 한다. 저장에 실패하면 `storageError`로 한 번 알리고, 메모리의 데이터로 계속 쓴다.
 
 ## 오류 처리
 | 상황 | 처리 |

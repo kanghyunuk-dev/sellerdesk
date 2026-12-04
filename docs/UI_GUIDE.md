@@ -41,7 +41,7 @@
 |------|------|
 | 포인트(링크, 강조, 활성 메뉴, 순이익 선) | text-blue-700 / #1d4ed8 |
 | 부정(손실, 품절, 감소, 음수) | text-red-600 |
-| 주의(품절 위험, 추정값) | text-orange-700 |
+| 주의(품절 위험) | text-orange-700 |
 | 긍정(정상, 증가) | text-emerald-700 |
 | 중립(매출 막대) | #a3a3a3 |
 
@@ -77,7 +77,7 @@ td:     border-t border-neutral-100 px-3 py-2
 ### 배지
 ```
 rounded px-1.5 py-0.5 text-xs font-medium
-손실·품절: bg-red-50 text-red-700 / 위험·추정: bg-orange-50 text-orange-700 / 정상·실제: bg-emerald-50 text-emerald-700
+손실·품절: bg-red-50 text-red-700 / 위험: bg-orange-50 text-orange-700 / 정상: bg-emerald-50 text-emerald-700
 ```
 
 ### 용어 툴팁
@@ -101,7 +101,7 @@ rounded px-1.5 py-0.5 text-xs font-medium
 | KPI 숫자 | text-2xl font-semibold tabular-nums text-neutral-900 |
 | 본문 | text-sm text-neutral-700 leading-relaxed |
 
-## 차트
+## 차트 (6순위)
 - 개요 화면에 주별 매출·순이익 추세 차트 하나(최근 12주)만 둔다. 나머지는 모두 표로 보여 준다.
 - 매출은 중립색 막대, 순이익은 포인트 색 선. 격자는 가로선만 옅게(neutral-200), 범례는 위쪽, 툴팁 숫자는 `lib/format` 형식.
 - `recharts`는 브라우저에서만 불러온다(`next/dynamic`, `ssr: false`).

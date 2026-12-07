@@ -7,7 +7,8 @@
       "name": "project-setup",
       "status": "completed",
       "summary": "Next.js 16.5.0·React 19.3.1·Tailwind CSS 4.3.5 앱 뼈대와 잠금 파일, TypeScript 6.0.3·ESLint 9.39.5·Vitest 5.1.2 설정을 추가하고 npm run test로 Node 환경의 모듈 경계를 검증했다.",
-      "started_at": "2026-12-07T17:50:48+0900"
+      "started_at": "2026-12-07T17:50:48+0900",
+      "completed_at": "2026-12-07T17:57:01+0900"
     },
     {
       "step": 1,

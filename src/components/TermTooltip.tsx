@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 type TermKey =
@@ -36,51 +36,65 @@ interface TermTooltipProps {
 
 export function TermTooltip({ tip, children, underline = true }: TermTooltipProps) {
   const tooltipId = useId();
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const triggerRef = useRef<HTMLSpanElement>(null);
+  const tooltipRef = useRef<HTMLSpanElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
 
-  function showTooltip(event: FocusEvent<HTMLSpanElement> | MouseEvent<HTMLSpanElement>) {
-    const { bottom, left } = event.currentTarget.getBoundingClientRect();
-    setPosition({ top: bottom, left });
+  function showTooltip() {
+    setIsOpen(true);
   }
 
   function hideTooltip() {
-    setPosition(null);
+    setIsOpen(false);
   }
 
-  useEffect(() => {
-    if (position === null) return;
+  useLayoutEffect(() => {
+    const trigger = triggerRef.current;
+    const tooltip = tooltipRef.current;
+    if (!isOpen || !trigger || !tooltip) return;
+
+    const updatePosition = () => {
+      const { bottom, left } = trigger.getBoundingClientRect();
+      const { width } = tooltip.getBoundingClientRect();
+      const rightLimit = window.innerWidth - width - 8;
+      tooltip.style.top = `${bottom}px`;
+      tooltip.style.left = `${Math.max(8, Math.min(left, rightLimit))}px`;
+    };
 
     function dismissOnEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') hideTooltip();
     }
 
+    updatePosition();
     document.addEventListener('keydown', dismissOnEscape);
-    window.addEventListener('scroll', hideTooltip, true);
-    window.addEventListener('resize', hideTooltip);
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
     return () => {
       document.removeEventListener('keydown', dismissOnEscape);
-      window.removeEventListener('scroll', hideTooltip, true);
-      window.removeEventListener('resize', hideTooltip);
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
     };
-  }, [position]);
+  }, [isOpen, tip]);
 
   return (
     <span
+      ref={triggerRef}
       tabIndex={0}
       className={underline ? 'underline decoration-dotted underline-offset-2' : undefined}
-      aria-describedby={position === null ? undefined : tooltipId}
+      aria-describedby={isOpen ? tooltipId : undefined}
       onMouseEnter={showTooltip}
       onMouseLeave={hideTooltip}
       onFocus={showTooltip}
       onBlur={hideTooltip}
     >
       {children}
-      {position !== null && createPortal(
+      {isOpen && createPortal(
         <span
+          ref={tooltipRef}
           id={tooltipId}
           role="tooltip"
           className="fixed z-50 max-w-[280px] rounded-md bg-neutral-900 px-2.5 py-1.5 text-xs text-white"
-          style={position}
+          style={{ width: 'max-content', maxWidth: 'min(280px, calc(100vw - 16px))' }}
         >
           {tip}
         </span>,

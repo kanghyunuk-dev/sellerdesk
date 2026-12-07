@@ -2,8 +2,13 @@
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { TERM_TIPS, TermTooltip } from './TermTooltip';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 it('광고비 ÷ 광고 매출을 ACoS 설명으로 제공한다', () => {
   expect(TERM_TIPS.acos).toBe('광고비 ÷ 광고 매출');
@@ -88,7 +93,7 @@ it.each([
   ['페이지 스크롤', () => fireEvent.scroll(window)],
   ['표 가로 스크롤', () => fireEvent.scroll(screen.getByRole('region', { name: '표 스크롤 영역' }))],
   ['창 크기 변경', () => fireEvent.resize(window)],
-] as const)('%s 시 툴팁을 닫는다', async (_, changeViewport) => {
+] as const)('%s 시 툴팁이 열린 채로 대상의 새 위치를 따라간다', async (_, changeViewport) => {
   const user = userEvent.setup();
   render(
     <section aria-label="표 스크롤 영역" className="overflow-x-auto">
@@ -96,10 +101,49 @@ it.each([
     </section>,
   );
 
-  await user.hover(screen.getByText('ACoS'));
-  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+  const trigger = screen.getByText('ACoS');
+  const triggerRect = vi.spyOn(trigger, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(30, 40, 80, 20));
 
+  await user.hover(trigger);
+  expect(screen.getByRole('tooltip')).toHaveStyle({ top: '60px', left: '30px' });
+
+  triggerRect.mockReturnValue(new DOMRect(15, 25, 80, 20));
   changeViewport();
 
-  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  expect(screen.getByRole('tooltip')).toHaveStyle({ top: '45px', left: '15px' });
+});
+
+it('Tab으로 포커스한 직후 표가 스크롤되어도 툴팁이 열린 상태를 유지한다', async () => {
+  const user = userEvent.setup();
+  render(
+    <section aria-label="표 스크롤 영역" className="overflow-x-auto">
+      <TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>
+    </section>,
+  );
+
+  await user.tab();
+  expect(screen.getByText('ACoS')).toHaveFocus();
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+  fireEvent.scroll(screen.getByRole('region', { name: '표 스크롤 영역' }));
+
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+});
+
+it.each([
+  ['오른쪽', 350, '192px'],
+  ['왼쪽', -20, '8px'],
+] as const)('툴팁이 화면 %s 끝에서 8px 여백을 유지한다', async (_, triggerLeft, tooltipLeft) => {
+  const user = userEvent.setup();
+  vi.stubGlobal('innerWidth', 400);
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+  const trigger = screen.getByText('ACoS');
+  vi.spyOn(HTMLSpanElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLSpanElement) {
+    return this === trigger ? new DOMRect(triggerLeft, 40, 80, 20) : new DOMRect(0, 0, 200, 20);
+  });
+
+  await user.hover(trigger);
+
+  expect(screen.getByRole('tooltip')).toHaveStyle({ top: '60px', left: tooltipLeft });
 });

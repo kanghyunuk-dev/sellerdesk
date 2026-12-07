@@ -2,8 +2,23 @@
   "project": "SellerDesk",
   "phase": "3-sku-inventory",
   "steps": [
-    { "step": 0, "name": "table-parts", "status": "pending" },
-    { "step": 1, "name": "sku-page", "status": "pending" },
-    { "step": 2, "name": "inventory-page", "status": "pending" }
-  ]
+    {
+      "step": 0,
+      "name": "table-parts",
+      "status": "completed",
+      "started_at": "2026-12-07T19:38:59+0900",
+      "summary": "TermTooltip·TERM_TIPS, skuRowId·poRowId, HIGHLIGHT_ROW_CLASS·HIGHLIGHT_CELL_CLASS, useHashTarget과 jsdom 테스트 구현"
+    },
+    {
+      "step": 1,
+      "name": "sku-page",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "inventory-page",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-12-07T19:38:59+0900"
 }

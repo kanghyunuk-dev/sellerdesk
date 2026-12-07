@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { TERM_TIPS, TermTooltip } from './TermTooltip';
+
+it('광고비 ÷ 광고 매출을 ACoS 설명으로 제공한다', () => {
+  expect(TERM_TIPS.acos).toBe('광고비 ÷ 광고 매출');
+});
+
+it('마우스를 올리면 대상 아래에 설명을 띄우고 벗어나면 숨긴다', async () => {
+  const user = userEvent.setup();
+  render(
+    <div className="overflow-x-auto">
+      <TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>
+    </div>,
+  );
+  const trigger = screen.getByText('ACoS');
+  vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 40, 80, 20));
+
+  expect(trigger).toHaveClass('underline', 'decoration-dotted', 'underline-offset-2');
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+  await user.hover(trigger);
+
+  const tooltip = screen.getByRole('tooltip');
+  expect(tooltip).toHaveTextContent('광고비 ÷ 광고 매출');
+  expect(trigger).toHaveAccessibleDescription('광고비 ÷ 광고 매출');
+  expect(tooltip.parentElement).toBe(document.body);
+  expect(tooltip).toHaveClass('fixed');
+  expect(tooltip).toHaveStyle({ top: '60px', left: '30px' });
+
+  await user.unhover(trigger);
+
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it('Tab으로 포커스하면 설명이 보이고 Escape나 포커스 이동으로 숨긴다', async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>
+      <button type="button">다음</button>
+    </>,
+  );
+  const trigger = screen.getByText('ACoS');
+
+  await user.tab();
+
+  expect(trigger).toHaveFocus();
+  expect(screen.getByRole('tooltip')).toHaveTextContent(TERM_TIPS.acos);
+
+  await user.keyboard('{Escape}');
+
+  expect(trigger).toHaveFocus();
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+  await user.tab();
+  await user.tab({ shift: true });
+
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+  await user.tab();
+
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it('밑줄을 생략할 수 있고 포커스 없이 띄운 텍스트 설명도 Escape로 숨긴다', async () => {
+  const user = userEvent.setup();
+  const tip = '<strong>광고 손실</strong>';
+  render(<TermTooltip tip={tip} underline={false}>손실</TermTooltip>);
+  const trigger = screen.getByText('손실');
+
+  expect(trigger).not.toHaveClass('underline');
+
+  await user.hover(trigger);
+
+  expect(trigger).not.toHaveFocus();
+  expect(screen.getByRole('tooltip')).toHaveTextContent(tip);
+
+  await user.keyboard('{Escape}');
+
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});

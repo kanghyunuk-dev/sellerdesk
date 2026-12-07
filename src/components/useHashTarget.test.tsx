@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { useHashTarget } from './useHashTarget';
+
+function TargetRow({ id, scrollIntoView }: { id: string; scrollIntoView: Element['scrollIntoView'] }) {
+  return (
+    <table>
+      <tbody>
+        <tr
+          id={id}
+          ref={(row) => {
+            if (row) row.scrollIntoView = scrollIntoView;
+          }}
+        >
+          <td>{id}</td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
+afterEach(() => {
+  window.history.replaceState(null, '', window.location.pathname);
+});
+
+it('처음 열 때 인코딩된 행 ID를 그대로 돌려주고 해당 행을 가운데로 스크롤한다', () => {
+  window.history.replaceState(null, '', '#sku-A%2F1');
+  const scrollIntoView = vi.fn();
+  render(<TargetRow id="sku-A%2F1" scrollIntoView={scrollIntoView} />);
+
+  const { result } = renderHook(() => useHashTarget());
+
+  expect(result.current).toBe('sku-A%2F1');
+  expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' });
+});
+
+it('해시가 없으면 null을 돌려주고 해시가 바뀌면 새 행으로 스크롤한다', () => {
+  const scrollIntoView = vi.fn();
+  render(<TargetRow id="po-PO%207" scrollIntoView={scrollIntoView} />);
+  const { result } = renderHook(() => useHashTarget());
+
+  expect(result.current).toBeNull();
+  expect(scrollIntoView).not.toHaveBeenCalled();
+
+  act(() => {
+    window.history.replaceState(null, '', '#po-PO%207');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+
+  expect(result.current).toBe('po-PO%207');
+  expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' });
+
+  act(() => {
+    window.history.replaceState(null, '', window.location.pathname);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+
+  expect(result.current).toBeNull();
+});
+
+it('데이터가 준비되어 행이 생기면 같은 해시로 다시 스크롤한다', () => {
+  window.history.replaceState(null, '', '#sku-A%2F1');
+  const scrollIntoView = vi.fn();
+
+  function Table({ ready }: { ready: boolean }) {
+    const id = useHashTarget(ready);
+    return ready && id ? <TargetRow id={id} scrollIntoView={scrollIntoView} /> : null;
+  }
+
+  const { rerender } = render(<Table ready={false} />);
+
+  expect(screen.queryByRole('row')).not.toBeInTheDocument();
+  expect(scrollIntoView).not.toHaveBeenCalled();
+
+  rerender(<Table ready />);
+
+  expect(screen.getByRole('row')).toHaveAttribute('id', 'sku-A%2F1');
+  expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' });
+});

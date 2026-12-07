@@ -24,12 +24,12 @@ import execute as ex
 
 @pytest.fixture
 def tmp_project(tmp_path):
-    """phases/, CLAUDE.md, docs/ 를 갖춘 임시 프로젝트 구조."""
+    """phases/, AGENTS.md, docs/ 를 갖춘 임시 프로젝트 구조."""
     phases_dir = tmp_path / "phases"
     phases_dir.mkdir()
 
-    claude_md = tmp_path / "CLAUDE.md"
-    claude_md.write_text("# Rules\n- rule one\n- rule two")
+    agents_md = tmp_path / "AGENTS.md"
+    agents_md.write_text("# Rules\n- rule one\n- rule two")
 
     docs_dir = tmp_path / "docs"
     docs_dir.mkdir()
@@ -146,13 +146,22 @@ class TestJsonHelpers:
 # ---------------------------------------------------------------------------
 
 class TestLoadGuardrails:
-    def test_loads_claude_md_and_docs(self, executor, tmp_project):
+    def test_loads_agents_md_and_docs(self, executor, tmp_project):
         with patch.object(ex, "ROOT", tmp_project):
             result = executor._load_guardrails()
+        assert "## 프로젝트 규칙 (AGENTS.md)" in result
         assert "# Rules" in result
         assert "rule one" in result
         assert "# Architecture" in result
         assert "# Guide" in result
+
+    def test_does_not_read_claude_md(self, executor, tmp_project):
+        # Codex는 AGENTS.md를 읽는다. CLAUDE.md는 가드레일에 넣지 않는다
+        (tmp_project / "CLAUDE.md").write_text("CLAUDE_ONLY_RULE")
+        with patch.object(ex, "ROOT", tmp_project):
+            result = executor._load_guardrails()
+        assert "CLAUDE_ONLY_RULE" not in result
+        assert "CLAUDE.md" not in result
 
     def test_sections_separated_by_divider(self, executor, tmp_project):
         with patch.object(ex, "ROOT", tmp_project):
@@ -166,11 +175,11 @@ class TestLoadGuardrails:
         guide_pos = result.index("guide")
         assert arch_pos < guide_pos
 
-    def test_no_claude_md(self, executor, tmp_project):
-        (tmp_project / "CLAUDE.md").unlink()
+    def test_no_agents_md(self, executor, tmp_project):
+        (tmp_project / "AGENTS.md").unlink()
         with patch.object(ex, "ROOT", tmp_project):
             result = executor._load_guardrails()
-        assert "CLAUDE.md" not in result
+        assert "AGENTS.md" not in result
         assert "Architecture" in result
 
     def test_no_docs_dir(self, executor, tmp_project):
@@ -443,23 +452,48 @@ class TestFinalize:
 
 
 # ---------------------------------------------------------------------------
-# _invoke_claude (mocked)
+# _invoke_codex (mocked)
 # ---------------------------------------------------------------------------
 
-class TestInvokeClaude:
-    def test_invokes_claude_with_correct_args(self, executor):
-        mock_result = MagicMock(returncode=0, stdout='{"result": "ok"}', stderr="")
+class TestInvokeCodex:
+    def test_invokes_codex_exec_with_correct_args(self, executor):
+        mock_result = MagicMock(returncode=0, stdout='{"type": "turn.completed"}\n', stderr="")
         step = {"step": 2, "name": "ui"}
         preamble = "PREAMBLE\n"
 
         with patch("subprocess.run", return_value=mock_result) as mock_run:
-            output = executor._invoke_claude(step, preamble)
+            executor._invoke_codex(step, preamble)
 
         cmd = mock_run.call_args[0][0]
-        assert cmd[0] == "claude"
-        assert "-p" in cmd
-        assert "--dangerously-skip-permissions" in cmd
-        assert "--output-format" in cmd
+        assert cmd[:2] == ["codex", "exec"]
+        # 승인 프롬프트 없이 실행한다 (claude의 --dangerously-skip-permissions에 해당)
+        assert "--dangerously-bypass-approvals-and-sandbox" in cmd
+        # 실행 이벤트를 JSONL로 받아 stepN-output.json에 남긴다
+        assert "--json" in cmd
+        assert not any("claude" in arg for arg in cmd)
+
+    def test_runs_project_hooks_without_manual_trust(self, executor):
+        mock_result = MagicMock(returncode=0, stdout="", stderr="")
+        step = {"step": 2, "name": "ui"}
+
+        with patch("subprocess.run", return_value=mock_result) as mock_run:
+            executor._invoke_codex(step, "preamble")
+
+        cmd = mock_run.call_args[0][0]
+        # 신뢰(/hooks)하지 않은 훅은 조용히 건너뛰므로, 자동 실행에서도
+        # .codex/hooks.json의 TDD 가드·위험 명령 차단·Stop 검사가 돌게 한다
+        assert "--dangerously-bypass-hook-trust" in cmd
+
+    def test_prompt_is_passed_via_stdin(self, executor):
+        mock_result = MagicMock(returncode=0, stdout="", stderr="")
+        step = {"step": 2, "name": "ui"}
+
+        with patch("subprocess.run", return_value=mock_result) as mock_run:
+            executor._invoke_codex(step, "PREAMBLE\n")
+
+        cmd = mock_run.call_args[0][0]
+        # 프롬프트 자리에 "-"를 주면 codex exec가 stdin에서 프롬프트를 읽는다
+        assert cmd[-1] == "-"
         # 프롬프트는 명령줄이 아니라 stdin(input=)으로 전달되어야 한다
         prompt = mock_run.call_args[1]["input"]
         assert "PREAMBLE" in prompt
@@ -471,7 +505,7 @@ class TestInvokeClaude:
         step = {"step": 2, "name": "ui"}
 
         with patch("subprocess.run", return_value=mock_result):
-            executor._invoke_claude(step, "preamble")
+            executor._invoke_codex(step, "preamble")
 
         output_file = executor._phase_dir / "step2-output.json"
         assert output_file.exists()
@@ -483,7 +517,7 @@ class TestInvokeClaude:
     def test_nonexistent_step_file_exits(self, executor):
         step = {"step": 99, "name": "nonexistent"}
         with pytest.raises(SystemExit) as exc_info:
-            executor._invoke_claude(step, "preamble")
+            executor._invoke_codex(step, "preamble")
         assert exc_info.value.code == 1
 
     def test_timeout_is_1800(self, executor):
@@ -491,7 +525,7 @@ class TestInvokeClaude:
         step = {"step": 2, "name": "ui"}
 
         with patch("subprocess.run", return_value=mock_result) as mock_run:
-            executor._invoke_claude(step, "preamble")
+            executor._invoke_codex(step, "preamble")
 
         assert mock_run.call_args[1]["timeout"] == 1800
 

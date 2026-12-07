@@ -24,9 +24,9 @@ src/
 | 규칙 | 강제 방법 |
 |---|---|
 | `src/lib/**`는 react·next를 import하지 않는다 | ESLint `no-restricted-imports` |
-| 계산은 `lib`의 순수 함수에서만 한다. 페이지·컴포넌트는 `useData().model`을 그리기만 해서 화면마다 숫자가 어긋나지 않게 한다 | CLAUDE.md |
+| 계산은 `lib`의 순수 함수에서만 한다. 페이지·컴포넌트는 `useData().model`을 그리기만 해서 화면마다 숫자가 어긋나지 않게 한다 | AGENTS.md |
 | `src/services/**`는 `import 'server-only'`로 시작하고 `src/app/api/**`에서만 import한다 | 클라이언트에서 import하면 빌드 실패 |
-| API 키는 서버 환경변수(`GEMINI_API_KEY`, `GEMINI_MODEL`)에만 둔다. `NEXT_PUBLIC_`를 붙이지 않고, 요청 시점에 읽어서 키가 없어도 build와 test가 통과한다 | CLAUDE.md |
+| API 키는 서버 환경변수(`GEMINI_API_KEY`, `GEMINI_MODEL`)에만 둔다. `NEXT_PUBLIC_`를 붙이지 않고, 요청 시점에 읽어서 키가 없어도 build와 test가 통과한다 | AGENTS.md |
 | React 상태는 `DataProvider` 하나, 브라우저 저장은 `lib/store.ts` 하나 | 폴더 구조 |
 | 데이터가 브라우저에 있으므로 페이지와 화면 컴포넌트는 `'use client'`. `layout.tsx`만 서버 컴포넌트로 `DataProvider`를 감싼다 | — |
 

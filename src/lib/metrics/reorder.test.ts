@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AmazonSale, CoupangPO, Dataset, InventorySnapshot, Product, Settings } from '@/types';
-import { computeOverdue, computeReorder } from './reorder';
+import { computeOverdue, computeReorder, findSkusMissingFromInventory } from './reorder';
 
 const baseDate = '2026-11-29';
 const sku = 'SKU-01';
@@ -208,6 +208,68 @@ describe('computeReorder', () => {
       ['A-품절', 'stockout'], ['Z-품절', 'stockout'], ['B-위험', 'risk'], ['Z-위험', 'risk'],
       ['A-위험', 'risk'], ['A-정상', 'ok'], ['Z-정상', 'ok'], ['A-수요 없음', 'no_demand'],
     ]);
+  });
+});
+
+describe('findSkusMissingFromInventory', () => {
+  it('이전 날짜에만 재고 행이 있는 판매 SKU를 경고 대상으로 반환한다', () => {
+    const ds = dataset({
+      products: [product('A'), product('B')],
+      inventory: [snapshot('A', 100), snapshot('B', 50, 0, '2026-11-28')],
+      amazon_sales: [sale('A', 28), sale('B', 28)],
+    });
+
+    expect(findSkusMissingFromInventory(ds, baseDate)).toEqual({ snapshot_date: baseDate, skus: ['B'] });
+    expect(computeReorder(ds, baseDate, settings).map((row) => row.sku)).toEqual(['A']);
+  });
+
+  it('쿠팡 입고만 있는 SKU와 상품 마스터에 없는 SKU를 중복 없이 오름차순으로 반환한다', () => {
+    const ds = dataset({
+      products: [product('A'), product('B')],
+      inventory: [snapshot('A', 100)],
+      amazon_sales: [sale('__proto__', 1), sale('__proto__', 2)],
+      coupang_po: [order('PO-1', { sku: 'B', received_date: '2026-11-02' })],
+    });
+
+    expect(findSkusMissingFromInventory(ds, baseDate)).toEqual({ snapshot_date: baseDate, skus: ['B', '__proto__'] });
+  });
+
+  it('기준일을 포함한 28일 동안 수요가 양수인 SKU만 반환한다', () => {
+    const ds = dataset({
+      products: [product('NO-DEMAND')],
+      inventory: [snapshot('A', 100)],
+      amazon_sales: [
+        sale('FIRST-DAY', 1, '2026-11-02'), sale('LAST-DAY', 1), sale('ZERO', 0),
+        sale('TOO-EARLY', 1, '2026-11-01'), sale('TOO-LATE', 1, '2026-11-30'),
+      ],
+      coupang_po: [
+        order('PO-EARLY', { sku: 'TOO-EARLY', received_date: '2026-11-01' }),
+        order('PO-LATE', { sku: 'TOO-LATE', received_date: '2026-11-30' }),
+        order('PO-UNDATED', { sku: 'UNDATED', received_date: null }),
+        order('PO-ZERO', { sku: 'ZERO', received_qty: 0 }),
+      ],
+    });
+
+    expect(findSkusMissingFromInventory(ds, baseDate)).toEqual({
+      snapshot_date: baseDate,
+      skus: ['FIRST-DAY', 'LAST-DAY'],
+    });
+  });
+
+  it('재고 파일이 비었거나 기준일이 없으면 null을 반환한다', () => {
+    const sales = { amazon_sales: [sale('B', 1)] };
+
+    expect(findSkusMissingFromInventory(dataset(sales), baseDate)).toBeNull();
+    expect(findSkusMissingFromInventory(dataset({ ...sales, inventory: [snapshot('A', 100)] }), null)).toBeNull();
+  });
+
+  it('모든 수요 SKU가 최신 재고에 있으면 수량이 0인 행도 포함해 누락 없음으로 판정한다', () => {
+    const ds = dataset({
+      inventory: [snapshot(sku, 0)],
+      amazon_sales: [sale(sku, 1)],
+    });
+
+    expect(findSkusMissingFromInventory(ds, baseDate)).toBeNull();
   });
 });
 

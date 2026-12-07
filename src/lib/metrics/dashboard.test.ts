@@ -245,6 +245,45 @@ describe('computeDashboard', () => {
     expect(model.warnings).toEqual(['마진 계산에는 상품 마스터가 필요합니다']);
   });
 
+  it('최신 재고에 없는 판매 SKU를 기존 경고 뒤에 표시하고 발주 대상에서 제외한다', () => {
+    const model = computeDashboard(dataset({
+      products: [product(sku, { unit_cost_krw: null })],
+      amazon_sales: [sale(sku, 28), sale('MISSING-STOCK', 28)],
+      inventory: [snapshot(sku, 0), snapshot('MISSING-STOCK', 0, '2026-11-28')],
+    }), DEFAULT_SETTINGS);
+
+    expect(model.warnings).toEqual([
+      '상품 마스터에 없는 SKU: MISSING-STOCK',
+      'SKU-01: 공장 단가 값이 비어 있어 순이익을 계산하지 않았습니다',
+      '재고 파일의 최신 날짜(2026-11-29)에 없는 판매 SKU: MISSING-STOCK',
+    ]);
+    expect(model.reorder.map((row) => row.sku)).toEqual([sku]);
+    expect(model.actions.map((item) => item.sku)).toEqual([sku]);
+  });
+
+  it('상품 마스터가 비어 있어도 재고 누락 경고를 뒤에 표시한다', () => {
+    const model = computeDashboard(dataset({
+      amazon_sales: [sale(sku, 1)],
+      inventory: [snapshot('OTHER', 100)],
+    }), DEFAULT_SETTINGS);
+
+    expect(model.warnings).toEqual([
+      '마진 계산에는 상품 마스터가 필요합니다',
+      '재고 파일의 최신 날짜(2026-11-29)에 없는 판매 SKU: SKU-01',
+    ]);
+  });
+
+  it('완성된 주의 리포트가 없어도 재고 누락 경고를 표시한다', () => {
+    const model = computeDashboard(dataset({
+      products: [product(sku)],
+      amazon_sales: [sale(sku, 1, '2026-11-28')],
+      inventory: [snapshot('OTHER', 100, '2026-11-28')],
+    }), DEFAULT_SETTINGS);
+
+    expect(model.report).toBeNull();
+    expect(model.warnings).toEqual(['재고 파일의 최신 날짜(2026-11-28)에 없는 판매 SKU: SKU-01']);
+  });
+
   it('상품 마스터에 없는 SKU 뒤에 등록된 SKU의 원가 누락 경고를 표시한다', () => {
     const model = computeDashboard(dataset({
       products: [product(sku, { unit_cost_krw: null, amazon_fba_fee_usd: null, coupang_supply_price_krw: null })],

@@ -1,7 +1,7 @@
 import { formatDays, formatDecimal1, formatInt, formatPercent } from '@/lib/format';
 import type { ActionItem, Coverage, DashboardModel, Dataset, DateRange, OverdueRow, ReorderRow, Settings, SkuRow, WeeklyReport } from '@/types';
 import { compareDates, inRange, lastCompleteWeek, previousWeek } from './period';
-import { computeOverdue, computeReorder } from './reorder';
+import { computeOverdue, computeReorder, findSkusMissingFromInventory } from './reorder';
 import { computeChange, computeKpis, computeSkuRows, findMissingCostFields } from './sku';
 import { reportHeadline, summaryLines } from './summary';
 
@@ -126,6 +126,12 @@ export function computeDashboard(ds: Dataset, settings: Settings): DashboardMode
   const report = week === null
     ? null
     : computeReport(ds, week, settings.fx_krw_per_usd, urgentReorder, overdue);
+  const warnings = buildWarnings(ds, report);
+  const missingInventory = findSkusMissingFromInventory(ds, baseDate);
+  if (missingInventory !== null) {
+    const { snapshot_date: snapshotDate, skus } = missingInventory;
+    warnings.push(`재고 파일의 최신 날짜(${snapshotDate})에 없는 판매 SKU: ${skus.join(', ')}`);
+  }
 
   return {
     base_date: baseDate,
@@ -136,7 +142,7 @@ export function computeDashboard(ds: Dataset, settings: Settings): DashboardMode
     reorder,
     overdue,
     actions: buildActions(urgentReorder, report?.ad_loss ?? [], overdue, settings.safety_days),
-    warnings: buildWarnings(ds, report),
+    warnings,
     coverage: {
       products: { rows: ds.products.length, start: null, end: null },
       amazon_sales: dateCoverage(ds.amazon_sales, ({ date }) => date),

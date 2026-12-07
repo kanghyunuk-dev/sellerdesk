@@ -6,21 +6,24 @@ const REORDER_PRIORITY: Record<ReorderStatus, number> = { stockout: 0, risk: 1, 
 
 type InventoryTotals = Pick<InventorySnapshot, 'available' | 'inbound'>;
 
-function collectLatestInventory(inventory: InventorySnapshot[]): Map<string, InventoryTotals> {
-  let latestDate: string | null = null;
+function collectLatestInventory(inventory: InventorySnapshot[]): {
+  snapshotDate: string | null;
+  totals: Map<string, InventoryTotals>;
+} {
+  let snapshotDate: string | null = null;
   for (const row of inventory) {
-    if (latestDate === null || compareDates(row.snapshot_date, latestDate) > 0) latestDate = row.snapshot_date;
+    if (snapshotDate === null || compareDates(row.snapshot_date, snapshotDate) > 0) snapshotDate = row.snapshot_date;
   }
 
   const totals = new Map<string, InventoryTotals>();
   for (const row of inventory) {
-    if (row.snapshot_date !== latestDate) continue;
+    if (row.snapshot_date !== snapshotDate) continue;
     const stock = totals.get(row.sku) ?? { available: 0, inbound: 0 };
     stock.available += row.available;
     stock.inbound += row.inbound;
     totals.set(row.sku, stock);
   }
-  return totals;
+  return { snapshotDate, totals };
 }
 
 function collectDemandUnits(ds: Dataset, baseDate: string | null): Map<string, number> {
@@ -77,7 +80,7 @@ function compareReorderRows(a: ReorderRow, b: ReorderRow): number {
 export function computeReorder(ds: Dataset, baseDate: string | null, settings: Settings): ReorderRow[] {
   if (ds.inventory.length === 0) return [];
 
-  const inventory = collectLatestInventory(ds.inventory);
+  const { totals: inventory } = collectLatestInventory(ds.inventory);
   const units = collectDemandUnits(ds, baseDate);
   const products = new Map(ds.products.map((product) => [product.sku, product]));
   const rows: ReorderRow[] = [];
@@ -108,6 +111,22 @@ export function computeReorder(ds: Dataset, baseDate: string | null, settings: S
   }
 
   return rows.sort(compareReorderRows);
+}
+
+export function findSkusMissingFromInventory(
+  ds: Dataset,
+  baseDate: string | null,
+): { snapshot_date: string; skus: string[] } | null {
+  if (baseDate === null) return null;
+
+  const { snapshotDate, totals } = collectLatestInventory(ds.inventory);
+  if (snapshotDate === null) return null;
+
+  const skus: string[] = [];
+  for (const [sku, units] of collectDemandUnits(ds, baseDate)) {
+    if (units > 0 && !totals.has(sku)) skus.push(sku);
+  }
+  return skus.length === 0 ? null : { snapshot_date: snapshotDate, skus: skus.sort(compareText) };
 }
 
 export function computeOverdue(ds: Dataset, baseDate: string | null): OverdueRow[] {

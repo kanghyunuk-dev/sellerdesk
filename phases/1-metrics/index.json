@@ -15,7 +15,8 @@
       "name": "format",
       "status": "completed",
       "started_at": "2026-12-07T18:11:47+0900",
-      "summary": "DASH와 formatKrw, formatUsd, formatPercent, formatDays, formatInt, formatDecimal1, formatChangeRate, formatPointChange, formatShortDate, formatWeek 및 테스트를 추가했다."
+      "summary": "DASH와 formatKrw, formatUsd, formatPercent, formatDays, formatInt, formatDecimal1, formatChangeRate, formatPointChange, formatShortDate, formatWeek 및 테스트를 추가했다.",
+      "completed_at": "2026-12-07T18:14:46+0900"
     },
     {
       "step": 2,

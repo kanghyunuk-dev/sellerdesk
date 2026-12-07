@@ -7,7 +7,8 @@
       "name": "period-fx",
       "status": "completed",
       "started_at": "2026-12-07T18:09:11+0900",
-      "summary": "UTC 날짜 헬퍼 isValidDate, addDays, diffDays, dayOfWeek, lastCompleteWeek, previousWeek, inRange와 원화 환산 함수 toKrw 및 테스트를 추가했다."
+      "summary": "UTC 날짜 헬퍼 isValidDate, addDays, diffDays, dayOfWeek, lastCompleteWeek, previousWeek, inRange와 원화 환산 함수 toKrw 및 테스트를 추가했다.",
+      "completed_at": "2026-12-07T18:11:47+0900"
     },
     {
       "step": 1,

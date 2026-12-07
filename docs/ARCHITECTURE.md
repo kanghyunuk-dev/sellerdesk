@@ -32,19 +32,21 @@ src/
 
 ## 타입 (`src/types/index.ts`)
 - 이름 규칙: 타입의 필드는 snake_case, 함수와 변수는 camelCase. 계산할 수 없는 값은 `null`.
+- 상품 마스터에 없는 SKU의 `name`(`SkuRow`, `ReorderRow`, `OverdueRow`)은 `null`이다. `ActionItem.title`은 상품명, 없으면 SKU다.
 - `FileKind = 'products' | 'amazon_sales' | 'amazon_ads' | 'amazon_settlement' | 'inventory' | 'coupang_po'`
 - 레코드 `Product`, `AmazonSale`, `AmazonAd`, `SettlementLine`, `InventorySnapshot`, `CoupangPO`: 필드명은 DATA_SPEC 양식의 컬럼명과 같다. 선택 컬럼(`?`)은 `T | null`.
 - `Dataset = { [K in FileKind]: 레코드[] }` (예: `dataset.amazon_sales`)
 - `Settings { fx_krw_per_usd; safety_days; target_days }`, `DateRange { start; end }`(양 끝 포함)
 - `ImportResult { file_name; kind: FileKind | null; rows: 레코드[]; errors: { row: number; message: string }[]; file_error: string | null }`
-- `SkuRow { sku; name; amazon_sales_usd; amazon_revenue_krw; coupang_revenue_krw; revenue_krw; ad_spend_usd; ad_sales_usd; profit_krw; margin; acos; break_even_acos; ad_status: 'none'|'ok'|'loss'|null }`
+- `SkuRow { sku; name; amazon_sales_usd; amazon_revenue_krw; coupang_revenue_krw; revenue_krw; ad_spend_usd; ad_spend_krw; ad_sales_usd; profit_krw; margin; acos; break_even_acos; ad_status: 'none'|'ok'|'loss'|null }`
 - `ReorderRow { sku; name; available; inbound; stock; daily_demand; days_of_cover; lead_time_days; threshold_days; moq; suggested_qty; status: 'stockout'|'risk'|'ok'|'no_demand' }`
 - `OverdueRow { po_id; sku; name; expected_date; confirmed_qty; received_qty; shortfall_qty; days_overdue }`
 - `SettlementSummaryRow { settlement_id; start; end; sales_usd; fees_usd; refund_usd; other_usd; total_usd }`
 - `ActionItem { kind: 'stockout'|'stockout_risk'|'ad_loss'|'coupang_overdue'; sku; title; detail; href }`
 - `Kpis { revenue_krw; amazon_revenue_krw; coupang_revenue_krw; profit_krw; margin; ad_spend_krw }`
-- `WeeklyReport { week; prev_week; headline; current: Kpis; previous: Kpis | null; reorder: ReorderRow[]; ad_loss: SkuRow[]; overdue: OverdueRow[]; sku_rows: SkuRow[] }`
-- `DashboardModel { base_date; week; report: WeeklyReport | null; summary: string[]; trend: { week_start; revenue_krw; profit_krw }[]; sku_rows; settlement; reorder; overdue; actions; warnings: string[]; coverage: Record<FileKind, { rows; start; end }> }`
+- `KpiChange { revenue_krw; profit_krw; margin_pp; ad_spend_krw }`(전주 대비, 각 `number | null`)
+- `WeeklyReport { week; prev_week; headline; current: Kpis; previous: Kpis | null; change: KpiChange | null; reorder: ReorderRow[]; ad_loss: SkuRow[]; overdue: OverdueRow[]; sku_rows: SkuRow[] }`
+- `DashboardModel { base_date: string | null; week: DateRange | null; report: WeeklyReport | null; summary: string[]; trend: { week_start; revenue_krw; profit_krw }[]; sku_rows; settlement; reorder; overdue; actions; warnings: string[]; coverage: Record<FileKind, { rows; start; end }> }`
 - `AiInput { week; current; previous; reorder: { sku; days_of_cover; lead_time_days; suggested_qty }[]; ad_loss: { sku; acos; break_even_acos; ad_spend_usd }[]; overdue: { sku; shortfall_qty; days_overdue }[] }` (목록은 각 최대 10개, 상품명 없음)
 
 ## 모듈 경계

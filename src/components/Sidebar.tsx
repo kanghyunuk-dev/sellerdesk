@@ -5,7 +5,10 @@ import { usePathname } from 'next/navigation';
 import { useData } from '@/components/DataProvider';
 import { DASH, formatKrw } from '@/lib/format';
 
-const NAV_ITEMS = [{ href: '/', label: '개요' }];
+const NAV_ITEMS = [
+  { href: '/', label: '개요' },
+  { href: '/sku', label: 'SKU 성과' },
+];
 
 export function Sidebar() {
   const pathname = usePathname();

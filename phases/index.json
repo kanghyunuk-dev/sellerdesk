@@ -12,7 +12,8 @@
     },
     {
       "dir": "2-overview",
-      "status": "pending"
+      "status": "completed",
+      "completed_at": "2026-12-07T19:31:22+0900"
     },
     {
       "dir": "3-sku-inventory",

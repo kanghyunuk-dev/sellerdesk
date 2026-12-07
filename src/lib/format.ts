@@ -10,6 +10,7 @@ const percentFormatter = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+const zeroPercent = percentFormatter.format(0);
 const decimalFormatter = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
@@ -28,7 +29,9 @@ export function formatUsd(v: number | null | undefined): string {
 }
 
 export function formatPercent(rate: number | null | undefined): string {
-  return isFiniteNumber(rate) ? percentFormatter.format(rate) : DASH;
+  if (!isFiniteNumber(rate)) return DASH;
+  const formatted = percentFormatter.format(rate);
+  return formatted === `-${zeroPercent}` ? zeroPercent : formatted;
 }
 
 export function formatDays(v: number | null | undefined): string {

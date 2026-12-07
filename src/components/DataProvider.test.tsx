@@ -40,15 +40,17 @@ describe('DataProvider', () => {
     expect(result.current.model?.actions).toHaveLength(3);
   });
 
-  it('데이터와 설정이 같으면 다시 렌더링할 때 모델을 재사용한다', async () => {
+  it('데이터와 설정이 같으면 다시 렌더링할 때 모델과 Context 값을 재사용한다', async () => {
     const { result, rerender } = renderHook(useData, { wrapper: DataProvider });
 
     await waitFor(() => expect(result.current.ready).toBe(true));
-    const model = result.current.model;
+    const value = result.current;
 
     rerender();
 
-    expect(result.current.model).toBe(model);
+    expect(result.current.dataset).toBe(value.dataset);
+    expect(result.current.model).toBe(value.model);
+    expect(result.current).toBe(value);
   });
 
   it('Provider 밖에서 useData를 호출하면 오류를 던진다', () => {

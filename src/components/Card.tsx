@@ -20,7 +20,7 @@ export function Card({ title, count, actions, children }: CardProps) {
             <span className="rounded bg-neutral-100 px-1.5 text-xs tabular-nums">{formatInt(count)}</span>
           )}
         </div>
-        {actions && <div className="shrink-0">{actions}</div>}
+        {actions != null && actions !== false && <div className="shrink-0">{actions}</div>}
       </div>
       <div className="mt-2">{children}</div>
     </section>

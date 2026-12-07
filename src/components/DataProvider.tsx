@@ -38,13 +38,16 @@ export function DataProvider({ children }: { children: ReactNode }): JSX.Element
     () => (dataset === null ? null : computeDashboard(dataset, settings)),
     [dataset, settings],
   );
-  const value: DataContextValue = {
-    ready: model !== null,
-    mode: 'sample',
-    dataset,
-    settings,
-    model,
-  };
+  const value = useMemo<DataContextValue>(
+    () => ({
+      ready: model !== null,
+      mode: 'sample',
+      dataset,
+      settings,
+      model,
+    }),
+    [dataset, settings, model],
+  );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

@@ -59,7 +59,7 @@ export default function Home() {
           <div className="grid grid-cols-2 gap-4">
             <Card title="3줄 요약">
               <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed tabular-nums text-neutral-700">
-                {summary.map((line) => <li key={line}>{line}</li>)}
+                {summary.map((line, index) => <li key={`${index}:${line}`}>{line}</li>)}
               </ol>
             </Card>
             <Card title="확인 필요" count={actions.length}>

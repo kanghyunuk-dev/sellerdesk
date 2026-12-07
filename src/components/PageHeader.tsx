@@ -26,7 +26,7 @@ export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
         <h1 className="text-xl font-semibold text-neutral-900">{title}</h1>
         {subtitle && <p className="mt-1 text-sm tabular-nums text-neutral-500">{subtitle}</p>}
       </div>
-      {actions && <div className="shrink-0">{actions}</div>}
+      {actions != null && actions !== false && <div className="shrink-0">{actions}</div>}
     </header>
   );
 }

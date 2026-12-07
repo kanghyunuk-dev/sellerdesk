@@ -17,13 +17,14 @@ export function KpiCard({ label, value, change, previousMissing, invert = false,
   let changeColor = 'text-neutral-400';
 
   if (!previousMissing && change !== null) {
-    const direction = change > 0 ? '▲ ' : change < 0 ? '▼ ' : '';
     const magnitude = formatPercent(Math.abs(change));
+    const displayChange = magnitude === formatPercent(0) ? 0 : change;
+    const direction = displayChange > 0 ? '▲ ' : displayChange < 0 ? '▼ ' : '';
     const unit = kind === 'pp' ? 'p' : '';
     changeText = `${direction}${magnitude}${unit} 전주 대비`;
 
-    const improved = invert ? change < 0 : change > 0;
-    changeColor = change === 0 ? 'text-neutral-500' : improved ? 'text-emerald-700' : 'text-red-600';
+    const improved = invert ? displayChange < 0 : displayChange > 0;
+    changeColor = displayChange === 0 ? 'text-neutral-500' : improved ? 'text-emerald-700' : 'text-red-600';
   }
 
   const valueColor = value === DASH ? 'text-neutral-400' : 'text-neutral-900';

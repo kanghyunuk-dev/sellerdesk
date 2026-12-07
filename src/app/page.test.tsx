@@ -58,6 +58,21 @@ it('샘플 KPI 4개, 3줄 요약과 확인 필요 링크 3건을 표시한다', 
   ]);
 });
 
+it('같은 요약 문구가 반복되어도 키 경고 없이 모두 표시한다', () => {
+  const line = '발주가 필요한 SKU가 없습니다';
+  vi.mocked(useData).mockReturnValue({ ...sampleData, model: { ...model, summary: [line, line, '광고 손실이 없습니다'] } });
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  try {
+    render(<Home />);
+
+    expect(screen.getAllByText(line)).toHaveLength(2);
+    expect(consoleError).not.toHaveBeenCalled();
+  } finally {
+    consoleError.mockRestore();
+  }
+});
+
 it('준비되기 전에는 불러오는 중이라고 표시한다', () => {
   vi.mocked(useData).mockReturnValue({ ...sampleData, ready: false, dataset: null, model: null });
   render(<Home />);

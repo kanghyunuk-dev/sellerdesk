@@ -20,6 +20,24 @@ it('제목, 부제와 작업 버튼을 표시한다', () => {
   expect(screen.getByRole('button', { name: '엑셀 다운로드' })).toBeInTheDocument();
 });
 
+it('숫자 0을 작업 영역 안에 표시한다', () => {
+  render(<PageHeader title="주간 리포트" actions={0} />);
+
+  expect(screen.getByText('0')).toHaveClass('shrink-0');
+});
+
+it.each([undefined, null, false])('작업 값이 %s이면 영역을 만들지 않는다', (actions) => {
+  const { container } = render(<PageHeader title="주간 리포트" actions={actions} />);
+
+  expect(container.querySelector('.shrink-0')).not.toBeInTheDocument();
+});
+
+it('빈 부제는 표시하지 않는다', () => {
+  const { container } = render(<PageHeader title="주간 리포트" subtitle="" />);
+
+  expect(container.querySelector('p')).not.toBeInTheDocument();
+});
+
 it('전주 데이터가 있으면 전주 기간을 표시한다', () => {
   expect(periodSubtitle(model)).toBe(`${period} · 전주 11/16~11/22와 비교`);
 });

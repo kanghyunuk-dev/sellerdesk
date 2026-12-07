@@ -15,7 +15,8 @@
       "name": "sku-page",
       "status": "completed",
       "started_at": "2026-12-07T19:42:38+0900",
-      "summary": "SKU 성과 화면과 재사용 표, 광고 상태 툴팁, 해시 근거 행 이동, 사이드바 메뉴 및 jsdom 테스트 구현"
+      "summary": "SKU 성과 화면과 재사용 표, 광고 상태 툴팁, 해시 근거 행 이동, 사이드바 메뉴 및 jsdom 테스트 구현",
+      "completed_at": "2026-12-07T19:49:29+0900"
     },
     {
       "step": 2,

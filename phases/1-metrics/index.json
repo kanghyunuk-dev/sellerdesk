@@ -31,7 +31,8 @@
       "name": "reorder-metrics",
       "status": "completed",
       "started_at": "2026-12-07T18:19:56+0900",
-      "summary": "최신 재고와 28일 수요로 발주를 추천하는 computeReorder, 쿠팡 미납의 부족 수량과 지연 일수를 계산하는 computeOverdue 및 테스트를 추가했다."
+      "summary": "최신 재고와 28일 수요로 발주를 추천하는 computeReorder, 쿠팡 미납의 부족 수량과 지연 일수를 계산하는 computeOverdue 및 테스트를 추가했다.",
+      "completed_at": "2026-12-07T18:24:14+0900"
     },
     {
       "step": 4,

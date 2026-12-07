@@ -14,9 +14,11 @@ export function periodSubtitle({ base_date: baseDate, week, report }: DashboardM
   if (baseDate === null) return null;
 
   const range = week === null ? DASH : `${week.start} ~ ${week.end}`;
-  const comparison = report?.previous ? `전주 ${formatWeek(report.prev_week)}와 비교` : '전주 데이터 없음';
+  const period = `기준일 ${baseDate} · 직전 완성 주 ${range}`;
+  if (report === null) return period;
 
-  return `기준일 ${baseDate} · 직전 완성 주 ${range} · ${comparison}`;
+  const comparison = report.previous ? `전주 ${formatWeek(report.prev_week)}와 비교` : '전주 데이터 없음';
+  return `${period} · ${comparison}`;
 }
 
 export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {

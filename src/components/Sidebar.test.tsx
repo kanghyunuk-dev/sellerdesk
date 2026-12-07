@@ -33,7 +33,13 @@ describe('Sidebar', () => {
 
     const menu = screen.getByRole('navigation');
     const link = within(menu).getByRole('link', { name: /개요/ });
-    expect(within(menu).getAllByRole('link')).toHaveLength(1);
+    const skuLink = within(menu).getByRole('link', { name: 'SKU 성과' });
+    const inventoryLink = within(menu).getByRole('link', { name: '재고·발주' });
+    expect(within(menu).getAllByRole('link')).toEqual([link, skuLink, inventoryLink]);
+    expect(skuLink).toHaveAttribute('href', '/sku');
+    expect(skuLink).not.toHaveAttribute('aria-current');
+    expect(inventoryLink).toHaveAttribute('href', '/inventory');
+    expect(inventoryLink).not.toHaveAttribute('aria-current');
     expect(link).toHaveAttribute('href', '/');
     expect(link).toHaveAttribute('aria-current', 'page');
     expect(link).toHaveClass('bg-blue-50', 'text-blue-700', 'font-semibold');
@@ -50,6 +56,34 @@ describe('Sidebar', () => {
     const link = screen.getByRole('link', { name: /개요/ });
     expect(link).not.toHaveAttribute('aria-current');
     expect(link).not.toHaveClass('bg-blue-50');
+  });
+
+  it.each(['/sku', '/sku/x'])('%s 경로에서는 SKU 성과 메뉴를 활성화한다', (pathname) => {
+    vi.mocked(usePathname).mockReturnValue(pathname);
+    render(<Sidebar />);
+
+    const link = screen.getByRole('link', { name: 'SKU 성과' });
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).toHaveClass('bg-blue-50', 'text-blue-700', 'font-semibold');
+    expect(screen.getByRole('link', { name: /개요/ })).not.toHaveAttribute('aria-current');
+  });
+
+  it('SKU 성과와 접두사만 같은 경로에서는 SKU 성과 메뉴를 비활성으로 표시한다', () => {
+    vi.mocked(usePathname).mockReturnValue('/sku-report');
+    render(<Sidebar />);
+
+    const link = screen.getByRole('link', { name: 'SKU 성과' });
+    expect(link).not.toHaveAttribute('aria-current');
+    expect(link).not.toHaveClass('bg-blue-50');
+  });
+
+  it('재고·발주 경로에서는 재고·발주 메뉴를 활성화한다', () => {
+    vi.mocked(usePathname).mockReturnValue('/inventory');
+    render(<Sidebar />);
+
+    const link = screen.getByRole('link', { name: '재고·발주' });
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).toHaveClass('bg-blue-50', 'text-blue-700', 'font-semibold');
   });
 
   it.each([

@@ -5,7 +5,11 @@ import { usePathname } from 'next/navigation';
 import { useData } from '@/components/DataProvider';
 import { DASH, formatKrw } from '@/lib/format';
 
-const NAV_ITEMS = [{ href: '/', label: '개요' }];
+const NAV_ITEMS = [
+  { href: '/', label: '개요' },
+  { href: '/sku', label: 'SKU 성과' },
+  { href: '/inventory', label: '재고·발주' },
+];
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -22,7 +26,7 @@ export function Sidebar() {
       <nav aria-label="주 메뉴">
         <ul className="space-y-1">
           {NAV_ITEMS.map(({ href, label }) => {
-            const active = href === '/' ? pathname === href : pathname.startsWith(href);
+            const active = pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
 
             return (
               <li key={href}>

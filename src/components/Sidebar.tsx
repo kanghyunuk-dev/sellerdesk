@@ -8,6 +8,7 @@ import { DASH, formatKrw } from '@/lib/format';
 const NAV_ITEMS = [
   { href: '/', label: '개요' },
   { href: '/sku', label: 'SKU 성과' },
+  { href: '/inventory', label: '재고·발주' },
 ];
 
 export function Sidebar() {

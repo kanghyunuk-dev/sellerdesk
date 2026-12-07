@@ -7,7 +7,8 @@
       "name": "table-parts",
       "status": "completed",
       "started_at": "2026-12-07T19:38:59+0900",
-      "summary": "TermTooltip·TERM_TIPS, skuRowId·poRowId, HIGHLIGHT_ROW_CLASS·HIGHLIGHT_CELL_CLASS, useHashTarget과 jsdom 테스트 구현"
+      "summary": "TermTooltip·TERM_TIPS, skuRowId·poRowId, HIGHLIGHT_ROW_CLASS·HIGHLIGHT_CELL_CLASS, useHashTarget과 jsdom 테스트 구현",
+      "completed_at": "2026-12-07T19:42:38+0900"
     },
     {
       "step": 1,

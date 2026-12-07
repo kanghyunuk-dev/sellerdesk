@@ -39,7 +39,8 @@
       "name": "dashboard",
       "status": "completed",
       "started_at": "2026-12-07T18:24:14+0900",
-      "summary": "src/lib/metrics/settings.ts의 DEFAULT_SETTINGS, src/lib/metrics/summary.ts의 reportHeadline과 summaryLines, src/lib/metrics/dashboard.ts의 computeDashboard와 각 모듈의 테스트를 추가했다."
+      "summary": "src/lib/metrics/settings.ts의 DEFAULT_SETTINGS, src/lib/metrics/summary.ts의 reportHeadline과 summaryLines, src/lib/metrics/dashboard.ts의 computeDashboard와 각 모듈의 테스트를 추가했다.",
+      "completed_at": "2026-12-07T18:29:21+0900"
     },
     {
       "step": 5,

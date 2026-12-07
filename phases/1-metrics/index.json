@@ -21,7 +21,9 @@
     {
       "step": 2,
       "name": "sku-metrics",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-07T18:14:46+0900",
+      "summary": "주간 SKU 성과·KPI·전주 대비·원가 누락을 계산하는 computeSkuRows, computeKpis, computeChange, findMissingCostFields와 테스트를 추가했다."
     },
     {
       "step": 3,

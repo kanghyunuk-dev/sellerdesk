@@ -2,11 +2,38 @@
   "project": "SellerDesk",
   "phase": "1-metrics",
   "steps": [
-    { "step": 0, "name": "period-fx", "status": "pending" },
-    { "step": 1, "name": "format", "status": "pending" },
-    { "step": 2, "name": "sku-metrics", "status": "pending" },
-    { "step": 3, "name": "reorder-metrics", "status": "pending" },
-    { "step": 4, "name": "dashboard", "status": "pending" },
-    { "step": 5, "name": "sample", "status": "pending" }
-  ]
+    {
+      "step": 0,
+      "name": "period-fx",
+      "status": "completed",
+      "started_at": "2026-12-07T18:09:11+0900",
+      "summary": "UTC 날짜 헬퍼 isValidDate, addDays, diffDays, dayOfWeek, lastCompleteWeek, previousWeek, inRange와 원화 환산 함수 toKrw 및 테스트를 추가했다."
+    },
+    {
+      "step": 1,
+      "name": "format",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "sku-metrics",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "reorder-metrics",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "dashboard",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "sample",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-12-07T18:09:11+0900"
 }

@@ -1,7 +1,73 @@
+'use client';
+
+import { ActionList } from '@/components/ActionList';
+import { Card } from '@/components/Card';
+import { useData } from '@/components/DataProvider';
+import { EmptyState } from '@/components/EmptyState';
+import { KpiCard } from '@/components/KpiCard';
+import { PageHeader, periodSubtitle } from '@/components/PageHeader';
+import { WarningBox } from '@/components/WarningBox';
+import { formatKrw, formatPercent } from '@/lib/format';
+
 export default function Home() {
+  const { ready, model } = useData();
+  if (!ready || model === null) {
+    return <p role="status" className="text-sm text-neutral-500">불러오는 중…</p>;
+  }
+
+  const { actions, report, summary, warnings } = model;
+
   return (
-    <main>
-      <h1>SellerDesk</h1>
-    </main>
+    <div className="space-y-6">
+      <PageHeader title="개요" subtitle={periodSubtitle(model)} />
+      <WarningBox warnings={warnings} />
+      {report === null ? (
+        <EmptyState
+          title="완성된 주가 없습니다"
+          description="월요일부터 일요일까지 판매·광고 데이터가 있는 주가 있어야 계산합니다."
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-4 gap-4">
+            <KpiCard
+              label="매출"
+              value={formatKrw(report.current.revenue_krw)}
+              change={report.change?.revenue_krw ?? null}
+              previousMissing={report.previous === null}
+            />
+            <KpiCard
+              label="순이익"
+              value={formatKrw(report.current.profit_krw)}
+              change={report.change?.profit_krw ?? null}
+              previousMissing={report.previous === null}
+            />
+            <KpiCard
+              label="마진율"
+              value={formatPercent(report.current.margin)}
+              change={report.change?.margin_pp ?? null}
+              previousMissing={report.previous === null}
+              kind="pp"
+            />
+            <KpiCard
+              label="광고비"
+              value={formatKrw(report.current.ad_spend_krw)}
+              change={report.change?.ad_spend_krw ?? null}
+              previousMissing={report.previous === null}
+              invert
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Card title="3줄 요약">
+              <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed tabular-nums text-neutral-700">
+                {summary.map((line) => <li key={line}>{line}</li>)}
+              </ol>
+            </Card>
+            <Card title="확인 필요" count={actions.length}>
+              <ActionList items={actions} />
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

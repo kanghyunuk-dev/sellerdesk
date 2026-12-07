@@ -21,7 +21,9 @@
     {
       "step": 2,
       "name": "overview-page",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-07T19:25:50+0900",
+      "summary": "공용 Card, Badge, PageHeader, WarningBox, EmptyState와 개요의 KPI 4개, 3줄 요약, 근거 링크, 상태별 화면 및 렌더링 테스트 구현"
     }
   ],
   "created_at": "2026-12-07T19:18:55+0900"

@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+
+import { render, screen, within } from '@testing-library/react';
+import { usePathname } from 'next/navigation';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useData, type DataContextValue } from '@/components/DataProvider';
+import { computeDashboard } from '@/lib/metrics/dashboard';
+import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
+import { generateSample } from '@/lib/sample/generate';
+import { Sidebar } from './Sidebar';
+
+vi.mock('@/components/DataProvider');
+vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
+
+const dataset = generateSample();
+const model = computeDashboard(dataset, DEFAULT_SETTINGS);
+const sampleData: DataContextValue = {
+  ready: true,
+  mode: 'sample',
+  dataset,
+  settings: DEFAULT_SETTINGS,
+  model,
+};
+
+describe('Sidebar', () => {
+  beforeEach(() => {
+    vi.mocked(useData).mockReturnValue(sampleData);
+    vi.mocked(usePathname).mockReturnValue('/');
+  });
+
+  it('개요 메뉴를 활성화하고 확인 필요 3건과 샘플 데이터 상태를 보여 준다', () => {
+    render(<Sidebar />);
+
+    const menu = screen.getByRole('navigation');
+    const link = within(menu).getByRole('link', { name: /개요/ });
+    expect(within(menu).getAllByRole('link')).toHaveLength(1);
+    expect(link).toHaveAttribute('href', '/');
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).toHaveClass('bg-blue-50', 'text-blue-700', 'font-semibold');
+    expect(within(link).getByText('3')).toHaveClass('bg-red-50', 'text-red-700');
+    expect(screen.getByText('샘플 데이터')).toBeInTheDocument();
+    expect(screen.getByText('기준일 2026-11-29')).toBeInTheDocument();
+    expect(screen.getByText('환율 $1 = 1,400원')).toBeInTheDocument();
+  });
+
+  it('루트 경로 밖에서는 개요 메뉴를 비활성으로 표시한다', () => {
+    vi.mocked(usePathname).mockReturnValue('/other');
+    render(<Sidebar />);
+
+    const link = screen.getByRole('link', { name: /개요/ });
+    expect(link).not.toHaveAttribute('aria-current');
+    expect(link).not.toHaveClass('bg-blue-50');
+  });
+
+  it.each([
+    { ready: false, model },
+    { ready: true, model: null },
+  ])('준비되지 않았거나 모델이 없으면 기준일을 대시로 표시한다', (state) => {
+    vi.mocked(useData).mockReturnValue({ ...sampleData, ...state });
+    render(<Sidebar />);
+
+    expect(screen.getByRole('link', { name: '개요' })).toBeInTheDocument();
+    expect(screen.queryByText('3')).not.toBeInTheDocument();
+    expect(screen.getByText('기준일 —')).toBeInTheDocument();
+  });
+
+  it('확인 필요 항목이 없으면 배지를 숨기고 내 데이터 상태를 보여 준다', () => {
+    vi.mocked(useData).mockReturnValue({ ...sampleData, mode: 'user', model: { ...model, actions: [] } });
+    render(<Sidebar />);
+
+    expect(screen.getByRole('link', { name: '개요' })).toBeInTheDocument();
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+    expect(screen.getByText('내 데이터')).toBeInTheDocument();
+  });
+});

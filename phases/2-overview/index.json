@@ -15,7 +15,8 @@
       "name": "app-shell",
       "status": "completed",
       "started_at": "2026-12-07T19:21:52+0900",
-      "summary": "NAV_ITEMS 개요 메뉴, 데이터 상태 사이드바, 샘플 배너, 앱 셸과 오류 재시도 UI 및 렌더링 테스트 구현"
+      "summary": "NAV_ITEMS 개요 메뉴, 데이터 상태 사이드바, 샘플 배너, 앱 셸과 오류 재시도 UI 및 렌더링 테스트 구현",
+      "completed_at": "2026-12-07T19:25:49+0900"
     },
     {
       "step": 2,

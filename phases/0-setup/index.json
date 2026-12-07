@@ -13,7 +13,9 @@
     {
       "step": 1,
       "name": "domain-types",
-      "status": "pending"
+      "status": "completed",
+      "summary": "표준 CSV 6종의 레코드와 데이터셋, 가져오기 결과, 대시보드, 주간 리포트, AI 입력을 위한 도메인 타입을 정의했다.",
+      "started_at": "2026-12-07T17:57:01+0900"
     }
   ],
   "created_at": "2026-12-07T17:50:48+0900"

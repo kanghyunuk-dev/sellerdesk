@@ -1,0 +1,12 @@
+{
+  "project": "SellerDesk",
+  "phase": "1-metrics",
+  "steps": [
+    { "step": 0, "name": "period-fx", "status": "pending" },
+    { "step": 1, "name": "format", "status": "pending" },
+    { "step": 2, "name": "sku-metrics", "status": "pending" },
+    { "step": 3, "name": "reorder-metrics", "status": "pending" },
+    { "step": 4, "name": "dashboard", "status": "pending" },
+    { "step": 5, "name": "sample", "status": "pending" }
+  ]
+}

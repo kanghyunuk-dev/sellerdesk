@@ -44,10 +44,10 @@
 | 항목 | 규칙 |
 |---|---|
 | 아마존 수수료 | 판매액 × `amazon_referral_rate` + 판매 수량 × `amazon_fba_fee_usd`. 둘 중 하나라도 비면 `null` |
-| 아마존 이익 | `toKrw(판매액 − 수수료 − 광고비) − (unit_cost_krw + amazon_landing_cost_krw) × 판매 수량`. 운송·관세가 비면 0, 공장 단가가 비면 `null` |
+| 아마존 이익 | `toKrw(판매액 − 수수료 − 광고비) − (unit_cost_krw + amazon_landing_cost_krw) × 판매 수량`. 운송·관세가 비면 0, 공장 단가가 비면 `null`. 그 주 판매 수량과 판매액이 모두 0이면 수수료와 원가도 0이므로 상품 마스터 값과 관계없이 `−toKrw(광고비)` |
 | 쿠팡 매출·이익 | 계산하는 주 안에 `received_date`가 있는 행: 매출 = `coupang_supply_price_krw × received_qty`, 이익 = `(공급가 − unit_cost_krw − coupang_inbound_cost_krw) × received_qty` |
 | SKU 합계 | 광고비(원) = `toKrw(광고비)`. 매출 = 아마존(KRW) + 쿠팡, 순이익 = 아마존 이익 + 쿠팡 이익(하나라도 `null`이면 `null`), 마진율 = 순이익 ÷ 매출 |
-| KPI 합계 | 매출·광고비는 전체 합. 아마존 매출과 쿠팡 매출도 따로 합한다(SKU 표 합계 행). 순이익은 `null`이 아닌 SKU만 더한다(빠진 SKU는 `warnings`에 있다) |
+| KPI 합계 | 매출·광고비는 전체 합. 아마존 매출과 쿠팡 매출도 따로 합한다(SKU 표 합계 행). 순이익은 `null`이 아닌 SKU만 더한다(빠진 SKU는 `warnings`에 있다). 마진율 = 순이익 ÷ 순이익이 `null`이 아닌 SKU의 매출 합(그 매출 합이 0이면 `null`) |
 | ACoS | 광고비 ÷ 광고 매출 |
 | 손익분기 ACoS | 광고 전 마진율 = (`toKrw(판매액 − 수수료)` − 원가 × 판매 수량) ÷ `toKrw(판매액)` |
 | 일평균 수요 | 기준일까지 28일(기준일 포함)의 (아마존 판매 수량 + 쿠팡 `received_qty`) ÷ 28. 4주보다 짧은 데이터를 올리면 수요가 낮게 잡힌다 |

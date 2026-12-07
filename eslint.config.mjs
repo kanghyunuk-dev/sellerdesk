@@ -18,6 +18,13 @@ export default defineConfig([
           patterns: [{ group: ['react/*', 'react-dom/*', 'next/*'], message: libImportMessage }],
         },
       ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportExpression[source.value=/^(?:react|react-dom|next)(?:$|\\x2F)/]',
+          message: libImportMessage,
+        },
+      ],
     },
   },
 ]);

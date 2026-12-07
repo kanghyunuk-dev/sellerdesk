@@ -113,7 +113,7 @@ it.each([
     row: noAdSales,
     label: '광고 손실',
     color: 'text-red-700',
-    tip: '광고비 36,400원, 광고 매출 0 — 광고 손실',
+    tip: '광고 매출 없이 광고비 지출 — 광고비 36,400원',
   },
   {
     row: normal,
@@ -130,6 +130,16 @@ it.each([
   expect(badge.parentElement).not.toHaveClass('underline');
   await user.hover(badge);
   expect(screen.getByRole('tooltip')).toHaveTextContent(tip);
+});
+
+it('광고 매출이 0인 손실 SKU의 ACoS를 회색 대시로 표시한다', () => {
+  render(<SkuTable rows={[noAdSales]} totals={totals} />);
+
+  const row = screen.getByRole('row', { name: /^LOSS-02 / });
+  const acos = within(row).getAllByRole('cell')[7];
+  expect(acos).toHaveTextContent(/^—$/);
+  expect(acos).toHaveClass('text-neutral-400');
+  expect(acos).not.toHaveClass('text-red-600');
 });
 
 it('광고가 없거나 상태를 계산할 수 없는 SKU를 구분한다', async () => {

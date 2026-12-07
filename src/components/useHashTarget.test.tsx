@@ -60,6 +60,22 @@ it('해시가 없으면 null을 돌려주고 해시가 바뀌면 새 행으로 �
   expect(result.current).toBeNull();
 });
 
+it('popstate 이벤트가 오면 새 해시를 읽고 해당 행으로 스크롤한다', () => {
+  const scrollIntoView = vi.fn();
+  render(<TargetRow id="po-PO-1" scrollIntoView={scrollIntoView} />);
+  const { result } = renderHook(() => useHashTarget());
+
+  expect(result.current).toBeNull();
+
+  act(() => {
+    window.history.pushState(null, '', '#po-PO-1');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  expect(result.current).toBe('po-PO-1');
+  expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' });
+});
+
 it('데이터가 준비되어 행이 생기면 같은 해시로 다시 스크롤한다', () => {
   window.history.replaceState(null, '', '#sku-A%2F1');
   const scrollIntoView = vi.fn();

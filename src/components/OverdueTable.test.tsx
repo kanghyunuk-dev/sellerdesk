@@ -47,3 +47,24 @@ it('미납 발주가 없으면 빈 상태를 표시한다', () => {
   expect(screen.getByText('미납 발주가 없습니다.')).toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
+
+it('같은 PO의 첫 행에만 id를 붙이고 해당 PO의 모든 행을 강조한다', () => {
+  const rows = [
+    { ...overdue, po_id: 'PO-1', sku: 'SKU-01' },
+    { ...overdue, po_id: 'PO-2', sku: 'SKU-02' },
+    { ...overdue, po_id: 'PO-1', sku: 'SKU-03' },
+  ];
+  const { container } = render(<OverdueTable rows={rows} baseDate="2026-11-29" highlightId="po-PO-1" />);
+
+  const [first, second] = screen.getAllByRole('row', { name: /^PO-1 / });
+  expect(container.querySelectorAll('#po-PO-1')).toHaveLength(1);
+  expect(first).toHaveAttribute('id', 'po-PO-1');
+  expect(second).not.toHaveAttribute('id');
+  for (const row of [first, second]) {
+    expect(row).toHaveClass(HIGHLIGHT_ROW_CLASS);
+    expect(within(row).getAllByRole('cell')[0]).toHaveClass(HIGHLIGHT_CELL_CLASS);
+  }
+  const other = screen.getByRole('row', { name: /^PO-2 / });
+  expect(other).toHaveAttribute('id', 'po-PO-2');
+  expect(other).not.toHaveClass(HIGHLIGHT_ROW_CLASS);
+});

@@ -51,11 +51,17 @@ export function TermTooltip({ tip, children, underline = true }: TermTooltipProp
     if (position === null) return;
 
     function dismissOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setPosition(null);
+      if (event.key === 'Escape') hideTooltip();
     }
 
     document.addEventListener('keydown', dismissOnEscape);
-    return () => document.removeEventListener('keydown', dismissOnEscape);
+    window.addEventListener('scroll', hideTooltip, true);
+    window.addEventListener('resize', hideTooltip);
+    return () => {
+      document.removeEventListener('keydown', dismissOnEscape);
+      window.removeEventListener('scroll', hideTooltip, true);
+      window.removeEventListener('resize', hideTooltip);
+    };
   }, [position]);
 
   return (

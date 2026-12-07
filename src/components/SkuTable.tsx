@@ -26,7 +26,7 @@ function AdStatus({ row }: { row: SkuRow }) {
   switch (row.ad_status) {
     case 'loss': {
       const tip = row.acos === null
-        ? `광고비 ${formatKrw(row.ad_spend_krw)}, 광고 매출 0 — 광고 손실`
+        ? `광고 매출 없이 광고비 지출 — 광고비 ${formatKrw(row.ad_spend_krw)}`
         : `ACoS ${acos} > 손익분기 ACoS ${breakEvenAcos} — 광고비가 광고로 번 이익보다 큽니다`;
       return (
         <TermTooltip tip={tip} underline={false}>
@@ -101,7 +101,7 @@ export function SkuTable({ rows, totals, highlightId }: {
                 <NumberCell value={formatKrw(row.profit_krw)} negative={(row.profit_krw ?? 0) < 0} />
                 <NumberCell value={formatPercent(row.margin)} negative={(row.margin ?? 0) < 0} />
                 <NumberCell value={formatKrw(row.ad_spend_krw)} />
-                <NumberCell value={formatPercent(row.acos)} negative={row.ad_status === 'loss'} />
+                <NumberCell value={formatPercent(row.acos)} negative={row.ad_status === 'loss' && row.acos !== null} />
                 <NumberCell value={formatPercent(row.break_even_acos)} />
                 <td className={`${cellClass} whitespace-nowrap`}><AdStatus row={row} /></td>
               </tr>

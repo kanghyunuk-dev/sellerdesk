@@ -19,6 +19,8 @@ export function OverdueTable({ rows, baseDate, highlightId }: {
 }): JSX.Element {
   if (rows.length === 0) return <p className="text-sm text-neutral-500">미납 발주가 없습니다.</p>;
 
+  const seenIds = new Set<string>();
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
@@ -37,10 +39,12 @@ export function OverdueTable({ rows, baseDate, highlightId }: {
         <tbody>
           {rows.map((row, index) => {
             const id = poRowId(row.po_id);
+            const firstRowForPo = !seenIds.has(id);
+            seenIds.add(id);
             const highlighted = id === highlightId;
 
             return (
-              <tr key={`${id}:${index}`} id={id} className={highlighted ? HIGHLIGHT_ROW_CLASS : undefined}>
+              <tr key={`${id}:${index}`} id={firstRowForPo ? id : undefined} className={highlighted ? HIGHLIGHT_ROW_CLASS : undefined}>
                 <td className={`${codeCellClass}${highlighted ? ` ${HIGHLIGHT_CELL_CLASS}` : ''}`}>{row.po_id}</td>
                 <td className={codeCellClass}>{row.sku}</td>
                 <td className={cellClass}>

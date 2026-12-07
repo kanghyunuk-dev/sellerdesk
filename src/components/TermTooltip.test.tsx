@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { TERM_TIPS, TermTooltip } from './TermTooltip';
@@ -80,6 +80,26 @@ it('밑줄을 생략할 수 있고 포커스 없이 띄운 텍스트 설명도 E
   expect(screen.getByRole('tooltip')).toHaveTextContent(tip);
 
   await user.keyboard('{Escape}');
+
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it.each([
+  ['페이지 스크롤', () => fireEvent.scroll(window)],
+  ['표 가로 스크롤', () => fireEvent.scroll(screen.getByRole('region', { name: '표 스크롤 영역' }))],
+  ['창 크기 변경', () => fireEvent.resize(window)],
+] as const)('%s 시 툴팁을 닫는다', async (_, changeViewport) => {
+  const user = userEvent.setup();
+  render(
+    <section aria-label="표 스크롤 영역" className="overflow-x-auto">
+      <TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>
+    </section>,
+  );
+
+  await user.hover(screen.getByText('ACoS'));
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+  changeViewport();
 
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });

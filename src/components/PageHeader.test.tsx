@@ -49,6 +49,10 @@ it('전주 데이터가 없으면 비교할 데이터가 없다고 표시한다'
   expect(periodSubtitle({ ...model, report })).toBe(`${period} · 전주 데이터 없음`);
 });
 
+it('기준일이 있고 리포트가 없으면 기준일과 기간만 표시한다', () => {
+  expect(periodSubtitle({ ...model, report: null })).toBe(period);
+});
+
 it('기준일이 없으면 부제를 반환하지 않는다', () => {
   expect(periodSubtitle({ ...model, base_date: null, week: null, report: null })).toBeNull();
 });

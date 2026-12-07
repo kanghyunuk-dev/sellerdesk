@@ -7,7 +7,8 @@
       "name": "data-provider",
       "status": "completed",
       "started_at": "2026-12-07T19:18:55+0900",
-      "summary": "샘플 모드 DataProvider의 초기 상태, 대시보드 모델 제공 및 jsdom 테스트 구현"
+      "summary": "샘플 모드 DataProvider의 초기 상태, 대시보드 모델 제공 및 jsdom 테스트 구현",
+      "completed_at": "2026-12-07T19:21:52+0900"
     },
     {
       "step": 1,

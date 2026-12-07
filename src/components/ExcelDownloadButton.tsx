@@ -26,7 +26,7 @@ export function ExcelDownloadButton({ report }: { report: WeeklyReport }): JSX.E
         link.click();
       } finally {
         link.remove();
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
       }
 
       setStatus('idle');

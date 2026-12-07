@@ -44,8 +44,7 @@ export async function toWorkbook(report: WeeklyReport, comment?: string | null):
   summaryLines(report).forEach((line, index) => summary.addRow([String(index + 1), line]));
   if (comment) {
     summary.addRow([]);
-    summary.addRow(['AI 코멘트 (AI 생성 · 수치는 표 기준)']);
-    summary.addRow([comment]).getCell(1).alignment = { wrapText: true };
+    summary.addRow(['AI 코멘트 (AI 생성 · 수치는 표 기준)', comment]);
   }
 
   const decisions = workbook.addWorksheet('결정할 일');

@@ -80,7 +80,9 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
     const [summary, decisions, , skuDetails] = workbook.worksheets;
 
     expect(summary.getCell('A11').value).toBe('AI 코멘트 (AI 생성 · 수치는 표 기준)');
-    expect(summary.getCell('A12').value).toBe(comment);
+    expect(summary.getCell('B11').value).toBe(comment);
+    expect(summary.getCell('A12').value).toBeNull();
+    expect(summary.getCell('B12').value).toBeNull();
     expect(decisions.getCell('B2').value).toBe(sku);
     expect(decisions.getCell('C2').value).toBeNull();
     expect(skuDetails.getCell('B2').value).toBe(name);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { computeDashboard } from '@/lib/metrics/dashboard';
@@ -28,6 +28,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -45,8 +46,11 @@ it('파일을 만드는 동안 버튼을 비활성화하고, 완성된 엑셀을
   expect(screen.getByRole('button', { name: '만드는 중…' })).toBeDisabled();
   expect(click).not.toHaveBeenCalled();
 
-  workbook.resolve(new ArrayBuffer(4));
-  expect(await screen.findByRole('button', { name: '엑셀 다운로드' })).toBeEnabled();
+  vi.useFakeTimers();
+  await act(async () => {
+    workbook.resolve(new ArrayBuffer(4));
+  });
+  expect(screen.getByRole('button', { name: '엑셀 다운로드' })).toBeEnabled();
 
   expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(expect.any(Blob));
   const [[blob]] = createObjectURL.mock.calls;
@@ -57,6 +61,10 @@ it('파일을 만드는 동안 버튼을 비활성화하고, 완성된 엑셀을
   expect(link).toHaveAttribute('href', objectUrl);
   expect(link).toHaveAttribute('download', 'SellerDesk_주간리포트_2026-11-23.xlsx');
   expect(link).not.toBeInTheDocument();
+  expect(revokeObjectURL).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(9_999);
+  expect(revokeObjectURL).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
   expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith(objectUrl);
   expect(click).toHaveBeenCalledBefore(revokeObjectURL);
 });

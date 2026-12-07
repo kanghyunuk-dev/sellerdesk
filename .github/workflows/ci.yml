@@ -1,0 +1,72 @@
+name: CI
+
+# develop·main으로 가는 PR마다 검사한다. Claude Code는 이 검사를 통과한 PR만 develop에 머지한다
+# (.claude/commands/harness.md의 H).
+#   - 앱: lint → build → test. package.json이 생기기 전(프로젝트 셋업 전)에는 건너뛴다
+#   - 하네스: scripts/test_execute.py
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: 앱 (lint·build·test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: package.json 확인
+        id: app
+        run: |
+          if [ -f package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "package.json이 아직 없어 앱 검사를 건너뜁니다."
+          fi
+
+      - uses: actions/setup-node@v5
+        if: steps.app.outputs.exists == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 의존성 설치
+        if: steps.app.outputs.exists == 'true'
+        run: npm ci
+
+      - name: lint
+        if: steps.app.outputs.exists == 'true'
+        run: npm run lint
+
+      - name: build
+        if: steps.app.outputs.exists == 'true'
+        run: npm run build
+
+      - name: test
+        if: steps.app.outputs.exists == 'true'
+        run: npm run test
+
+  harness:
+    name: 하네스 (execute.py 테스트)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: pytest 설치
+        run: python -m pip install pytest
+
+      - name: execute.py 테스트
+        run: python -m pytest -q -p no:cacheprovider scripts/test_execute.py

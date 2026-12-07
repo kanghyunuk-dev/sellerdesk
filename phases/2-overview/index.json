@@ -2,8 +2,23 @@
   "project": "SellerDesk",
   "phase": "2-overview",
   "steps": [
-    { "step": 0, "name": "data-provider", "status": "pending" },
-    { "step": 1, "name": "app-shell", "status": "pending" },
-    { "step": 2, "name": "overview-page", "status": "pending" }
-  ]
+    {
+      "step": 0,
+      "name": "data-provider",
+      "status": "completed",
+      "started_at": "2026-12-07T19:18:55+0900",
+      "summary": "샘플 모드 DataProvider의 초기 상태, 대시보드 모델 제공 및 jsdom 테스트 구현"
+    },
+    {
+      "step": 1,
+      "name": "app-shell",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "overview-page",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-12-07T19:18:55+0900"
 }

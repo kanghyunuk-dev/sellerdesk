@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { href: '/', label: '개요' },
   { href: '/sku', label: 'SKU 성과' },
   { href: '/inventory', label: '재고·발주' },
+  { href: '/report', label: '주간 리포트' },
 ];
 
 export function Sidebar() {

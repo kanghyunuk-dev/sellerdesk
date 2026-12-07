@@ -189,6 +189,16 @@ export interface WeeklyReport {
   sku_rows: SkuRow[];
 }
 
+export type DecisionKind = 'reorder' | 'ad_cut' | 'overdue';
+
+export interface DecisionItem {
+  kind: DecisionKind;
+  sku: string;
+  name: string | null;
+  text: string;
+  href: string;
+}
+
 export interface TrendPoint {
   week_start: string;
   revenue_krw: number;

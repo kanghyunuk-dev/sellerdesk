@@ -49,7 +49,7 @@ export function KpiCompareTable(props: { report: WeeklyReport }): JSX.Element;
 - 열: 지표 / `지난주 ${formatWeek(week)}` / `전주 ${formatWeek(prev_week)}` / 증감
 - 행: 매출, 순이익(환불 제외)(`TermTooltip`, `TERM_TIPS.profit`), 마진율, 광고비. 값은 `formatKrw`·`formatPercent`.
 - 전주 칸: `previous`가 `null`이면 `text-neutral-400`으로 `전주 데이터 없음`.
-- 증감 칸: `formatChangeRate`(마진율 `formatPointChange`). 색은 `KpiCard`와 같은 규칙(좋아지면 `text-emerald-700`, 나빠지면 `text-red-600`, 광고비는 감소가 좋아진 것, `null`이면 `text-neutral-400` `—`).
+- 증감 칸: `formatChangeRate`(마진율 `formatPointChange`). 색은 `KpiCard`와 같은 규칙(좋아지면 `text-emerald-700`, 나빠지면 `text-red-600`, 광고비는 감소가 좋아진 것, `null`이면 `text-neutral-400` `—`). 표시값이 0(`+0.0%`, `+0.0%p`)이면 반올림 전 값의 부호와 관계없이 `text-neutral-500`이다(`KpiCard`가 표시값 기준으로 색을 정하는 것과 같다). 테스트: 변화율 `0.0004` → `+0.0%`, `text-neutral-500`.
 
 ### `src/app/report/page.tsx` (`'use client'`)
 

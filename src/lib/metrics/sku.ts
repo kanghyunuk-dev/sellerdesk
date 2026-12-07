@@ -89,6 +89,7 @@ function getAdStatus(spendUsd: number, acos: number | null, breakEvenAcos: numbe
 function computeSkuRow(sku: string, totals: WeeklySku, fx: number): SkuRow {
   const { product, units, sales_usd: salesUsd, ad_spend_usd: spendUsd, ad_sales_usd: adSalesUsd } = totals;
   const amazonRevenueKrw = toKrw(salesUsd, fx);
+  const adSpendKrw = toKrw(spendUsd, fx);
   const referralRate = product?.amazon_referral_rate ?? null;
   const fbaFeeUsd = product?.amazon_fba_fee_usd ?? null;
   const unitCostKrw = product?.unit_cost_krw ?? null;
@@ -96,8 +97,8 @@ function computeSkuRow(sku: string, totals: WeeklySku, fx: number): SkuRow {
 
   let amazonProfitKrw: number | null = null;
   let breakEvenAcos: number | null = null;
-  if (salesUsd === 0 && units === 0 && spendUsd === 0) {
-    amazonProfitKrw = 0;
+  if (salesUsd === 0 && units === 0) {
+    amazonProfitKrw = 0 - adSpendKrw;
   } else if (referralRate !== null && fbaFeeUsd !== null && unitCostKrw !== null) {
     const feesUsd = salesUsd * referralRate + units * fbaFeeUsd;
     const costKrw = (unitCostKrw + landingCostKrw) * units;
@@ -123,7 +124,7 @@ function computeSkuRow(sku: string, totals: WeeklySku, fx: number): SkuRow {
     coupang_revenue_krw: coupang.coupang_revenue_krw,
     revenue_krw: revenueKrw,
     ad_spend_usd: spendUsd,
-    ad_spend_krw: toKrw(spendUsd, fx),
+    ad_spend_krw: adSpendKrw,
     ad_sales_usd: adSalesUsd,
     profit_krw: profitKrw,
     margin: divide(profitKrw, revenueKrw),
@@ -144,13 +145,17 @@ export function computeKpis(rows: SkuRow[]): Kpis {
   let coupangRevenueKrw = 0;
   let adSpendKrw = 0;
   let profitKrw: number | null = null;
+  let revenueWithProfitKrw = 0;
 
   for (const row of rows) {
     revenueKrw += row.revenue_krw;
     amazonRevenueKrw += row.amazon_revenue_krw;
     coupangRevenueKrw += row.coupang_revenue_krw ?? 0;
     adSpendKrw += row.ad_spend_krw;
-    if (row.profit_krw !== null) profitKrw = (profitKrw ?? 0) + row.profit_krw;
+    if (row.profit_krw !== null) {
+      profitKrw = (profitKrw ?? 0) + row.profit_krw;
+      revenueWithProfitKrw += row.revenue_krw;
+    }
   }
 
   return {
@@ -159,7 +164,7 @@ export function computeKpis(rows: SkuRow[]): Kpis {
     coupang_revenue_krw: coupangRevenueKrw,
     ad_spend_krw: adSpendKrw,
     profit_krw: profitKrw,
-    margin: divide(profitKrw, revenueKrw),
+    margin: divide(profitKrw, revenueWithProfitKrw),
   };
 }
 
@@ -183,11 +188,12 @@ export function findMissingCostFields(ds: Dataset, week: DateRange): { sku: stri
     const { product, units, sales_usd: salesUsd, coupang_qty: coupangQty } = totals;
     if (product === null) continue;
 
+    const hasAmazonSales = units > 0 || salesUsd > 0;
     const fields: string[] = [];
-    if (product.unit_cost_krw === null && (units > 0 || coupangQty > 0)) {
+    if (product.unit_cost_krw === null && (hasAmazonSales || coupangQty > 0)) {
       fields.push('공장 단가');
     }
-    if ((product.amazon_referral_rate === null || product.amazon_fba_fee_usd === null) && (units > 0 || salesUsd > 0)) {
+    if ((product.amazon_referral_rate === null || product.amazon_fba_fee_usd === null) && hasAmazonSales) {
       fields.push('수수료율·FBA 수수료');
     }
     if (product.coupang_supply_price_krw === null && coupangQty > 0) {

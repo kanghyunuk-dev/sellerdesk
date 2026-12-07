@@ -223,6 +223,22 @@ describe('computeDashboard', () => {
     );
   });
 
+  it('소진 예상일이 0.5일이면 품절 위험 근거와 요약에 1일 미만으로 표시한다', () => {
+    const model = computeDashboard(dataset({
+      products: [product(sku)],
+      amazon_sales: [sale(sku, 280)],
+      inventory: [snapshot(sku, 5)],
+    }), DEFAULT_SETTINGS);
+
+    expect(model.reorder).toMatchObject([{ status: 'risk', daily_demand: 10, days_of_cover: 0.5 }]);
+    expect(model.actions).toMatchObject([{
+      kind: 'stockout_risk', detail: '소진 예상 1일 미만 < 리드타임 40일 + 안전재고 14일',
+    }]);
+    expect(model.summary[1]).toBe(
+      '발주가 필요한 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 1일 미만)입니다.',
+    );
+  });
+
   it('상품 마스터가 비면 상품 마스터 필요 경고만 표시한다', () => {
     const model = computeDashboard(dataset({ amazon_sales: [sale(sku, 1)] }), DEFAULT_SETTINGS);
 
@@ -239,6 +255,38 @@ describe('computeDashboard', () => {
     expect(model.warnings).toEqual([
       '상품 마스터에 없는 SKU: NEW-Z, NEW-A',
       'SKU-01: 공장 단가, 수수료율·FBA 수수료, 쿠팡 공급가 값이 비어 있어 순이익을 계산하지 않았습니다',
+    ]);
+  });
+
+  it('리포트에서 순이익을 계산할 수 없는 SKU마다 누락 사유를 표시한다', () => {
+    const model = computeDashboard(dataset({
+      products: [
+        product('AD-ONLY', { unit_cost_krw: null, amazon_referral_rate: null, amazon_fba_fee_usd: null }),
+        product('MISSING-FEE', { amazon_referral_rate: null }),
+        product('MISSING-COST', { unit_cost_krw: null }),
+        product('MISSING-PRICE', { coupang_supply_price_krw: null }),
+      ],
+      amazon_sales: [
+        sale('MISSING-FEE', 1),
+        { ...sale('MISSING-COST', 0), ordered_product_sales_usd: 10 },
+        sale('UNREGISTERED', 1),
+      ],
+      amazon_ads: [ad('AD-ONLY', 5, 0)],
+      coupang_po: [order('PO-1', { sku: 'MISSING-PRICE', received_qty: 1, received_date: week.start })],
+    }), DEFAULT_SETTINGS);
+
+    expect(model.report?.sku_rows.map(({ sku, profit_krw }) => [sku, profit_krw])).toEqual([
+      ['MISSING-COST', null],
+      ['MISSING-FEE', null],
+      ['UNREGISTERED', null],
+      ['AD-ONLY', -7_000],
+      ['MISSING-PRICE', null],
+    ]);
+    expect(model.warnings).toEqual([
+      '상품 마스터에 없는 SKU: UNREGISTERED',
+      'MISSING-COST: 공장 단가 값이 비어 있어 순이익을 계산하지 않았습니다',
+      'MISSING-FEE: 수수료율·FBA 수수료 값이 비어 있어 순이익을 계산하지 않았습니다',
+      'MISSING-PRICE: 쿠팡 공급가 값이 비어 있어 순이익을 계산하지 않았습니다',
     ]);
   });
 

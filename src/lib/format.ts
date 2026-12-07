@@ -32,7 +32,9 @@ export function formatPercent(rate: number | null | undefined): string {
 }
 
 export function formatDays(v: number | null | undefined): string {
-  return isFiniteNumber(v) ? `${integerFormatter.format(Math.floor(v))}일` : DASH;
+  if (!isFiniteNumber(v)) return DASH;
+  if (v > 0 && v < 1) return '1일 미만';
+  return `${integerFormatter.format(Math.floor(v))}일`;
 }
 
 export function formatInt(v: number | null | undefined): string {

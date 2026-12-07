@@ -163,6 +163,27 @@ describe('computeSkuRows', () => {
     if (costKrw === null) expect(row.break_even_acos).toBeNull();
   });
 
+  it('판매 없이 광고비만 지출하면 공장 단가와 수수료 정보가 비어도 광고비를 차감한다', () => {
+    const [row] = computeSkuRows(dataset({
+      products: [product(sku, {
+        unit_cost_krw: null,
+        amazon_referral_rate: null,
+        amazon_fba_fee_usd: null,
+      })],
+      amazon_ads: [ad(sku, 300, 0)],
+    }), week, fx);
+
+    expect(row).toMatchObject({
+      revenue_krw: 0, profit_krw: -420_000, margin: null, acos: null, break_even_acos: null, ad_status: 'loss',
+    });
+  });
+
+  it('상품 마스터에 없는 SKU가 광고비만 지출해도 이익을 계산한다', () => {
+    const [row] = computeSkuRows(dataset({ amazon_ads: [ad(sku, 5, 0)] }), week, fx);
+
+    expect(row).toMatchObject({ name: null, profit_krw: -7_000 });
+  });
+
   it('마스터와 주간 활동의 SKU를 모아 매출 내림차순, 동률이면 SKU 오름차순으로 정렬한다', () => {
     const rows = computeSkuRows(dataset({
       products: [product('C', { unit_cost_krw: null, amazon_referral_rate: null, amazon_fba_fee_usd: null }), product('B')],
@@ -174,7 +195,7 @@ describe('computeSkuRows', () => {
     expect(rows.map((row) => row.sku)).toEqual(['__proto__', 'A', 'B', 'C', '광고만', '입고만']);
     expect(rows[0]).toMatchObject({ name: null, profit_krw: null });
     expect(rows[3]).toMatchObject({ profit_krw: 0, ad_status: 'none' });
-    expect(rows[4]).toMatchObject({ name: null, profit_krw: null, ad_status: 'loss' });
+    expect(rows[4]).toMatchObject({ name: null, profit_krw: -7_000, ad_status: 'loss' });
     expect(rows[5]).toMatchObject({ name: null, coupang_revenue_krw: null, profit_krw: null });
   });
 
@@ -210,8 +231,31 @@ describe('computeKpis', () => {
       coupang_revenue_krw: 24_000,
       ad_spend_krw: 4_200,
       profit_krw: 24_900,
-      margin: 24_900 / 66_000,
+      margin: 24_900 / 52_000,
     });
+  });
+
+  it('전체 매출을 합산하고 마진율은 이익이 계산된 SKU의 매출로 나눈다', () => {
+    const rows = computeSkuRows(dataset({
+      products: [product('A', {
+        unit_cost_krw: 700_000,
+        amazon_landing_cost_krw: null,
+        amazon_referral_rate: 0,
+        amazon_fba_fee_usd: 0,
+      })],
+      amazon_sales: [sale('A', 1, 500), sale('B', 1, 500)],
+    }), week, 2_000);
+
+    expect(computeKpis(rows)).toMatchObject({ revenue_krw: 2_000_000, profit_krw: 300_000, margin: 0.3 });
+  });
+
+  it('이익이 계산된 SKU에 매출 없이 광고비만 있으면 합계 마진율은 null이다', () => {
+    const rows = computeSkuRows(dataset({
+      amazon_sales: [sale('판매만', 1, 10)],
+      amazon_ads: [ad('광고만', 5, 0)],
+    }), week, fx);
+
+    expect(computeKpis(rows)).toMatchObject({ revenue_krw: 14_000, profit_krw: -7_000, margin: null });
   });
 
   it('행이 없거나 모두 이익을 계산할 수 없으면 이익과 마진율은 null이다', () => {

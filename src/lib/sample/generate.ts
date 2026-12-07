@@ -1,4 +1,4 @@
-import { addDays, diffDays, lastCompleteWeek } from '@/lib/metrics/period';
+import { addDays, compareDates, diffDays, lastCompleteWeek } from '@/lib/metrics/period';
 import type { AmazonAd, AmazonSale, CoupangPO, Dataset, Product, SettlementLine } from '@/types';
 
 const SAMPLE_START_DATE = '2026-09-01';
@@ -118,7 +118,7 @@ function generateAmazonActivity(
       const adUnits = Math.floor(units * (0.3 + nextRandom() * 0.2));
       const adSalesUsd = roundUsd(adUnits * product.price_usd);
       const regularAcos = 0.16 + nextRandom() * 0.08;
-      const acos = product.sku === AD_LOSS_SKU && date >= lastWeek.start ? 0.65 : regularAcos;
+      const acos = product.sku === AD_LOSS_SKU && compareDates(date, lastWeek.start) >= 0 ? 0.65 : regularAcos;
 
       sales.push({ date, sku: product.sku, units_ordered: units, ordered_product_sales_usd: salesUsd });
       ads.push({ date, sku: product.sku, spend_usd: roundUsd(adSalesUsd * acos), sales_usd: adSalesUsd });
@@ -147,7 +147,7 @@ function generateCoupangOrders(products: Product[], nextRandom: () => number): C
   const orders: CoupangPO[] = [];
   const lastExpectedDate = addDays(SAMPLE_END_DATE, -4);
 
-  for (let date = addDays(SAMPLE_START_DATE, 1); date <= lastExpectedDate; date = addDays(date, 14)) {
+  for (let date = addDays(SAMPLE_START_DATE, 1); compareDates(date, lastExpectedDate) <= 0; date = addDays(date, 14)) {
     for (const { sku } of suppliers) {
       const confirmedQty = 60 + Math.floor(nextRandom() * 5) * 12;
       const partial = sku === OVERDUE_SKU && date === lastExpectedDate;

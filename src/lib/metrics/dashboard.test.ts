@@ -207,6 +207,22 @@ describe('computeDashboard', () => {
     ]);
   });
 
+  it('기준 일수에 가까운 소진 예상일을 품절 위험 근거와 요약에서 내림한다', () => {
+    const model = computeDashboard(dataset({
+      products: [product(sku)],
+      amazon_sales: [sale(sku, 196)],
+      inventory: [snapshot(sku, 375)],
+    }), DEFAULT_SETTINGS);
+
+    expect(model.reorder).toMatchObject([{ status: 'risk', days_of_cover: expect.closeTo(53.57) }]);
+    expect(model.actions).toMatchObject([{
+      kind: 'stockout_risk', detail: '소진 예상 53일 < 리드타임 40일 + 안전재고 14일',
+    }]);
+    expect(model.summary[1]).toBe(
+      '발주가 필요한 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 53일)입니다.',
+    );
+  });
+
   it('상품 마스터가 비면 상품 마스터 필요 경고만 표시한다', () => {
     const model = computeDashboard(dataset({ amazon_sales: [sale(sku, 1)] }), DEFAULT_SETTINGS);
 

@@ -30,15 +30,21 @@ describe('숫자 표시', () => {
     [formatPercent, 0, '0.0%'],
     [formatPercent, -0.05, '-5.0%'],
     [formatDays, 50, '50일'],
-    [formatDays, 24.6, '25일'],
+    [formatDays, 24.6, '24일'],
+    [formatDays, 53.57, '53일'],
+    [formatDays, 1_234.9, '1,234일'],
     [formatInt, 1_234, '1,234'],
     [formatDecimal1, 3.214, '3.2'],
     [formatDecimal1, 1_234.56, '1,234.6'],
     [formatChangeRate, 0.123, '+12.3%'],
     [formatChangeRate, -0.045, '−4.5%'],
     [formatChangeRate, 0, '+0.0%'],
+    [formatChangeRate, -0.0004, '+0.0%'],
+    [formatChangeRate, 0.0004, '+0.0%'],
+    [formatChangeRate, -0.0006, '−0.1%'],
     [formatPointChange, 0.012, '+1.2%p'],
     [formatPointChange, -0.012, '−1.2%p'],
+    [formatPointChange, -0.0001, '+0.0%p'],
   ])('%s에 %s를 넣으면 %s를 표시한다', (format, value, expected) => {
     expect(format(value)).toBe(expected);
   });
@@ -67,8 +73,19 @@ describe('날짜와 주간 범위 표시', () => {
     expect(formatShortDate(date)).toBe(expected);
   });
 
+  it.each(['', '2026-11', '2026-02-30'])('잘못된 날짜 %j는 —로 표시한다', (date) => {
+    expect(formatShortDate(date)).toBe(DASH);
+  });
+
   it('주간 범위의 시작일과 종료일을 표시한다', () => {
     expect(formatWeek({ start: '2026-11-23', end: '2026-11-29' })).toBe('11/23~11/29');
+  });
+
+  it.each([
+    { start: '2026-11', end: '2026-11-29' },
+    { start: '2026-11-23', end: '2026-11-31' },
+  ])('주간 범위의 시작일이나 종료일이 잘못되면 —로 표시한다', (range) => {
+    expect(formatWeek(range)).toBe(DASH);
   });
 
   it.each([null, undefined])('날짜와 주간 범위의 %s는 —로 표시한다', (value) => {

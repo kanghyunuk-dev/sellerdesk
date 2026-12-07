@@ -1,6 +1,6 @@
 import { formatDays, formatDecimal1, formatInt, formatPercent } from '@/lib/format';
 import type { ActionItem, Coverage, DashboardModel, Dataset, DateRange, OverdueRow, ReorderRow, Settings, SkuRow, WeeklyReport } from '@/types';
-import { inRange, lastCompleteWeek, previousWeek } from './period';
+import { compareDates, inRange, lastCompleteWeek, previousWeek } from './period';
 import { computeOverdue, computeReorder } from './reorder';
 import { computeChange, computeKpis, computeSkuRows, findMissingCostFields } from './sku';
 import { reportHeadline, summaryLines } from './summary';
@@ -9,7 +9,7 @@ function findBaseDate(ds: Dataset): string | null {
   let baseDate: string | null = null;
   for (const rows of [ds.amazon_sales, ds.amazon_ads]) {
     for (const { date } of rows) {
-      if (baseDate === null || date > baseDate) baseDate = date;
+      if (baseDate === null || compareDates(date, baseDate) > 0) baseDate = date;
     }
   }
   return baseDate;
@@ -111,8 +111,8 @@ function dateCoverage<T>(rows: T[], getDate: (row: T) => string): Coverage[keyof
   let end: string | null = null;
   for (const row of rows) {
     const date = getDate(row);
-    if (start === null || date < start) start = date;
-    if (end === null || date > end) end = date;
+    if (start === null || compareDates(date, start) < 0) start = date;
+    if (end === null || compareDates(date, end) > 0) end = date;
   }
   return { rows: rows.length, start, end };
 }

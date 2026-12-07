@@ -1,5 +1,5 @@
 import type { Dataset, InventorySnapshot, OverdueRow, ReorderRow, ReorderStatus, Settings } from '@/types';
-import { addDays, diffDays, inRange } from './period';
+import { addDays, compareDates, diffDays, inRange } from './period';
 
 const DEMAND_DAYS = 28;
 const REORDER_PRIORITY: Record<ReorderStatus, number> = { stockout: 0, risk: 1, ok: 2, no_demand: 3 };
@@ -7,9 +7,9 @@ const REORDER_PRIORITY: Record<ReorderStatus, number> = { stockout: 0, risk: 1, 
 type InventoryTotals = Pick<InventorySnapshot, 'available' | 'inbound'>;
 
 function collectLatestInventory(inventory: InventorySnapshot[]): Map<string, InventoryTotals> {
-  let latestDate = '';
+  let latestDate: string | null = null;
   for (const row of inventory) {
-    if (row.snapshot_date > latestDate) latestDate = row.snapshot_date;
+    if (latestDate === null || compareDates(row.snapshot_date, latestDate) > 0) latestDate = row.snapshot_date;
   }
 
   const totals = new Map<string, InventoryTotals>();
@@ -117,7 +117,7 @@ export function computeOverdue(ds: Dataset, baseDate: string | null): OverdueRow
   const rows: OverdueRow[] = [];
 
   for (const po of ds.coupang_po) {
-    if (po.expected_date >= baseDate || po.received_qty >= po.confirmed_qty) continue;
+    if (compareDates(po.expected_date, baseDate) >= 0 || po.received_qty >= po.confirmed_qty) continue;
 
     rows.push({
       po_id: po.po_id,

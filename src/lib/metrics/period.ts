@@ -32,6 +32,11 @@ export function isValidDate(s: string): boolean {
   return Number.isFinite(timestamp) && formatUtcDate(timestamp) === s;
 }
 
+export function compareDates(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 export function addDays(date: string, days: number): string {
   return formatUtcDate(toUtcTimestamp(date) + days * MS_PER_DAY);
 }

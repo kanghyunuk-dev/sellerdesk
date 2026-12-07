@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
+  compareDates,
   dayOfWeek,
   diffDays,
   inRange,
@@ -8,6 +9,18 @@ import {
   lastCompleteWeek,
   previousWeek,
 } from './period';
+
+describe('compareDates', () => {
+  it.each([
+    ['2026-11-29', '2026-11-29', 0],
+    ['2026-11-25', '2026-11-29', -1],
+    ['2026-11-29', '2026-11-25', 1],
+    ['2026-01-31', '2026-02-01', -1],
+    ['2027-01-01', '2026-12-31', 1],
+  ])('%s와 %s의 비교 결과 부호는 %i이다', (a, b, expected) => {
+    expect(Math.sign(compareDates(a, b))).toBe(expected);
+  });
+});
 
 describe('isValidDate', () => {
   it.each([

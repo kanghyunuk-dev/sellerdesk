@@ -1,3 +1,4 @@
+import { isValidDate } from '@/lib/metrics/period';
 import type { DateRange } from '@/types';
 
 export const DASH = '—';
@@ -31,7 +32,7 @@ export function formatPercent(rate: number | null | undefined): string {
 }
 
 export function formatDays(v: number | null | undefined): string {
-  return isFiniteNumber(v) ? `${integerFormatter.format(v)}일` : DASH;
+  return isFiniteNumber(v) ? `${integerFormatter.format(Math.floor(v))}일` : DASH;
 }
 
 export function formatInt(v: number | null | undefined): string {
@@ -45,8 +46,9 @@ export function formatDecimal1(v: number | null | undefined): string {
 export function formatChangeRate(rate: number | null | undefined): string {
   if (!isFiniteNumber(rate)) return DASH;
 
-  const sign = rate < 0 ? '−' : '+';
-  return `${sign}${percentFormatter.format(Math.abs(rate))}`;
+  const magnitude = percentFormatter.format(Math.abs(rate));
+  const sign = rate < 0 && magnitude !== percentFormatter.format(0) ? '−' : '+';
+  return `${sign}${magnitude}`;
 }
 
 export function formatPointChange(diff: number | null | undefined): string {
@@ -55,7 +57,7 @@ export function formatPointChange(diff: number | null | undefined): string {
 }
 
 export function formatShortDate(date: string | null | undefined): string {
-  if (typeof date !== 'string') return DASH;
+  if (typeof date !== 'string' || !isValidDate(date)) return DASH;
 
   const month = Number(date.slice(5, 7));
   const day = Number(date.slice(8, 10));

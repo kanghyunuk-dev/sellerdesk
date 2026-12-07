@@ -1,3 +1,4 @@
 export function toKrw(usd: number, fxKrwPerUsd: number): number {
-  return Math.round(usd * fxKrwPerUsd);
+  const roundedKrw = Math.round(usd * fxKrwPerUsd);
+  return roundedKrw === 0 ? 0 : roundedKrw;
 }

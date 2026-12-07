@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import type { OverdueRow, ReorderRow, SkuRow, WeeklyReport } from '@/types';
+import { reportHeadline, summaryLines } from './summary';
+
+const report: WeeklyReport = {
+  week: { start: '2026-11-23', end: '2026-11-29' },
+  prev_week: { start: '2026-11-16', end: '2026-11-22' },
+  headline: '이번 주 결정할 일은 없습니다',
+  current: {
+    revenue_krw: 12_345_678,
+    amazon_revenue_krw: 12_345_678,
+    coupang_revenue_krw: 0,
+    profit_krw: 3_456_789,
+    margin: 0.28,
+    ad_spend_krw: 420_000,
+  },
+  previous: null,
+  change: null,
+  reorder: [],
+  ad_loss: [],
+  overdue: [],
+  sku_rows: [],
+};
+
+const risk: ReorderRow = {
+  sku: 'SKU-RISK',
+  name: '코팅 시트',
+  available: 240,
+  inbound: 0,
+  stock: 240,
+  daily_demand: 10,
+  days_of_cover: 24,
+  lead_time_days: 40,
+  threshold_days: 54,
+  moq: null,
+  suggested_qty: 760,
+  status: 'risk',
+};
+
+const adLoss: SkuRow = {
+  sku: 'SKU-AD',
+  name: '펫 브러시',
+  amazon_sales_usd: 1_999,
+  amazon_revenue_krw: 2_798_600,
+  coupang_revenue_krw: 0,
+  revenue_krw: 2_798_600,
+  ad_spend_usd: 300,
+  ad_spend_krw: 420_000,
+  ad_sales_usd: 600,
+  profit_krw: 868_810,
+  margin: 0.31,
+  acos: 0.5,
+  break_even_acos: 0.461,
+  ad_status: 'loss',
+};
+
+const overdue: OverdueRow = {
+  po_id: 'PO-1',
+  sku: 'SKU-PO',
+  name: '라벨 스티커',
+  expected_date: '2026-11-25',
+  confirmed_qty: 300,
+  received_qty: 180,
+  shortfall_qty: 120,
+  days_overdue: 4,
+};
+
+describe('reportHeadline', () => {
+  it('결정할 일의 총합과 종류별 개수를 표시한다', () => {
+    expect(reportHeadline(2, 1, 3)).toBe('결정할 일 6건 — 발주 2 · 광고 축소 1 · 쿠팡 미납 3');
+  });
+
+  it('결정할 일이 없을 때의 문구를 표시한다', () => {
+    expect(reportHeadline(0, 0, 0)).toBe('이번 주 결정할 일은 없습니다');
+  });
+});
+
+describe('summaryLines', () => {
+  it('전주 데이터와 결정할 일이 없으면 각 빈 상태를 세 줄로 표시한다', () => {
+    expect(summaryLines(report)).toEqual([
+      '지난주(11/23~11/29) 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 데이터 없음.',
+      '발주가 필요한 SKU는 없습니다.',
+      '광고 손실 SKU와 쿠팡 미납은 없습니다.',
+    ]);
+  });
+
+  it('전주 대비의 부호와 품절인 첫 SKU를 표시한다', () => {
+    const stockout: ReorderRow = {
+      ...risk, sku: 'SKU-OUT', name: null, available: 0, stock: 0, days_of_cover: 0, status: 'stockout',
+    };
+
+    expect(summaryLines({
+      ...report,
+      previous: { ...report.current, revenue_krw: 10_993_480, profit_krw: 3_619_674 },
+      change: { revenue_krw: 0.123, profit_krw: -0.045, margin_pp: null, ad_spend_krw: null },
+      reorder: [stockout, risk],
+      ad_loss: [adLoss],
+      overdue: [overdue],
+    })).toEqual([
+      '지난주(11/23~11/29) 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 대비 매출 +12.3%, 순이익 −4.5%.',
+      '발주가 필요한 SKU는 2개입니다. 가장 급한 SKU는 SKU-OUT(품절)입니다.',
+      '광고 손실 SKU 1개, 쿠팡 미납 1건입니다.',
+    ]);
+  });
+
+  it('품절 위험인 첫 SKU의 상품명과 소진 예상일을 표시한다', () => {
+    expect(summaryLines({ ...report, reorder: [risk] })[1]).toBe(
+      '발주가 필요한 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 24일)입니다.',
+    );
+  });
+
+  it.each([
+    { ad_loss: [adLoss], overdue: [], expected: '광고 손실 SKU 1개, 쿠팡 미납 없음입니다.' },
+    { ad_loss: [], overdue: [overdue], expected: '광고 손실 SKU 없음, 쿠팡 미납 1건입니다.' },
+  ])('광고 손실과 쿠팡 미납 중 한쪽만 있으면 "$expected"를 표시한다', ({ expected, ...counts }) => {
+    expect(summaryLines({ ...report, ...counts })[2]).toBe(expected);
+  });
+});

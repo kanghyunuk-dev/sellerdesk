@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DASH,
+  formatChangeRate,
+  formatDays,
+  formatDecimal1,
+  formatInt,
+  formatKrw,
+  formatPercent,
+  formatPointChange,
+  formatShortDate,
+  formatUsd,
+  formatWeek,
+} from './format';
+
+it('표시할 수 없는 값의 기호는 U+2014다', () => {
+  expect(DASH).toBe('—');
+});
+
+describe('숫자 표시', () => {
+  it.each([
+    [formatKrw, 1_234_567, '1,234,567원'],
+    [formatKrw, -1_234, '-1,234원'],
+    [formatKrw, 1_234.6, '1,235원'],
+    [formatKrw, 0, '0원'],
+    [formatUsd, 1_234.5, '$1,234.50'],
+    [formatUsd, -12.3, '-$12.30'],
+    [formatPercent, 0.3104, '31.0%'],
+    [formatPercent, 0.5, '50.0%'],
+    [formatPercent, 0, '0.0%'],
+    [formatPercent, -0.05, '-5.0%'],
+    [formatDays, 0, '0일'],
+    [formatDays, 0.01, '1일 미만'],
+    [formatDays, 0.5, '1일 미만'],
+    [formatDays, 1, '1일'],
+    [formatDays, 1.9, '1일'],
+    [formatDays, 50, '50일'],
+    [formatDays, 24.6, '24일'],
+    [formatDays, 53.57, '53일'],
+    [formatDays, 1_234.9, '1,234일'],
+    [formatInt, 1_234, '1,234'],
+    [formatDecimal1, 3.214, '3.2'],
+    [formatDecimal1, 1_234.56, '1,234.6'],
+    [formatChangeRate, 0.123, '+12.3%'],
+    [formatChangeRate, -0.045, '−4.5%'],
+    [formatChangeRate, 0, '+0.0%'],
+    [formatChangeRate, -0.0004, '+0.0%'],
+    [formatChangeRate, 0.0004, '+0.0%'],
+    [formatChangeRate, -0.0006, '−0.1%'],
+    [formatPointChange, 0.012, '+1.2%p'],
+    [formatPointChange, -0.012, '−1.2%p'],
+    [formatPointChange, -0.0001, '+0.0%p'],
+  ])('%s에 %s를 넣으면 %s를 표시한다', (format, value, expected) => {
+    expect(format(value)).toBe(expected);
+  });
+
+  describe.each([
+    formatKrw,
+    formatUsd,
+    formatPercent,
+    formatDays,
+    formatInt,
+    formatDecimal1,
+    formatChangeRate,
+    formatPointChange,
+  ].map((format) => [format.name, format] as const))('%s', (_, format) => {
+    it.each([null, undefined, NaN, Infinity, -Infinity])('%s는 —로 표시한다', (value) => {
+      expect(format(value)).toBe(DASH);
+    });
+  });
+});
+
+describe('날짜와 주간 범위 표시', () => {
+  it.each([
+    ['2026-11-23', '11/23'],
+    ['2026-01-05', '1/5'],
+  ])('%s를 %s로 표시한다', (date, expected) => {
+    expect(formatShortDate(date)).toBe(expected);
+  });
+
+  it.each(['', '2026-11', '2026-02-30'])('잘못된 날짜 %j는 —로 표시한다', (date) => {
+    expect(formatShortDate(date)).toBe(DASH);
+  });
+
+  it('주간 범위의 시작일과 종료일을 표시한다', () => {
+    expect(formatWeek({ start: '2026-11-23', end: '2026-11-29' })).toBe('11/23~11/29');
+  });
+
+  it.each([
+    { start: '2026-11', end: '2026-11-29' },
+    { start: '2026-11-23', end: '2026-11-31' },
+  ])('주간 범위의 시작일이나 종료일이 잘못되면 —로 표시한다', (range) => {
+    expect(formatWeek(range)).toBe(DASH);
+  });
+
+  it.each([null, undefined])('날짜와 주간 범위의 %s는 —로 표시한다', (value) => {
+    expect(formatShortDate(value)).toBe(DASH);
+    expect(formatWeek(value)).toBe(DASH);
+  });
+
+  it.each([NaN, Infinity, -Infinity])('날짜와 주간 범위에 숫자 %s가 들어오면 —로 표시한다', (value) => {
+    expect(Reflect.apply(formatShortDate, undefined, [value])).toBe(DASH);
+    expect(Reflect.apply(formatWeek, undefined, [value])).toBe(DASH);
+  });
+});

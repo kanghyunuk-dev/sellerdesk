@@ -1,0 +1,8 @@
+{
+  "project": "SellerDesk",
+  "phase": "4-weekly-report",
+  "steps": [
+    { "step": 0, "name": "report-lib", "status": "pending" },
+    { "step": 1, "name": "report-page", "status": "pending" }
+  ]
+}

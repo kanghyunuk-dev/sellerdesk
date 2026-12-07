@@ -1,0 +1,9 @@
+{
+  "phases": [
+    { "dir": "0-setup", "status": "pending" },
+    { "dir": "1-metrics", "status": "pending" },
+    { "dir": "2-overview", "status": "pending" },
+    { "dir": "3-sku-inventory", "status": "pending" },
+    { "dir": "4-weekly-report", "status": "pending" }
+  ]
+}

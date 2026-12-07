@@ -1,0 +1,9 @@
+{
+  "project": "SellerDesk",
+  "phase": "2-overview",
+  "steps": [
+    { "step": 0, "name": "data-provider", "status": "pending" },
+    { "step": 1, "name": "app-shell", "status": "pending" },
+    { "step": 2, "name": "overview-page", "status": "pending" }
+  ]
+}

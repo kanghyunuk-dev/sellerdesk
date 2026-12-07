@@ -1,0 +1,9 @@
+{
+  "project": "SellerDesk",
+  "phase": "3-sku-inventory",
+  "steps": [
+    { "step": 0, "name": "table-parts", "status": "pending" },
+    { "step": 1, "name": "sku-page", "status": "pending" },
+    { "step": 2, "name": "inventory-page", "status": "pending" }
+  ]
+}

@@ -12,6 +12,8 @@
 ## 작업 분담
 - 앱 구현(`phases/` step 실행)은 Codex가 `scripts/execute.py`로 한다. 문서, step 설계, 리뷰, PR, develop 머지는 Claude Code가 한다
 - step을 실행하는 세션은 step 파일의 작업과 커밋까지만 한다. push, PR, 머지는 하지 않는다 (push는 execute.py, PR과 머지는 Claude Code가 한다)
+- step을 실행하는 세션은 이미 만든 커밋을 고치지 않는다 (`git commit --amend`, `git rebase` 금지). 고칠 것이 있으면 새 커밋을 만든다. 이유: 이미 push된 브랜치에서 다시 실행하면 execute.py의 push가 거부된다
+- step에 없는 도구나 런타임을 내려받거나 설치하지 않는다. 환경 문제로 AC를 실행할 수 없으면 우회하지 말고 `blocked`로 기록한다
 
 ## 아키텍처 규칙
 - CRITICAL: 계산은 `src/lib/`의 순수 함수로만 한다. 0으로 나누면 `null`을 돌려주고, 화면에는 "—"로 표시한다

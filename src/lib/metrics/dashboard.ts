@@ -1,7 +1,7 @@
 import { formatDays, formatDecimal1, formatInt, formatPercent } from '@/lib/format';
 import type { ActionItem, Coverage, DashboardModel, Dataset, DateRange, OverdueRow, ReorderRow, Settings, SkuRow, WeeklyReport } from '@/types';
 import { compareDates, inRange, lastCompleteWeek, previousWeek } from './period';
-import { computeOverdue, computeReorder, findSkusMissingFromInventory } from './reorder';
+import { compareText, computeOverdue, computeReorder, findSkusMissingFromInventory } from './reorder';
 import { computeChange, computeKpis, computeSkuRows, findMissingCostFields } from './sku';
 import { reportHeadline, summaryLines } from './summary';
 
@@ -92,17 +92,53 @@ function buildActions(
   return actions;
 }
 
-function buildWarnings(ds: Dataset, report: WeeklyReport | null): string[] {
-  if (ds.products.length === 0) return ['마진 계산에는 상품 마스터가 필요합니다'];
-  if (report === null) return [];
-
+function buildWarnings(
+  ds: Dataset,
+  report: WeeklyReport | null,
+  reorder: ReorderRow[],
+  overdue: OverdueRow[],
+  baseDate: string | null,
+): string[] {
   const warnings: string[] = [];
-  const missingSkus = report.sku_rows.filter(({ name }) => name === null).map(({ sku }) => sku);
-  if (missingSkus.length > 0) {
-    warnings.push(`상품 마스터에 없는 SKU: ${missingSkus.join(', ')}`);
+  const hasProducts = ds.products.length > 0;
+  if (hasProducts) {
+    const missingSkus = new Set((report?.sku_rows ?? []).filter(({ name }) => name === null).map(({ sku }) => sku));
+    const otherMissingSkus = [...reorder, ...overdue]
+      .filter(({ name }) => name === null)
+      .map(({ sku }) => sku)
+      .sort(compareText);
+    for (const sku of otherMissingSkus) missingSkus.add(sku);
+    if (missingSkus.size > 0) {
+      warnings.push(`상품 마스터에 없는 SKU: ${[...missingSkus].join(', ')}`);
+    }
+
+    if (report !== null) {
+      for (const { sku, fields, unpriced_coupang_qty: unpricedCoupangQty } of findMissingCostFields(ds, report.week)) {
+        if (fields.length > 0) {
+          warnings.push(`${sku}: ${fields.join(', ')} 값이 비어 있어 순이익을 계산하지 않았습니다`);
+        }
+        if (unpricedCoupangQty > 0) {
+          warnings.push(`${sku}: 쿠팡 공급가가 비어 있어 쿠팡 입고 ${formatInt(unpricedCoupangQty)}개를 매출과 순이익에 넣지 않았습니다`);
+        }
+      }
+    }
+  } else {
+    warnings.push('마진 계산에는 상품 마스터가 필요합니다');
   }
-  for (const { sku, fields } of findMissingCostFields(ds, report.week)) {
-    warnings.push(`${sku}: ${fields.join(', ')} 값이 비어 있어 순이익을 계산하지 않았습니다`);
+
+  const missingInventory = findSkusMissingFromInventory(ds, baseDate);
+  if (missingInventory !== null) {
+    const { snapshot_date: snapshotDate, skus } = missingInventory;
+    warnings.push(`재고 파일의 최신 날짜(${snapshotDate})에 없는 판매 SKU: ${skus.join(', ')}`);
+  }
+
+  if (hasProducts) {
+    const missingLeadTimes = reorder
+      .filter(({ name, daily_demand, lead_time_days }) => name !== null && daily_demand > 0 && lead_time_days === null)
+      .map(({ sku }) => sku);
+    if (missingLeadTimes.length > 0) {
+      warnings.push(`리드타임이 비어 있어 품절 위험과 발주 수량을 계산하지 않은 SKU: ${missingLeadTimes.join(', ')}`);
+    }
   }
   return warnings;
 }
@@ -127,12 +163,7 @@ export function computeDashboard(ds: Dataset, settings: Settings): DashboardMode
   const report = week === null
     ? null
     : computeReport(ds, week, settings.fx_krw_per_usd, urgentReorder, overdue);
-  const warnings = buildWarnings(ds, report);
-  const missingInventory = findSkusMissingFromInventory(ds, baseDate);
-  if (missingInventory !== null) {
-    const { snapshot_date: snapshotDate, skus } = missingInventory;
-    warnings.push(`재고 파일의 최신 날짜(${snapshotDate})에 없는 판매 SKU: ${skus.join(', ')}`);
-  }
+  const warnings = buildWarnings(ds, report, reorder, overdue, baseDate);
 
   return {
     base_date: baseDate,

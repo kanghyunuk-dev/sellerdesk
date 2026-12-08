@@ -182,8 +182,14 @@ export function computeChange(current: Kpis, previous: Kpis): KpiChange {
   };
 }
 
-export function findMissingCostFields(ds: Dataset, week: DateRange): { sku: string; fields: string[] }[] {
-  const missing: { sku: string; fields: string[] }[] = [];
+interface MissingCostFields {
+  sku: string;
+  fields: string[];
+  unpriced_coupang_qty: number;
+}
+
+export function findMissingCostFields(ds: Dataset, week: DateRange): MissingCostFields[] {
+  const missing: MissingCostFields[] = [];
   for (const [sku, totals] of collectWeeklySkus(ds, week)) {
     const { product, units, sales_usd: salesUsd, coupang_qty: coupangQty } = totals;
     if (product === null) continue;
@@ -196,10 +202,10 @@ export function findMissingCostFields(ds: Dataset, week: DateRange): { sku: stri
     if ((product.amazon_referral_rate === null || product.amazon_fba_fee_usd === null) && hasAmazonSales) {
       fields.push('수수료율·FBA 수수료');
     }
-    if (product.coupang_supply_price_krw === null && coupangQty > 0) {
-      fields.push('쿠팡 공급가');
+    const unpricedCoupangQty = product.coupang_supply_price_krw === null ? coupangQty : 0;
+    if (fields.length > 0 || unpricedCoupangQty > 0) {
+      missing.push({ sku, fields, unpriced_coupang_qty: unpricedCoupangQty });
     }
-    if (fields.length > 0) missing.push({ sku, fields });
   }
 
   return missing.sort(compareSku);

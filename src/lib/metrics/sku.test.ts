@@ -335,8 +335,8 @@ it('findMissingCostFields는 마스터에서 주간 실적에 필요한 누락 �
   });
 
   expect(findMissingCostFields(ds, week)).toEqual([
-    { sku: 'A', fields: ['공장 단가', '수수료율·FBA 수수료', '쿠팡 공급가'] },
-    { sku: 'B', fields: ['공장 단가', '쿠팡 공급가'] },
-    { sku: 'C', fields: ['수수료율·FBA 수수료'] },
+    { sku: 'A', fields: ['공장 단가', '수수료율·FBA 수수료'], unpriced_coupang_qty: 2 },
+    { sku: 'B', fields: ['공장 단가'], unpriced_coupang_qty: 1 },
+    { sku: 'C', fields: ['수수료율·FBA 수수료'], unpriced_coupang_qty: 0 },
   ]);
 });

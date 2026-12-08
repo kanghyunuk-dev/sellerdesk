@@ -286,19 +286,46 @@ describe('computeDashboard', () => {
     }), DEFAULT_SETTINGS);
 
     expect(model.report).toBeNull();
-    expect(model.warnings).toEqual(['재고 파일의 최신 날짜(2026-11-28)에 없는 판매 SKU: SKU-01']);
+    expect(model.warnings).toEqual([
+      '상품 마스터에 없는 SKU: OTHER',
+      '재고 파일의 최신 날짜(2026-11-28)에 없는 판매 SKU: SKU-01',
+    ]);
+  });
+
+  it('SKU 표의 미등록 SKU 뒤에 최신 재고와 쿠팡 미납의 미등록 SKU를 중복 없이 정렬한다', () => {
+    const model = computeDashboard(dataset({
+      products: [product(sku)],
+      amazon_sales: [sale('NEW-A', 1), sale('NEW-Z', 2)],
+      inventory: [
+        snapshot('NEW-A', 100), snapshot('NEW-Z', 100), snapshot('I-Z', 100), snapshot('SHARED', 100),
+        snapshot('OLD-STOCK', 100, '2026-11-28'),
+      ],
+      coupang_po: [
+        order('PO-1', { sku: 'SHARED' }),
+        order('PO-2', { sku: 'NEW-Z' }),
+        order('PO-3', { sku: 'A-PO' }),
+        order('PO-4', { sku: 'FUTURE-PO', expected_date: week.end }),
+      ],
+    }), DEFAULT_SETTINGS);
+
+    expect(model.warnings).toEqual(['상품 마스터에 없는 SKU: NEW-Z, NEW-A, A-PO, I-Z, SHARED']);
   });
 
   it('상품 마스터에 없는 SKU 뒤에 등록된 SKU의 원가 누락 경고를 표시한다', () => {
     const model = computeDashboard(dataset({
       products: [product(sku, { unit_cost_krw: null, amazon_fba_fee_usd: null, coupang_supply_price_krw: null })],
       amazon_sales: [sale(sku, 10), sale('NEW-A', 1), sale('NEW-Z', 2)],
-      coupang_po: [order('PO-1', { received_qty: 1, received_date: week.start })],
+      coupang_po: [
+        order('PO-1', { received_qty: 500, received_date: week.start }),
+        order('PO-2', { received_qty: 700, received_date: week.end }),
+        order('PO-3', { received_qty: 300, received_date: prevWeek.end }),
+      ],
     }), DEFAULT_SETTINGS);
 
     expect(model.warnings).toEqual([
       '상품 마스터에 없는 SKU: NEW-Z, NEW-A',
-      'SKU-01: 공장 단가, 수수료율·FBA 수수료, 쿠팡 공급가 값이 비어 있어 순이익을 계산하지 않았습니다',
+      'SKU-01: 공장 단가, 수수료율·FBA 수수료 값이 비어 있어 순이익을 계산하지 않았습니다',
+      'SKU-01: 쿠팡 공급가가 비어 있어 쿠팡 입고 1,200개를 매출과 순이익에 넣지 않았습니다',
     ]);
   });
 
@@ -330,7 +357,45 @@ describe('computeDashboard', () => {
       '상품 마스터에 없는 SKU: UNREGISTERED',
       'MISSING-COST: 공장 단가 값이 비어 있어 순이익을 계산하지 않았습니다',
       'MISSING-FEE: 수수료율·FBA 수수료 값이 비어 있어 순이익을 계산하지 않았습니다',
-      'MISSING-PRICE: 쿠팡 공급가 값이 비어 있어 순이익을 계산하지 않았습니다',
+      'MISSING-PRICE: 쿠팡 공급가가 비어 있어 쿠팡 입고 1개를 매출과 순이익에 넣지 않았습니다',
+    ]);
+  });
+
+  it('수요가 있는 등록 SKU의 리드타임 누락을 재고 누락 뒤에 발주 표 순서로 표시한다', () => {
+    const model = computeDashboard(dataset({
+      products: [
+        product(sku),
+        product('LEAD-A', { lead_time_days: null }),
+        product('LEAD-Z', { lead_time_days: null }),
+        product('NO-DEMAND', { lead_time_days: null }),
+      ],
+      amazon_sales: [sale(sku, 1), sale('LEAD-A', 1), sale('LEAD-Z', 1), sale('UNREGISTERED', 1)],
+      inventory: [snapshot('LEAD-A', 100), snapshot('LEAD-Z', 0), snapshot('NO-DEMAND', 100), snapshot('UNREGISTERED', 100)],
+    }), DEFAULT_SETTINGS);
+
+    expect(model.warnings).toEqual([
+      '상품 마스터에 없는 SKU: UNREGISTERED',
+      '재고 파일의 최신 날짜(2026-11-29)에 없는 판매 SKU: SKU-01',
+      '리드타임이 비어 있어 품절 위험과 발주 수량을 계산하지 않은 SKU: LEAD-Z, LEAD-A',
+    ]);
+  });
+
+  it('완성된 주의 리포트가 없어도 품절·쿠팡 미납과 상품 마스터·리드타임 누락을 표시한다', () => {
+    const model = computeDashboard(dataset({
+      products: [product(sku, { unit_cost_krw: null, lead_time_days: null, coupang_supply_price_krw: null })],
+      amazon_sales: [sale(sku, 28, '2026-11-28')],
+      inventory: [snapshot(sku, 0, '2026-11-28'), snapshot('STOCK-ONLY', 100, '2026-11-28')],
+      coupang_po: [
+        order('PO-1', { received_qty: 1_200, received_date: prevWeek.end }),
+        order('PO-2', { sku: 'PO-ONLY' }),
+      ],
+    }), DEFAULT_SETTINGS);
+
+    expect(model.report).toBeNull();
+    expect(model.actions.map(({ kind }) => kind)).toEqual(['stockout', 'coupang_overdue']);
+    expect(model.warnings).toEqual([
+      '상품 마스터에 없는 SKU: PO-ONLY, STOCK-ONLY',
+      '리드타임이 비어 있어 품절 위험과 발주 수량을 계산하지 않은 SKU: SKU-01',
     ]);
   });
 

@@ -30,10 +30,10 @@ export function ActionList({ items }: { items: ActionItem[] }) {
               <span className="shrink-0 whitespace-nowrap"><Badge tone={tone}>{label}</Badge></span>
               <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 <p className="font-medium text-neutral-900">
-                  {item.title}
-                  {item.title !== item.sku && (
-                    <span className="font-normal text-neutral-500">{' '}{item.sku}</span>
-                  )}
+                  {item.name ?? (
+                    <span className="font-normal text-neutral-500">상품 마스터에 없음</span>
+                  )}{' '}
+                  <span className="font-normal text-neutral-500">{item.sku}</span>
                 </p>
                 <p className="mt-0.5 text-xs tabular-nums text-neutral-700">{item.detail}</p>
               </div>

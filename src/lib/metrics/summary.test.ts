@@ -5,7 +5,7 @@ import { reportHeadline, summaryLines } from './summary';
 const report: WeeklyReport = {
   week: { start: '2026-11-23', end: '2026-11-29' },
   prev_week: { start: '2026-11-16', end: '2026-11-22' },
-  headline: '이번 주 결정할 일은 없습니다',
+  headline: '결정할 일이 없습니다',
   current: {
     revenue_krw: 12_345_678,
     amazon_revenue_krw: 12_345_678,
@@ -79,7 +79,7 @@ describe('reportHeadline', () => {
 
   it('전주 데이터와 결정할 일이 없으면 이번 주 날짜와 금액을 표시한다', () => {
     expect(reportHeadline(report)).toBe(
-      '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원 · 이번 주 결정할 일은 없습니다',
+      '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원 · 결정할 일이 없습니다',
     );
   });
 

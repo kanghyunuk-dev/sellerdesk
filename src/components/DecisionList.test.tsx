@@ -29,9 +29,20 @@ it('상품명이 없으면 SKU를 표시한다', () => {
   expect(within(screen.getByRole('link')).getByText('A/1')).toBeInTheDocument();
 });
 
+it('상품명이 없으면 상품 마스터에 없음과 SKU를 보조 색으로 표시한다', () => {
+  render(<DecisionList items={[
+    { kind: 'ad_cut', sku: 'A/1', name: null, text: '광고 축소 검토', href: '/sku#sku-A%2F1' },
+  ]} />);
+
+  const link = screen.getByRole('link');
+  expect(link).toHaveAccessibleName('광고 축소 상품 마스터에 없음 A/1 광고 축소 검토 근거 →');
+  expect(within(link).getByText('상품 마스터에 없음')).toHaveClass('font-normal', 'text-neutral-500');
+  expect(within(link).getByText('A/1')).toHaveClass('font-normal', 'text-neutral-500');
+});
+
 it('결정할 일이 없으면 빈 상태를 표시한다', () => {
   render(<DecisionList items={[]} />);
 
-  expect(screen.getByText('이번 주 결정할 일은 없습니다')).toBeInTheDocument();
+  expect(screen.getByText('결정할 일이 없습니다')).toBeInTheDocument();
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
 });

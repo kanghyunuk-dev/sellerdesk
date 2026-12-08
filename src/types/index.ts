@@ -155,7 +155,7 @@ export type ActionKind = 'stockout' | 'stockout_risk' | 'ad_loss' | 'coupang_ove
 export interface ActionItem {
   kind: ActionKind;
   sku: string;
-  title: string;
+  name: string | null;
   detail: string;
   href: string;
 }

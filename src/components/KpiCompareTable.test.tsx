@@ -9,7 +9,7 @@ import { TERM_TIPS } from './TermTooltip';
 const report: WeeklyReport = {
   week: { start: '2026-11-23', end: '2026-11-29' },
   prev_week: { start: '2026-11-16', end: '2026-11-22' },
-  headline: '이번 주 결정할 일은 없습니다',
+  headline: '결정할 일이 없습니다',
   current: {
     revenue_krw: 12_000, amazon_revenue_krw: 12_000, coupang_revenue_krw: 0,
     profit_krw: 2_400, margin: 0.2, ad_spend_krw: 1_600,

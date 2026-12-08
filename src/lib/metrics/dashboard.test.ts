@@ -186,27 +186,27 @@ describe('computeDashboard', () => {
     );
     expect(model.actions).toEqual([
       {
-        kind: 'stockout', sku: 'OUT/1', title: 'OUT/1',
+        kind: 'stockout', sku: 'OUT/1', name: null,
         detail: '재고 0개 · 일평균 수요 3.2개', href: '/inventory#sku-OUT%2F1',
       },
       {
-        kind: 'stockout_risk', sku: 'RISK-Z', title: '코팅 시트',
+        kind: 'stockout_risk', sku: 'RISK-Z', name: '코팅 시트',
         detail: '소진 예상 5일 < 리드타임 40일 + 안전재고 10일', href: '/inventory#sku-RISK-Z',
       },
       {
-        kind: 'stockout_risk', sku: 'RISK-A', title: '라벨 스티커',
+        kind: 'stockout_risk', sku: 'RISK-A', name: '라벨 스티커',
         detail: '소진 예상 24일 < 리드타임 40일 + 안전재고 10일', href: '/inventory#sku-RISK-A',
       },
       {
-        kind: 'ad_loss', sku: 'AD/LOSS', title: '펫 브러시',
+        kind: 'ad_loss', sku: 'AD/LOSS', name: '펫 브러시',
         detail: 'ACoS 80.0% > 손익분기 60.0%', href: '/sku#sku-AD%2FLOSS',
       },
       {
-        kind: 'ad_loss', sku: 'AD-ZERO', title: '배변봉투',
+        kind: 'ad_loss', sku: 'AD-ZERO', name: '배변봉투',
         detail: '광고 매출 없이 광고비 지출', href: '/sku#sku-AD-ZERO',
       },
       {
-        kind: 'coupang_overdue', sku: 'RISK-A', title: '라벨 스티커',
+        kind: 'coupang_overdue', sku: 'RISK-A', name: '라벨 스티커',
         detail: 'PO/1 · 1,200개 미입고 · 4일 지연', href: '/inventory#po-PO%2F1',
       },
     ]);

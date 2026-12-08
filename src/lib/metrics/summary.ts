@@ -13,7 +13,7 @@ export function reportHeadline(report: Omit<WeeklyReport, 'headline'>): string {
   const total = reorderCount + adLossCount + overdueCount;
   const decisions = total > 0
     ? `결정할 일 ${total}건 — 발주 ${reorderCount} · 광고 축소 ${adLossCount} · 쿠팡 미납 ${overdueCount}`
-    : '이번 주 결정할 일은 없습니다';
+    : '결정할 일이 없습니다';
 
   return `${performance} · ${decisions}`;
 }

@@ -45,11 +45,11 @@ describe('decisionItems', () => {
       },
       {
         kind: 'ad_cut', sku: 'B/1', name: '소프트 파스텔', href: '/sku#sku-B%2F1',
-        text: '광고 축소 검토 — ACoS 52.0% > 손익분기 40.9%, 지난주 광고비 123,456원',
+        text: '광고 축소 검토 — ACoS 52.0% > 손익분기 40.9%, 광고비 123,456원',
       },
       {
         kind: 'ad_cut', sku: 'B/2', name: '소프트 파스텔', href: '/sku#sku-B%2F2',
-        text: '광고 축소 검토 — 광고 매출 없이 광고비 지출, 지난주 광고비 123,456원',
+        text: '광고 축소 검토 — 광고 매출 없이 광고비 지출, 광고비 123,456원',
       },
       {
         kind: 'overdue', sku: 'C/1', name: '펫 브러시', href: '/inventory#po-PO%2F1',

@@ -1,10 +1,12 @@
-import { formatChangeRate, formatPointChange } from '@/lib/format';
+import { formatChangeRate, formatPointChange, formatWeek } from '@/lib/format';
 import { summaryLines } from '@/lib/metrics/summary';
 import type { AdStatus, DecisionKind, WeeklyReport } from '@/types';
 import { decisionItems } from './decisions';
 
 const KRW_FORMAT = '#,##0';
 const PERCENT_FORMAT = '0.0%';
+const PROFIT_LABEL = '순이익(원, 환불 제외)';
+const MISSING_PRODUCT_NAME = '상품 마스터에 없음';
 
 const decisionLabels: Record<DecisionKind, string> = {
   reorder: '발주',
@@ -20,7 +22,7 @@ const adStatusLabels: Record<AdStatus, string> = {
 
 const kpiIndicators = [
   ['매출(원)', 'revenue_krw'],
-  ['순이익(원, 환불 제외)', 'profit_krw'],
+  [PROFIT_LABEL, 'profit_krw'],
   ['마진율', 'margin'],
   ['광고비(원)', 'ad_spend_krw'],
 ] as const;
@@ -55,14 +57,14 @@ export async function toWorkbook(report: WeeklyReport, comment?: string | null):
     { header: '내용', width: 90, style: { alignment: { wrapText: true } } },
   ];
   for (const item of decisionItems(report)) {
-    decisions.addRow([decisionLabels[item.kind], item.sku, item.name ?? undefined, item.text]);
+    decisions.addRow([decisionLabels[item.kind], item.sku, item.name ?? MISSING_PRODUCT_NAME, item.text]);
   }
 
   const kpi = workbook.addWorksheet('KPI');
   kpi.columns = [
     { header: '지표', width: 28 },
-    { header: '지난주', width: 20 },
-    { header: '전주', width: 22 },
+    { header: formatWeek(report.week), width: 20 },
+    { header: `전주 ${formatWeek(report.prev_week)}`, width: 22 },
     { header: '증감', width: 14 },
   ];
   for (const [label, key] of kpiIndicators) {
@@ -83,7 +85,7 @@ export async function toWorkbook(report: WeeklyReport, comment?: string | null):
     { header: '상품명', width: 28 },
     { header: '아마존 매출(원)', width: 20, style: { numFmt: KRW_FORMAT } },
     { header: '쿠팡 매출(원)', width: 20, style: { numFmt: KRW_FORMAT } },
-    { header: '순이익(원)', width: 18, style: { numFmt: KRW_FORMAT } },
+    { header: PROFIT_LABEL, width: 28, style: { numFmt: KRW_FORMAT } },
     { header: '마진율', width: 12, style: { numFmt: PERCENT_FORMAT } },
     { header: '광고비(원)', width: 18, style: { numFmt: KRW_FORMAT } },
     { header: 'ACoS', width: 12, style: { numFmt: PERCENT_FORMAT } },
@@ -93,7 +95,7 @@ export async function toWorkbook(report: WeeklyReport, comment?: string | null):
   for (const row of report.sku_rows) {
     skuDetails.addRow([
       row.sku,
-      row.name ?? undefined,
+      row.name ?? MISSING_PRODUCT_NAME,
       row.amazon_revenue_krw,
       row.coupang_revenue_krw ?? undefined,
       row.profit_krw ?? undefined,

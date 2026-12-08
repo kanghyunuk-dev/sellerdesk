@@ -13,7 +13,9 @@
     {
       "step": 1,
       "name": "report-export",
-      "status": "pending"
+      "status": "completed",
+      "summary": "광고 축소 문구를 다듬고 엑셀에 주간 날짜, 순이익의 환불 제외 표기, 상품 마스터 누락 안내를 반영했습니다.",
+      "started_at": "2026-12-08T18:29:05+0900"
     },
     {
       "step": 2,

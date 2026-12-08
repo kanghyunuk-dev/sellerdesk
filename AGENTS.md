@@ -23,7 +23,7 @@
 - CRITICAL: 금액 필드에는 통화 접미사(`_usd`, `_krw`)를 붙이고, KRW 환산은 `toKrw`로만 한다. 날짜는 `YYYY-MM-DD` 문자열이고 `src/lib/metrics/period.ts`의 헬퍼로만 계산한다 (`new Date('YYYY-MM-DD')` 금지)
 - CRITICAL: SKU처럼 사용자 값을 키로 쓰는 집계에는 `Map`을 쓴다. 사용자 값과 AI 출력은 텍스트로만 렌더링한다 (`dangerouslySetInnerHTML` 금지)
 - CRITICAL: `src/lib/import/`의 함수는 예외를 던지지 않는다. 오류는 결과 객체에 담아 돌려준다
-- 폴더 구조와 모듈 경계는 `docs/ARCHITECTURE.md`, 화면과 플로우는 `docs/PRD.md`, 양식과 계산은 `docs/DATA_SPEC.md`, 스타일은 `docs/DESIGN.md`, 사용 흐름·단계 전환·문구는 `docs/UX_GUIDE.md`를 따른다
+- 폴더 구조와 모듈 경계는 `docs/ARCHITECTURE.md`, 화면과 플로우는 `docs/PRD.md`, 양식과 계산은 `docs/DATA_SPEC.md`, 스타일은 `docs/DESIGN.md`, 사용 흐름·단계 전환·문구는 `docs/UX_GUIDE.md`를 따르고, 브라우저 확인은 `docs/BROWSER_TESTING.md`의 시나리오로 한다
 - 실제 회사·브랜드·상품명과 로고·사진을 쓰지 않는다. 샘플은 가상 브랜드 데이터다
 - 문서에 없는 기능, 폴더, 추상화를 더하지 않는다. 폴더 안의 파일과 내부 함수는 step 지시와 테스트에 맞춰 정한다
 

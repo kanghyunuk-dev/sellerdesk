@@ -32,7 +32,8 @@
     },
     {
       "dir": "6-review-fixes",
-      "status": "pending"
+      "status": "completed",
+      "completed_at": "2026-12-08T20:29:39+0900"
     }
   ]
 }

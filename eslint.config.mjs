@@ -43,6 +43,10 @@ export default defineConfig([
           selector: 'ImportExpression:not([source.type="Literal"][source.value=type(string)])',
           message: 'src/lib에서 동적 import의 경로는 문자열 리터럴로 작성해야 합니다.',
         },
+        {
+          selector: 'CallExpression[callee.type="Identifier"][callee.name="require"]',
+          message: 'src/lib에서는 require() 대신 ESM import를 사용해야 합니다.',
+        },
       ],
     },
   },

@@ -39,6 +39,8 @@ export function TermTooltip({ tip, children, underline = true }: TermTooltipProp
   const [trigger, setTrigger] = useState<HTMLSpanElement | null>(null);
   const tooltipRef = useRef<HTMLSpanElement>(null);
   const closeTimer = useRef<number>(undefined);
+  const isFocused = useRef(false);
+  const hoverTarget = useRef<'trigger' | 'tooltip' | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
   function showTooltip() {
@@ -48,12 +50,30 @@ export function TermTooltip({ tip, children, underline = true }: TermTooltipProp
 
   function hideTooltip() {
     window.clearTimeout(closeTimer.current);
+    // Escape로 툴팁을 제거하면 툴팁의 mouseLeave가 오지 않는다.
+    if (hoverTarget.current === 'tooltip') hoverTarget.current = null;
     setIsOpen(false);
   }
 
-  function scheduleHide() {
+  function handleMouseEnter(target: 'trigger' | 'tooltip') {
+    hoverTarget.current = target;
+    showTooltip();
+  }
+
+  function handleMouseLeave() {
+    hoverTarget.current = null;
     window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(hideTooltip, 100);
+    if (!isFocused.current) closeTimer.current = window.setTimeout(hideTooltip, 100);
+  }
+
+  function handleFocus() {
+    isFocused.current = true;
+    showTooltip();
+  }
+
+  function handleBlur() {
+    isFocused.current = false;
+    if (hoverTarget.current === null) hideTooltip();
   }
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
@@ -92,10 +112,10 @@ export function TermTooltip({ tip, children, underline = true }: TermTooltipProp
         tabIndex={0}
         className={underline ? 'underline decoration-dotted underline-offset-2' : undefined}
         aria-describedby={descriptionId}
-        onMouseEnter={showTooltip}
-        onMouseLeave={scheduleHide}
-        onFocus={showTooltip}
-        onBlur={hideTooltip}
+        onMouseEnter={() => handleMouseEnter('trigger')}
+        onMouseLeave={handleMouseLeave}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
       >
         {children}
       </span>
@@ -108,8 +128,8 @@ export function TermTooltip({ tip, children, underline = true }: TermTooltipProp
               role="tooltip"
               className="fixed z-50 max-w-[280px] rounded-md bg-neutral-900 px-2.5 py-1.5 text-xs text-white"
               style={{ width: 'max-content', maxWidth: 'min(280px, calc(100vw - 16px))' }}
-              onMouseEnter={showTooltip}
-              onMouseLeave={scheduleHide}
+              onMouseEnter={() => handleMouseEnter('tooltip')}
+              onMouseLeave={handleMouseLeave}
             >
               {tip}
             </span>

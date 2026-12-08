@@ -37,6 +37,15 @@ function StockStatus({ row, safetyDays }: { row: ReorderRow; safetyDays: number 
         </TermTooltip>
       );
     }
+    case 'no_lead_time':
+      return (
+        <TermTooltip
+          tip="상품 마스터에 리드타임(lead_time_days)이 없어 품절 위험을 판정하지 못했습니다. 리드타임을 채우면 계산합니다."
+          underline={false}
+        >
+          <Badge tone="neutral">리드타임 없음</Badge>
+        </TermTooltip>
+      );
     case 'ok':
       return <Badge tone="positive">정상</Badge>;
     case 'no_demand':

@@ -132,6 +132,19 @@ describe('lib 모듈의 import 경계', { timeout: 30_000 }, () => {
     expect(result.messages.some(({ severity }) => severity === 2)).toBe(true);
   });
 
+  it.each([
+    ["const React = require('react');", 'src/lib/__boundary__.cjs'],
+    ["require('../components/Card');", libPath],
+  ])('lib에서 require 호출을 금지한다 (%s)', async (code, filePath) => {
+    const [result] = await eslint.lintText(code, { filePath });
+
+    expect(result.messages).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ ruleId: 'no-restricted-syntax', severity: 2 }),
+      ]),
+    );
+  });
+
   it('컴포넌트에서 react 동적 import를 허용한다', async () => {
     const [result] = await eslint.lintText("export const load = () => import('react');", {
       filePath: 'src/components/__boundary__.tsx',

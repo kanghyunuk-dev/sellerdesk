@@ -72,6 +72,66 @@ it('트리거에서 툴팁으로 마우스를 옮기면 설명을 유지하고 �
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });
 
+it('포커스가 있으면 마우스가 트리거를 벗어나도 열린 채로 있고 포커스가 빠지면 닫힌다', () => {
+  vi.useFakeTimers();
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+  const trigger = screen.getByText('ACoS');
+  act(() => trigger.focus());
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+  fireEvent.mouseEnter(trigger);
+  fireEvent.mouseLeave(trigger);
+  act(() => {
+    vi.advanceTimersByTime(150);
+  });
+
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+  act(() => trigger.blur());
+
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it('마우스가 툴팁 위에 있으면 포커스가 빠져도 열린 채로 있고 마우스가 벗어나면 닫힌다', () => {
+  vi.useFakeTimers();
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+  const trigger = screen.getByText('ACoS');
+  act(() => trigger.focus());
+  fireEvent.mouseEnter(trigger);
+  const tooltip = screen.getByRole('tooltip');
+  fireEvent.mouseLeave(trigger);
+  fireEvent.mouseEnter(tooltip);
+
+  act(() => trigger.blur());
+
+  expect(tooltip).toBeInTheDocument();
+
+  fireEvent.mouseLeave(tooltip);
+  expect(tooltip).toBeInTheDocument();
+  act(() => {
+    vi.advanceTimersByTime(150);
+  });
+
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it('마우스가 툴팁 위에 있을 때 Escape로 닫은 뒤에는 다시 포커스로 열고 닫을 수 있다', () => {
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+  const trigger = screen.getByText('ACoS');
+  fireEvent.mouseEnter(trigger);
+  fireEvent.mouseLeave(trigger);
+  fireEvent.mouseEnter(screen.getByRole('tooltip'));
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+  act(() => trigger.focus());
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+  act(() => trigger.blur());
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
 it('Tab으로 포커스하면 설명이 보이고 Escape나 포커스 이동으로 숨긴다', async () => {
   const user = userEvent.setup();
   render(

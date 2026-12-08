@@ -4,13 +4,23 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 function subscribe(onChange: () => void) {
   const navigation = window.navigation;
+  let subscribed = true;
+
+  function onCurrentEntryChange() {
+    // Next 라우터가 history를 갱신하는 React 커밋이 끝난 뒤 알린다.
+    queueMicrotask(() => {
+      if (subscribed) onChange();
+    });
+  }
+
   window.addEventListener('hashchange', onChange);
   window.addEventListener('popstate', onChange);
-  navigation?.addEventListener('currententrychange', onChange);
+  navigation?.addEventListener('currententrychange', onCurrentEntryChange);
   return () => {
+    subscribed = false;
     window.removeEventListener('hashchange', onChange);
     window.removeEventListener('popstate', onChange);
-    navigation?.removeEventListener('currententrychange', onChange);
+    navigation?.removeEventListener('currententrychange', onCurrentEntryChange);
   };
 }
 

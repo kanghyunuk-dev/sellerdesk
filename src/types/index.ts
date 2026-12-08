@@ -111,7 +111,7 @@ export interface SkuRow {
   ad_status: AdStatus | null;
 }
 
-export type ReorderStatus = 'stockout' | 'risk' | 'ok' | 'no_demand';
+export type ReorderStatus = 'stockout' | 'risk' | 'no_lead_time' | 'ok' | 'no_demand';
 
 export interface ReorderRow {
   sku: string;

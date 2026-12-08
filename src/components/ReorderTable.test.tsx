@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
@@ -121,6 +121,29 @@ it.each([
   await user.hover(badge);
   if (tip === null) expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   else expect(screen.getByRole('tooltip')).toHaveTextContent(tip);
+});
+
+it('리드타임 없음 상태를 회색 배지로 표시하고 포커스하면 이유를 설명한다', () => {
+  const row: ReorderRow = {
+    ...risk,
+    lead_time_days: null,
+    threshold_days: null,
+    suggested_qty: null,
+    status: 'no_lead_time',
+  };
+  render(<ReorderTable rows={[row]} settings={DEFAULT_SETTINGS} />);
+
+  const badge = screen.getByText('리드타임 없음');
+  const trigger = badge.parentElement;
+  expect(badge).toHaveClass('bg-neutral-100', 'text-neutral-500');
+  expect(trigger).not.toHaveClass('underline');
+
+  act(() => trigger?.focus());
+
+  expect(trigger).toHaveFocus();
+  expect(screen.getByRole('tooltip')).toHaveTextContent(
+    '상품 마스터에 리드타임(lead_time_days)이 없어 품절 위험을 판정하지 못했습니다. 리드타임을 채우면 계산합니다.',
+  );
 });
 
 it('발주 추천 행이 없으면 빈 상태를 표시한다', () => {

@@ -2,7 +2,13 @@ import type { Dataset, InventorySnapshot, OverdueRow, ReorderRow, ReorderStatus,
 import { addDays, compareDates, diffDays, inRange } from './period';
 
 const DEMAND_DAYS = 28;
-const REORDER_PRIORITY: Record<ReorderStatus, number> = { stockout: 0, risk: 1, ok: 2, no_demand: 3 };
+const REORDER_PRIORITY: Record<ReorderStatus, number> = {
+  stockout: 0,
+  risk: 1,
+  no_lead_time: 2,
+  ok: 3,
+  no_demand: 4,
+};
 
 type InventoryTotals = Pick<InventorySnapshot, 'available' | 'inbound'>;
 
@@ -45,7 +51,8 @@ function collectDemandUnits(ds: Dataset, baseDate: string | null): Map<string, n
 function getReorderStatus(stock: number, daysOfCover: number | null, thresholdDays: number | null): ReorderStatus {
   if (daysOfCover === null) return 'no_demand';
   if (stock === 0) return 'stockout';
-  return thresholdDays !== null && daysOfCover < thresholdDays ? 'risk' : 'ok';
+  if (thresholdDays === null) return 'no_lead_time';
+  return daysOfCover < thresholdDays ? 'risk' : 'ok';
 }
 
 function computeSuggestedQty(

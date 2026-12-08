@@ -41,6 +41,13 @@
       "started_at": "2026-12-08T20:25:48+0900",
       "summary": "lib의 정적·동적 import와 src의 HTML 삽입 제한을 테스트로 검증하고, .claude 린트 제외 및 jsdom과 동일한 Node 요구 버전을 설정함",
       "completed_at": "2026-12-08T20:29:39+0900"
+    },
+    {
+      "step": 5,
+      "name": "review-fixes",
+      "status": "completed",
+      "started_at": "2026-12-08T20:54:26+0900",
+      "summary": "리드타임 없음 상태와 근거 툴팁을 추가하고 툴팁 입력 처리, 해시 변경 알림, lib의 require 금지 규칙을 수정함"
     }
   ],
   "created_at": "2026-12-08T20:06:13+0900",

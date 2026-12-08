@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
 
 import { act, render, renderHook, screen } from '@testing-library/react';
+import { useSyncExternalStore } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useHashTarget } from './useHashTarget';
+
+vi.mock('react', async (importOriginal) => {
+  const react = await importOriginal<typeof import('react')>();
+  return { ...react, useSyncExternalStore: vi.fn(react.useSyncExternalStore) };
+});
 
 function TargetRow({ id, scrollIntoView }: { id: string; scrollIntoView: Element['scrollIntoView'] }) {
   return (
@@ -22,6 +28,7 @@ function TargetRow({ id, scrollIntoView }: { id: string; scrollIntoView: Element
 }
 
 afterEach(() => {
+  vi.mocked(useSyncExternalStore).mockClear();
   vi.unstubAllGlobals();
   window.history.replaceState(null, '', window.location.pathname);
 });
@@ -142,7 +149,7 @@ it('popstate 이벤트가 오면 새 해시를 읽고 해당 행으로 스크롤
   expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' });
 });
 
-it('pushState로 해시가 사라지면 currententrychange 이벤트를 받고 null을 돌려준다', () => {
+it('pushState로 해시가 사라지면 currententrychange 이벤트를 받고 null을 돌려준다', async () => {
   const navigation = new EventTarget();
   vi.stubGlobal('navigation', navigation);
   window.history.replaceState(null, '', '#sku-A');
@@ -151,13 +158,38 @@ it('pushState로 해시가 사라지면 currententrychange 이벤트를 받고 n
   const { result } = renderHook(() => useHashTarget());
   expect(result.current).toBe('sku-A');
 
-  act(() => {
+  await act(async () => {
     window.history.pushState(null, '', window.location.pathname);
     navigation.dispatchEvent(new Event('currententrychange'));
   });
 
   expect(result.current).toBeNull();
   expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' });
+});
+
+it('currententrychange 알림을 마이크로태스크로 미루고 구독 해제 후에는 전달하지 않는다', async () => {
+  const navigation = new EventTarget();
+  vi.stubGlobal('navigation', navigation);
+  renderHook(() => useHashTarget());
+  const [[subscribe]] = vi.mocked(useSyncExternalStore).mock.calls;
+  const onChange = vi.fn();
+  const unsubscribe = subscribe(onChange);
+
+  try {
+    navigation.dispatchEvent(new Event('currententrychange'));
+    expect(onChange).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    navigation.dispatchEvent(new Event('currententrychange'));
+  } finally {
+    unsubscribe();
+  }
+
+  await Promise.resolve();
+  navigation.dispatchEvent(new Event('currententrychange'));
+  await Promise.resolve();
+  expect(onChange).toHaveBeenCalledTimes(1);
 });
 
 it('데이터가 준비되어 행이 생기면 같은 해시로 다시 스크롤한다', () => {

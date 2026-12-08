@@ -6,7 +6,7 @@ import type { WeeklyReport } from '@/types';
 
 const EXCEL_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-export function ExcelDownloadButton({ report }: { report: WeeklyReport }): JSX.Element {
+export function ExcelDownloadButton({ report, warnings }: { report: WeeklyReport; warnings: string[] }): JSX.Element {
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const isLoading = status === 'loading';
 
@@ -14,7 +14,7 @@ export function ExcelDownloadButton({ report }: { report: WeeklyReport }): JSX.E
     setStatus('loading');
 
     try {
-      const workbook = await toWorkbook(report);
+      const workbook = await toWorkbook(report, warnings);
       const blob = new Blob([workbook], { type: EXCEL_MIME_TYPE });
       const link = document.createElement('a');
       link.download = `SellerDesk_주간리포트_${report.week.start}.xlsx`;

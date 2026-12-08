@@ -27,7 +27,11 @@ const kpiIndicators = [
   ['광고비(원)', 'ad_spend_krw'],
 ] as const;
 
-export async function toWorkbook(report: WeeklyReport, comment?: string | null): Promise<ArrayBuffer> {
+export async function toWorkbook(
+  report: WeeklyReport,
+  warnings: string[],
+  comment?: string | null,
+): Promise<ArrayBuffer> {
   const exceljs = await import('exceljs');
   const { Workbook } = exceljs.default ?? exceljs;
   const workbook = new Workbook();
@@ -44,6 +48,11 @@ export async function toWorkbook(report: WeeklyReport, comment?: string | null):
   summary.addRow([]);
   summary.addRow(['3줄 요약']);
   summaryLines(report).forEach((line, index) => summary.addRow([String(index + 1), line]));
+  if (warnings.length > 0) {
+    summary.addRow([]);
+    summary.addRow(['확인이 필요한 데이터']);
+    warnings.forEach((warning, index) => summary.addRow([String(index + 1), warning]));
+  }
   if (comment) {
     summary.addRow([]);
     summary.addRow(['AI 코멘트 (AI 생성 · 수치는 표 기준)', comment]);

@@ -21,7 +21,9 @@
     {
       "step": 2,
       "name": "report-export",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-08T20:14:01+0900",
+      "summary": "엑셀 요약 시트에 화면과 같은 경고를 추가하고, 텍스트 셀 보존과 발주 수량 계산 불가 문구를 테스트함"
     },
     {
       "step": 3,

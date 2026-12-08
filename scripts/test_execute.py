@@ -455,16 +455,23 @@ class TestFinalize:
 # _invoke_codex (mocked)
 # ---------------------------------------------------------------------------
 
+def _fake_popen(stdout="", stderr="", returncode=0):
+    """subprocess.Popen이 돌려주는 프로세스 객체 흉내. communicate()가 (stdout, stderr)를 돌려준다."""
+    proc = MagicMock(pid=4321, returncode=returncode)
+    proc.communicate.return_value = (stdout, stderr)
+    return proc
+
+
 class TestInvokeCodex:
     def test_invokes_codex_exec_with_correct_args(self, executor):
-        mock_result = MagicMock(returncode=0, stdout='{"type": "turn.completed"}\n', stderr="")
+        proc = _fake_popen(stdout='{"type": "turn.completed"}\n')
         step = {"step": 2, "name": "ui"}
         preamble = "PREAMBLE\n"
 
-        with patch("subprocess.run", return_value=mock_result) as mock_run:
+        with patch("subprocess.Popen", return_value=proc) as mock_popen:
             executor._invoke_codex(step, preamble)
 
-        cmd = mock_run.call_args[0][0]
+        cmd = mock_popen.call_args[0][0]
         assert cmd[:2] == ["codex", "exec"]
         # 승인 프롬프트 없이 실행한다 (claude의 --dangerously-skip-permissions에 해당)
         assert "--dangerously-bypass-approvals-and-sandbox" in cmd
@@ -473,38 +480,39 @@ class TestInvokeCodex:
         assert not any("claude" in arg for arg in cmd)
 
     def test_runs_project_hooks_without_manual_trust(self, executor):
-        mock_result = MagicMock(returncode=0, stdout="", stderr="")
+        proc = _fake_popen()
         step = {"step": 2, "name": "ui"}
 
-        with patch("subprocess.run", return_value=mock_result) as mock_run:
+        with patch("subprocess.Popen", return_value=proc) as mock_popen:
             executor._invoke_codex(step, "preamble")
 
-        cmd = mock_run.call_args[0][0]
+        cmd = mock_popen.call_args[0][0]
         # 신뢰(/hooks)하지 않은 훅은 조용히 건너뛰므로, 자동 실행에서도
         # .codex/hooks.json의 TDD 가드·위험 명령 차단·Stop 검사가 돌게 한다
         assert "--dangerously-bypass-hook-trust" in cmd
 
     def test_prompt_is_passed_via_stdin(self, executor):
-        mock_result = MagicMock(returncode=0, stdout="", stderr="")
+        proc = _fake_popen()
         step = {"step": 2, "name": "ui"}
 
-        with patch("subprocess.run", return_value=mock_result) as mock_run:
+        with patch("subprocess.Popen", return_value=proc) as mock_popen:
             executor._invoke_codex(step, "PREAMBLE\n")
 
-        cmd = mock_run.call_args[0][0]
+        cmd = mock_popen.call_args[0][0]
         # 프롬프트 자리에 "-"를 주면 codex exec가 stdin에서 프롬프트를 읽는다
         assert cmd[-1] == "-"
-        # 프롬프트는 명령줄이 아니라 stdin(input=)으로 전달되어야 한다
-        prompt = mock_run.call_args[1]["input"]
+        assert mock_popen.call_args[1]["stdin"] == subprocess.PIPE
+        # 프롬프트는 명령줄이 아니라 stdin(communicate의 input)으로 전달되어야 한다
+        prompt = proc.communicate.call_args_list[0][1]["input"]
         assert "PREAMBLE" in prompt
         assert "UI를 구현하세요" in prompt
         assert not any("PREAMBLE" in arg for arg in cmd)
 
     def test_saves_output_json(self, executor):
-        mock_result = MagicMock(returncode=0, stdout='{"ok": true}', stderr="")
+        proc = _fake_popen(stdout='{"ok": true}')
         step = {"step": 2, "name": "ui"}
 
-        with patch("subprocess.run", return_value=mock_result):
+        with patch("subprocess.Popen", return_value=proc):
             executor._invoke_codex(step, "preamble")
 
         output_file = executor._phase_dir / "step2-output.json"
@@ -513,6 +521,7 @@ class TestInvokeCodex:
         assert data["step"] == 2
         assert data["name"] == "ui"
         assert data["exitCode"] == 0
+        assert data["timedOut"] is False
 
     def test_nonexistent_step_file_exits(self, executor):
         step = {"step": 99, "name": "nonexistent"}
@@ -521,13 +530,156 @@ class TestInvokeCodex:
         assert exc_info.value.code == 1
 
     def test_timeout_is_1800(self, executor):
-        mock_result = MagicMock(returncode=0, stdout="{}", stderr="")
+        proc = _fake_popen(stdout="{}")
         step = {"step": 2, "name": "ui"}
 
-        with patch("subprocess.run", return_value=mock_result) as mock_run:
+        with patch("subprocess.Popen", return_value=proc):
             executor._invoke_codex(step, "preamble")
 
-        assert mock_run.call_args[1]["timeout"] == 1800
+        assert proc.communicate.call_args_list[0][1]["timeout"] == 1800
+
+    def test_timeout_kills_process_tree_and_keeps_output(self, executor):
+        proc = _fake_popen(returncode=1)
+        proc.communicate.side_effect = [
+            subprocess.TimeoutExpired("codex", 1800),
+            ("partial-events", "partial-err"),
+        ]
+        step = {"step": 2, "name": "ui"}
+
+        with patch("subprocess.Popen", return_value=proc), \
+                patch.object(ex, "kill_process_tree") as kill:
+            output = executor._invoke_codex(step, "preamble")
+
+        # 시간이 넘으면 Codex와 그 자식 프로세스를 모두 끈다
+        kill.assert_called_once_with(proc)
+        # 끈 뒤에 남은 출력을 읽는다 (입력은 이미 보냈으므로 다시 보내지 않는다)
+        assert proc.communicate.call_args_list[1] == ((), {})
+        assert output["timedOut"] is True
+        assert output["stdout"] == "partial-events"
+        data = json.loads((executor._phase_dir / "step2-output.json").read_text())
+        assert data["timedOut"] is True
+
+    def test_posix_starts_codex_in_new_session(self, executor):
+        proc = _fake_popen()
+        step = {"step": 2, "name": "ui"}
+
+        with patch.object(ex, "IS_WINDOWS", False), \
+                patch("subprocess.Popen", return_value=proc) as mock_popen:
+            executor._invoke_codex(step, "preamble")
+
+        # 새 프로세스 그룹으로 띄워야 시간 초과 때 자식까지 한 번에 끌 수 있다
+        assert mock_popen.call_args[1]["start_new_session"] is True
+
+    def test_windows_does_not_use_new_session(self, executor):
+        proc = _fake_popen()
+        step = {"step": 2, "name": "ui"}
+
+        with patch.object(ex, "IS_WINDOWS", True), \
+                patch("subprocess.Popen", return_value=proc) as mock_popen:
+            executor._invoke_codex(step, "preamble")
+
+        assert mock_popen.call_args[1]["start_new_session"] is False
+
+
+# ---------------------------------------------------------------------------
+# kill_process_tree
+# ---------------------------------------------------------------------------
+
+class TestKillProcessTree:
+    def test_windows_kills_tree_with_taskkill(self):
+        proc = MagicMock(pid=4321)
+        with patch.object(ex, "IS_WINDOWS", True), \
+                patch("subprocess.run") as mock_run:
+            ex.kill_process_tree(proc)
+
+        # 부모만 끄면 Windows에서는 자식 codex가 남아 계속 작업한다 → /T로 자식까지 끈다
+        assert mock_run.call_args[0][0] == ["taskkill", "/F", "/T", "/PID", "4321"]
+
+    def test_posix_kills_process_group(self):
+        proc = MagicMock(pid=4321)
+        with patch.object(ex, "IS_WINDOWS", False), \
+                patch.object(ex.os, "killpg", create=True) as killpg:
+            ex.kill_process_tree(proc)
+
+        assert killpg.call_args[0][0] == 4321
+
+    def test_posix_already_exited_is_ignored(self):
+        proc = MagicMock(pid=4321)
+        proc.kill.side_effect = ProcessLookupError
+        with patch.object(ex, "IS_WINDOWS", False), \
+                patch.object(ex.os, "killpg", create=True, side_effect=ProcessLookupError):
+            ex.kill_process_tree(proc)  # 예외 없이 끝난다
+
+
+# ---------------------------------------------------------------------------
+# _execute_single_step: 재시도와 시간 초과
+# ---------------------------------------------------------------------------
+
+class TestExecuteSingleStep:
+    STEP = {"step": 2, "name": "ui", "status": "pending"}
+
+    def _setup(self, executor, top_index, *, timed_out, status_after="pending"):
+        """_invoke_codex를 흉내 낸다. status_after가 pending이 아니면 Codex가 index.json을 고친 것처럼 만든다."""
+        executor._top_index_file = top_index
+        executor._commit_step = MagicMock()
+        calls = []
+
+        def fake_invoke(step, preamble):
+            calls.append(preamble)
+            if status_after != "pending":
+                idx = json.loads(executor._index_file.read_text(encoding="utf-8"))
+                for s in idx["steps"]:
+                    if s["step"] == 2:
+                        s["status"] = status_after
+                        s["summary"] = "UI 완료"
+                executor._index_file.write_text(json.dumps(idx, ensure_ascii=False), encoding="utf-8")
+            return {"step": 2, "name": "ui", "exitCode": 1 if timed_out else 0,
+                    "timedOut": timed_out, "stdout": "", "stderr": ""}
+
+        executor._invoke_codex = fake_invoke
+        return calls
+
+    def _step2(self, executor):
+        idx = json.loads(executor._index_file.read_text(encoding="utf-8"))
+        return next(s for s in idx["steps"] if s["step"] == 2)
+
+    def test_failure_retries_at_most_max_retries(self, executor, top_index):
+        calls = self._setup(executor, top_index, timed_out=False)
+
+        with pytest.raises(SystemExit) as exc_info:
+            executor._execute_single_step(dict(self.STEP), "")
+
+        # 일반 실패는 MAX_RETRIES(3)회까지만 시도하고 error로 멈춘다 (무한 반복하지 않는다)
+        assert exc_info.value.code == 1
+        assert len(calls) == ex.StepExecutor.MAX_RETRIES
+        s = self._step2(executor)
+        assert s["status"] == "error"
+        assert s["error_message"].startswith("[3회 시도 후 실패]")
+
+    def test_timeout_stops_without_retry(self, executor, top_index):
+        calls = self._setup(executor, top_index, timed_out=True)
+
+        with pytest.raises(SystemExit) as exc_info:
+            executor._execute_single_step(dict(self.STEP), "")
+
+        # 시간 초과는 같은 프롬프트로 다시 돌려도 또 넘기 쉬워 재시도하지 않는다
+        assert exc_info.value.code == 1
+        assert len(calls) == 1
+        s = self._step2(executor)
+        assert s["status"] == "error"
+        assert "30분 초과" in s["error_message"]
+        assert "재시도 안 함" in s["error_message"]
+        assert "failed_at" in s
+        executor._commit_step.assert_called_once_with(2, "ui")
+        top = json.loads(top_index.read_text())
+        assert top["phases"][0]["status"] == "error"
+
+    def test_timeout_after_step_completed_counts_as_completed(self, executor, top_index):
+        self._setup(executor, top_index, timed_out=True, status_after="completed")
+
+        # Codex가 AC를 통과시키고 completed를 기록한 뒤 끝나지 못한 경우는 완료로 본다
+        assert executor._execute_single_step(dict(self.STEP), "") is True
+        assert self._step2(executor)["status"] == "completed"
 
 
 # ---------------------------------------------------------------------------

@@ -153,6 +153,7 @@ execute.py가 자동으로 처리하는 것:
 - 가드레일 주입 — AGENTS.md + docs/*.md 내용을 매 step 프롬프트에 포함
 - 컨텍스트 누적 — 완료된 step의 summary를 다음 step 프롬프트에 전달
 - 자가 교정 — 실패 시 최대 3회 재시도하며, 이전 에러 메시지를 프롬프트에 피드백
+- 시간 제한 — Codex 한 번의 실행이 30분을 넘기면 자식 프로세스까지 모두 끄고, 재시도 없이 `error`(`[30분 초과로 중단, 재시도 안 함]`)로 멈춘다. 그 전에 Codex가 `completed`를 기록했으면 완료로 본다
 - 2단계 커밋 — 코드 변경(`feat`)과 메타데이터(`chore`)를 분리 커밋
 - 타임스탬프 — started_at, completed_at, failed_at, blocked_at 자동 기록
 - `--push` — 모든 step이 끝나면 `feat-{task-name}` 브랜치를 origin에 push
@@ -160,6 +161,7 @@ execute.py가 자동으로 처리하는 것:
 에러 복구:
 
 - **error 발생 시**: `phases/{task-name}/index.json`에서 해당 step의 `status`를 `"pending"`으로 바꾸고 `error_message`를 삭제한 뒤 재실행한다.
+- **30분 초과로 멈췄을 때**: 그때까지의 변경은 커밋돼 있다. 사용자에게 보고하고, step이 너무 크면 나눌지 사용자와 정한 뒤 위와 같이 재실행한다.
 - **blocked 발생 시**: `blocked_reason`에 적힌 사유를 해결한 뒤, `status`를 `"pending"`으로 바꾸고 `blocked_reason`을 삭제한 뒤 재실행한다.
 
 ### F. 리뷰

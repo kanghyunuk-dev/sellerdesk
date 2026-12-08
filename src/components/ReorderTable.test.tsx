@@ -98,9 +98,11 @@ it('입력 순서를 유지하고 발주 수치, MOQ, 빈 값과 해시 강조�
   for (const cell of riskCells.slice(3)) expect(cell).toHaveClass('text-right', 'tabular-nums');
   expect(screen.getByText('MOQ')).toHaveClass('text-neutral-500');
   expect(within(rows[1]).getByRole('cell', { name: '320' })).toBeInTheDocument();
-  expect(within(rows[3]).getAllByRole('cell').slice(2).map((cell) => cell.textContent)).toEqual([
-    '—', '240', '0.0', '—', '—', '—', '—',
+  const noDemandCells = within(rows[3]).getAllByRole('cell');
+  expect(noDemandCells.slice(2).map((cell) => cell.textContent)).toEqual([
+    '상품 마스터에 없음', '240', '0.0', '—', '—', '—', '—',
   ]);
+  expect(within(noDemandCells[2]).getByText('상품 마스터에 없음')).toHaveClass('whitespace-nowrap', 'text-neutral-500');
 });
 
 it.each([

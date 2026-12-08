@@ -5,7 +5,7 @@ import { reportHeadline, summaryLines } from './summary';
 const report: WeeklyReport = {
   week: { start: '2026-11-23', end: '2026-11-29' },
   prev_week: { start: '2026-11-16', end: '2026-11-22' },
-  headline: '이번 주 결정할 일은 없습니다',
+  headline: '결정할 일이 없습니다',
   current: {
     revenue_krw: 12_345_678,
     amazon_revenue_krw: 12_345_678,
@@ -66,20 +66,39 @@ const overdue: OverdueRow = {
 };
 
 describe('reportHeadline', () => {
-  it('결정할 일의 총합과 종류별 개수를 표시한다', () => {
-    expect(reportHeadline(2, 1, 3)).toBe('결정할 일 6건 — 발주 2 · 광고 축소 1 · 쿠팡 미납 3');
+  it('전주 대비 매출·순이익과 종류별 결정 건수를 표시한다', () => {
+    expect(reportHeadline({
+      ...report,
+      previous: { ...report.current, revenue_krw: 10_993_480, profit_krw: 3_619_674 },
+      change: { revenue_krw: 0.123, profit_krw: -0.045, margin_pp: null, ad_spend_krw: null },
+      reorder: [risk, { ...risk, sku: 'SKU-RISK-2' }],
+      ad_loss: [adLoss],
+      overdue: [overdue, { ...overdue, po_id: 'PO-2' }, { ...overdue, po_id: 'PO-3' }],
+    })).toBe('전주 대비 매출 +12.3%, 순이익 −4.5% · 결정할 일 6건 — 발주 2 · 광고 축소 1 · 쿠팡 미납 3');
   });
 
-  it('결정할 일이 없을 때의 문구를 표시한다', () => {
-    expect(reportHeadline(0, 0, 0)).toBe('이번 주 결정할 일은 없습니다');
+  it('전주 데이터와 결정할 일이 없으면 이번 주 날짜와 금액을 표시한다', () => {
+    expect(reportHeadline(report)).toBe(
+      '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원 · 결정할 일이 없습니다',
+    );
+  });
+
+  it('순이익을 계산할 수 없으면 이번 주 매출과 순이익의 대시를 표시한다', () => {
+    expect(reportHeadline({
+      ...report,
+      current: { ...report.current, profit_krw: null, margin: null },
+      previous: { ...report.current, revenue_krw: 10_993_480 },
+      change: { revenue_krw: 0.123, profit_krw: null, margin_pp: null, ad_spend_krw: null },
+      reorder: [risk],
+    })).toBe('11/23~11/29 매출 12,345,678원, 순이익 — · 결정할 일 1건 — 발주 1 · 광고 축소 0 · 쿠팡 미납 0');
   });
 });
 
 describe('summaryLines', () => {
   it('전주 데이터와 결정할 일이 없으면 각 빈 상태를 세 줄로 표시한다', () => {
     expect(summaryLines(report)).toEqual([
-      '지난주(11/23~11/29) 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 데이터 없음.',
-      '발주가 필요한 SKU는 없습니다.',
+      '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 데이터 없음.',
+      '품절·품절 위험 SKU는 없습니다.',
       '광고 손실 SKU와 쿠팡 미납은 없습니다.',
     ]);
   });
@@ -97,15 +116,15 @@ describe('summaryLines', () => {
       ad_loss: [adLoss],
       overdue: [overdue],
     })).toEqual([
-      '지난주(11/23~11/29) 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 대비 매출 +12.3%, 순이익 −4.5%.',
-      '발주가 필요한 SKU는 2개입니다. 가장 급한 SKU는 SKU-OUT(품절)입니다.',
+      '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 대비 매출 +12.3%, 순이익 −4.5%.',
+      '품절·품절 위험 SKU는 2개입니다. 가장 급한 SKU는 SKU-OUT(품절)입니다.',
       '광고 손실 SKU 1개, 쿠팡 미납 1건입니다.',
     ]);
   });
 
   it('품절 위험인 첫 SKU의 상품명과 소진 예상일을 표시한다', () => {
     expect(summaryLines({ ...report, reorder: [risk] })[1]).toBe(
-      '발주가 필요한 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 24일)입니다.',
+      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 24일)입니다.',
     );
   });
 

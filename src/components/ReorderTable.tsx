@@ -90,7 +90,7 @@ export function ReorderTable({ rows, settings, highlightId }: {
                 <td className={`${cellClass} whitespace-nowrap font-mono`}>{row.sku}</td>
                 <td className={cellClass}>
                   {row.name === null ? (
-                    <span className="text-neutral-400">{DASH}</span>
+                    <span className="whitespace-nowrap text-neutral-500">상품 마스터에 없음</span>
                   ) : (
                     <div className="max-w-40 truncate" title={row.name}>{row.name}</div>
                   )}

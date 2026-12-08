@@ -82,10 +82,10 @@ it('입력 순서대로 표시하고 해시에 해당하는 SKU 행을 강조한
   expect(rows[1]).toHaveClass(HIGHLIGHT_ROW_CLASS);
   const cells = within(rows[1]).getAllByRole('cell');
   expect(cells.map((cell) => cell.textContent)).toEqual([
-    'LOSS/01', '상품 마스터 없음', '140,000원', '—', '-7,000원', '-5.0%', '36,400원', '52.0%', '40.9%', '광고 손실',
+    'LOSS/01', '상품 마스터에 없음', '140,000원', '—', '-7,000원', '-5.0%', '36,400원', '52.0%', '40.9%', '광고 손실',
   ]);
   expect(cells[0]).toHaveClass('font-mono', HIGHLIGHT_CELL_CLASS);
-  expect(within(cells[1]).getByText('상품 마스터 없음')).toHaveClass('text-neutral-400');
+  expect(within(cells[1]).getByText('상품 마스터에 없음')).toHaveClass('whitespace-nowrap', 'text-neutral-500');
   for (const cell of [cells[4], cells[5], cells[7]]) {
     expect(cell).toHaveClass('text-right', 'tabular-nums', 'text-red-600');
   }

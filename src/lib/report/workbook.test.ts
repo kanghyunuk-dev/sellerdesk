@@ -50,7 +50,7 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
       expect(decisions.getRow(index + 2).values).toEqual([undefined, labels[index], sku, name, text]);
     });
 
-    expect(kpi.getRow(1).values).toEqual([undefined, '지표', '지난주', '전주', '증감']);
+    expect(kpi.getRow(1).values).toEqual([undefined, '지표', '11/23~11/29', '전주 11/16~11/22', '증감']);
     expect(kpi.getCell('B2').value).toBe(report.current.revenue_krw);
     expect(kpi.getCell('B2').numFmt).toBe('#,##0');
     expect(kpi.getCell('C2').value).toBe(report.previous?.revenue_krw);
@@ -61,6 +61,10 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
     expect(kpi.getCell('D4').value).toBe(formatPointChange(report.change?.margin_pp));
 
     expect(skuDetails.actualRowCount - 1).toBe(12);
+    expect(skuDetails.getRow(1).values).toEqual([
+      undefined, 'SKU', '상품명', '아마존 매출(원)', '쿠팡 매출(원)', '순이익(원, 환불 제외)',
+      '마진율', '광고비(원)', 'ACoS', '손익분기 ACoS', '광고 상태',
+    ]);
     expect(skuDetails.getCell('A2').value).toBe(report.sku_rows[0].sku);
     expect(skuDetails.getCell('C2').value).toBe(report.sku_rows[0].amazon_revenue_krw);
     expect(skuDetails.getCell('C2').numFmt).toBe('#,##0');
@@ -74,7 +78,7 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
     const name = '=3+3';
     const workbook = await readWorkbook({
       ...report,
-      reorder: [{ ...report.reorder[0], sku, name: null }],
+      reorder: [{ ...report.reorder[0], sku, name }],
       sku_rows: [{ ...report.sku_rows[0], sku, name }],
     }, comment);
     const [summary, decisions, , skuDetails] = workbook.worksheets;
@@ -84,16 +88,17 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
     expect(summary.getCell('A12').value).toBeNull();
     expect(summary.getCell('B12').value).toBeNull();
     expect(decisions.getCell('B2').value).toBe(sku);
-    expect(decisions.getCell('C2').value).toBeNull();
+    expect(decisions.getCell('C2').value).toBe(name);
     expect(skuDetails.getCell('B2').value).toBe(name);
   });
 
-  it('전주 데이터 없음과 계산 불가 값을 표시한다', async () => {
+  it('빠진 상품명과 전주 데이터 없음은 문구로 표시하고 계산 불가 SKU 수치는 빈 칸으로 둔다', async () => {
     const workbook = await readWorkbook({
       ...report,
       previous: null,
       change: null,
       current: { ...report.current, profit_krw: null, margin: null },
+      reorder: [{ ...report.reorder[0], sku: report.sku_rows[0].sku, name: null }],
       sku_rows: [
         {
           ...report.sku_rows[0],
@@ -105,7 +110,7 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
         { ...report.sku_rows[3], ad_status: 'loss' },
       ],
     }, null);
-    const [summary, , kpi, skuDetails] = workbook.worksheets;
+    const [summary, decisions, kpi, skuDetails] = workbook.worksheets;
 
     expect(summary.actualRowCount).toBe(7);
     for (const row of [2, 3, 4, 5]) {
@@ -114,7 +119,9 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
     }
     expect(kpi.getCell('B3').value).toBeNull();
     expect(kpi.getCell('B4').value).toBeNull();
-    for (const column of ['B', 'D', 'E', 'F', 'H', 'I', 'J']) {
+    expect(decisions.getCell('C2').value).toBe('상품 마스터에 없음');
+    expect(skuDetails.getCell('B2').value).toBe('상품 마스터에 없음');
+    for (const column of ['D', 'E', 'F', 'H', 'I', 'J']) {
       expect(skuDetails.getCell(`${column}2`).value).toBeNull();
     }
     expect([3, 4, 5].map((row) => skuDetails.getCell(row, 10).value)).toEqual([

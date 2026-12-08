@@ -24,6 +24,11 @@
       "dir": "4-weekly-report",
       "status": "completed",
       "completed_at": "2026-12-07T21:31:15+0900"
+    },
+    {
+      "dir": "5-ux-polish",
+      "status": "completed",
+      "completed_at": "2026-12-08T19:33:50+0900"
     }
   ]
 }

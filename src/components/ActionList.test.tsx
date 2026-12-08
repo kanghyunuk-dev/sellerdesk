@@ -13,7 +13,7 @@ it.each([
   const item = {
     kind,
     sku: 'SKU 01',
-    title: '<b>샘플 상품</b>',
+    name: '<b>샘플 상품</b>',
     detail: '확인이 필요한 근거',
     href: '/inventory#sku-SKU%2001',
   };
@@ -22,10 +22,25 @@ it.each([
   const link = screen.getByRole('link');
   expect(link).toHaveAttribute('href', item.href);
   expect(within(link).getByText(label)).toHaveClass(color);
-  expect(within(link).getByText(item.title)).toBeInTheDocument();
+  expect(within(link).getByText(item.name)).toBeInTheDocument();
   expect(within(link).getByText(item.sku)).toBeInTheDocument();
   expect(within(link).getByText(item.detail)).toBeInTheDocument();
   expect(within(link).getByText('근거 →')).toBeInTheDocument();
+});
+
+it('상품명이 없으면 상품 마스터에 없음과 SKU를 보조 색으로 표시한다', () => {
+  render(<ActionList items={[{
+    kind: 'stockout',
+    sku: 'X-1',
+    name: null,
+    detail: '재고 0개',
+    href: '/inventory#sku-X-1',
+  }]} />);
+
+  const link = screen.getByRole('link');
+  expect(link).toHaveAccessibleName('품절 상품 마스터에 없음 X-1 재고 0개 근거 →');
+  expect(within(link).getByText('상품 마스터에 없음')).toHaveClass('font-normal', 'text-neutral-500');
+  expect(within(link).getByText('X-1')).toHaveClass('font-normal', 'text-neutral-500');
 });
 
 it('항목이 없으면 빈 상태를 표시한다', () => {

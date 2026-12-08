@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatKrw, formatWeek } from '@/lib/format';
 import type { AmazonAd, AmazonSale, CoupangPO, Dataset, InventorySnapshot, Product } from '@/types';
 import { computeDashboard } from './dashboard';
 import { DEFAULT_SETTINGS } from './settings';
@@ -77,8 +78,8 @@ describe('computeDashboard', () => {
     expect(model.report).toMatchObject({ week, prev_week: prevWeek, previous: null, change: null });
     expect(model.sku_rows).toEqual(model.report?.sku_rows);
     expect(model.summary).toEqual([
-      '지난주(11/23~11/29) 매출 140,000원, 순이익 84,000원(마진율 60.0%). 전주 데이터 없음.',
-      '발주가 필요한 SKU는 없습니다.',
+      '11/23~11/29 매출 140,000원, 순이익 84,000원(마진율 60.0%). 전주 데이터 없음.',
+      '품절·품절 위험 SKU는 없습니다.',
       '광고 손실 SKU와 쿠팡 미납은 없습니다.',
     ]);
   });
@@ -178,30 +179,34 @@ describe('computeDashboard', () => {
     expect(model.report?.reorder.map((row) => row.sku)).toEqual(['OUT/1', 'RISK-Z', 'RISK-A']);
     expect(model.report?.ad_loss.map((row) => row.sku)).toEqual(['AD/LOSS', 'AD-ZERO']);
     expect(model.report?.overdue).toEqual(model.overdue);
-    expect(model.report?.headline).toBe('결정할 일 6건 — 발주 3 · 광고 축소 2 · 쿠팡 미납 1');
+    const report = model.report!;
+    expect(report.headline).toBe(
+      `${formatWeek(week)} 매출 ${formatKrw(report.current.revenue_krw)}, 순이익 ${formatKrw(report.current.profit_krw)}`
+      + ' · 결정할 일 6건 — 발주 3 · 광고 축소 2 · 쿠팡 미납 1',
+    );
     expect(model.actions).toEqual([
       {
-        kind: 'stockout', sku: 'OUT/1', title: 'OUT/1',
+        kind: 'stockout', sku: 'OUT/1', name: null,
         detail: '재고 0개 · 일평균 수요 3.2개', href: '/inventory#sku-OUT%2F1',
       },
       {
-        kind: 'stockout_risk', sku: 'RISK-Z', title: '코팅 시트',
+        kind: 'stockout_risk', sku: 'RISK-Z', name: '코팅 시트',
         detail: '소진 예상 5일 < 리드타임 40일 + 안전재고 10일', href: '/inventory#sku-RISK-Z',
       },
       {
-        kind: 'stockout_risk', sku: 'RISK-A', title: '라벨 스티커',
+        kind: 'stockout_risk', sku: 'RISK-A', name: '라벨 스티커',
         detail: '소진 예상 24일 < 리드타임 40일 + 안전재고 10일', href: '/inventory#sku-RISK-A',
       },
       {
-        kind: 'ad_loss', sku: 'AD/LOSS', title: '펫 브러시',
+        kind: 'ad_loss', sku: 'AD/LOSS', name: '펫 브러시',
         detail: 'ACoS 80.0% > 손익분기 60.0%', href: '/sku#sku-AD%2FLOSS',
       },
       {
-        kind: 'ad_loss', sku: 'AD-ZERO', title: '배변봉투',
+        kind: 'ad_loss', sku: 'AD-ZERO', name: '배변봉투',
         detail: '광고 매출 없이 광고비 지출', href: '/sku#sku-AD-ZERO',
       },
       {
-        kind: 'coupang_overdue', sku: 'RISK-A', title: '라벨 스티커',
+        kind: 'coupang_overdue', sku: 'RISK-A', name: '라벨 스티커',
         detail: 'PO/1 · 1,200개 미입고 · 4일 지연', href: '/inventory#po-PO%2F1',
       },
     ]);
@@ -219,7 +224,7 @@ describe('computeDashboard', () => {
       kind: 'stockout_risk', detail: '소진 예상 53일 < 리드타임 40일 + 안전재고 14일',
     }]);
     expect(model.summary[1]).toBe(
-      '발주가 필요한 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 53일)입니다.',
+      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 53일)입니다.',
     );
   });
 
@@ -235,7 +240,7 @@ describe('computeDashboard', () => {
       kind: 'stockout_risk', detail: '소진 예상 1일 미만 < 리드타임 40일 + 안전재고 14일',
     }]);
     expect(model.summary[1]).toBe(
-      '발주가 필요한 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 1일 미만)입니다.',
+      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 1일 미만)입니다.',
     );
   });
 

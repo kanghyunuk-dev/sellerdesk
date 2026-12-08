@@ -13,7 +13,7 @@ const decisionBadges = {
 
 export function DecisionList({ items }: { items: DecisionItem[] }): JSX.Element {
   if (items.length === 0) {
-    return <p className="text-sm text-neutral-500">이번 주 결정할 일은 없습니다</p>;
+    return <p className="text-sm text-neutral-500">결정할 일이 없습니다</p>;
   }
 
   return (
@@ -30,8 +30,10 @@ export function DecisionList({ items }: { items: DecisionItem[] }): JSX.Element 
               <span className="shrink-0 whitespace-nowrap"><Badge tone={tone}>{label}</Badge></span>
               <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 <p className="font-medium text-neutral-900">
-                  {item.name ?? item.sku}
-                  {item.name !== null && <span className="font-normal text-neutral-500"> {item.sku}</span>}
+                  {item.name ?? (
+                    <span className="font-normal text-neutral-500">상품 마스터에 없음</span>
+                  )}{' '}
+                  <span className="font-normal text-neutral-500">{item.sku}</span>
                 </p>
                 <p className="mt-0.5 text-xs tabular-nums text-neutral-700">{item.text}</p>
               </div>

@@ -32,7 +32,7 @@ src/
 
 ## 타입 (`src/types/index.ts`)
 - 이름 규칙: 타입의 필드는 snake_case, 함수와 변수는 camelCase. 계산할 수 없는 값은 `null`.
-- 상품 마스터에 없는 SKU의 `name`(`SkuRow`, `ReorderRow`, `OverdueRow`)은 `null`이다. `ActionItem.title`은 상품명, 없으면 SKU다.
+- 상품 마스터에 없는 SKU의 `name`(`SkuRow`, `ReorderRow`, `OverdueRow`, `ActionItem`, `DecisionItem`)은 `null`이다. 화면은 상품명 자리에 "상품 마스터에 없음"을 쓴다.
 - `FileKind = 'products' | 'amazon_sales' | 'amazon_ads' | 'amazon_settlement' | 'inventory' | 'coupang_po'`
 - 레코드 `Product`, `AmazonSale`, `AmazonAd`, `SettlementLine`, `InventorySnapshot`, `CoupangPO`: 필드명은 DATA_SPEC 양식의 컬럼명과 같다. 선택 컬럼(`?`)은 `T | null`.
 - `Dataset = { [K in FileKind]: 레코드[] }` (예: `dataset.amazon_sales`)
@@ -42,7 +42,7 @@ src/
 - `ReorderRow { sku; name; available; inbound; stock; daily_demand; days_of_cover; lead_time_days; threshold_days; moq; suggested_qty; status: 'stockout'|'risk'|'ok'|'no_demand' }`
 - `OverdueRow { po_id; sku; name; expected_date; confirmed_qty; received_qty; shortfall_qty; days_overdue }`
 - `SettlementSummaryRow { settlement_id; start; end; sales_usd; fees_usd; refund_usd; other_usd; total_usd }`
-- `ActionItem { kind: 'stockout'|'stockout_risk'|'ad_loss'|'coupang_overdue'; sku; title; detail; href }`
+- `ActionItem { kind: 'stockout'|'stockout_risk'|'ad_loss'|'coupang_overdue'; sku; name; detail; href }`
 - `Kpis { revenue_krw; amazon_revenue_krw; coupang_revenue_krw; profit_krw; margin; ad_spend_krw }`
 - `KpiChange { revenue_krw; profit_krw; margin_pp; ad_spend_krw }`(전주 대비, 각 `number | null`)
 - `WeeklyReport { week; prev_week; headline; current: Kpis; previous: Kpis | null; change: KpiChange | null; reorder: ReorderRow[]; ad_loss: SkuRow[]; overdue: OverdueRow[]; sku_rows: SkuRow[] }`

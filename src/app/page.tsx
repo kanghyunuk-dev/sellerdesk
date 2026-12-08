@@ -6,6 +6,7 @@ import { useData } from '@/components/DataProvider';
 import { EmptyState } from '@/components/EmptyState';
 import { KpiCard } from '@/components/KpiCard';
 import { PageHeader, periodSubtitle } from '@/components/PageHeader';
+import { TERM_TIPS } from '@/components/TermTooltip';
 import { WarningBox } from '@/components/WarningBox';
 import { formatKrw, formatPercent } from '@/lib/format';
 
@@ -36,7 +37,8 @@ export default function Home() {
               previousMissing={report.previous === null}
             />
             <KpiCard
-              label="순이익"
+              label="순이익(환불 제외)"
+              tip={TERM_TIPS.profit}
               value={formatKrw(report.current.profit_krw)}
               change={report.change?.profit_krw ?? null}
               previousMissing={report.previous === null}

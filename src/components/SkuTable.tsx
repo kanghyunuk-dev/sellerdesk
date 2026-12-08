@@ -91,7 +91,7 @@ export function SkuTable({ rows, totals, highlightId }: {
                 </td>
                 <td className={cellClass}>
                   {row.name === null ? (
-                    <span className="whitespace-nowrap text-neutral-400">상품 마스터 없음</span>
+                    <span className="whitespace-nowrap text-neutral-500">상품 마스터에 없음</span>
                   ) : (
                     <div className="max-w-40 truncate" title={row.name}>{row.name}</div>
                   )}

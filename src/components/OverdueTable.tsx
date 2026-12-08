@@ -17,7 +17,7 @@ export function OverdueTable({ rows, baseDate, highlightId }: {
   baseDate: string | null;
   highlightId?: string | null;
 }): JSX.Element {
-  if (rows.length === 0) return <p className="text-sm text-neutral-500">미납 발주가 없습니다.</p>;
+  if (rows.length === 0) return <p className="text-sm text-neutral-500">미납 발주가 없습니다</p>;
 
   const seenIds = new Set<string>();
 
@@ -49,7 +49,7 @@ export function OverdueTable({ rows, baseDate, highlightId }: {
                 <td className={codeCellClass}>{row.sku}</td>
                 <td className={cellClass}>
                   {row.name === null ? (
-                    <span className="text-neutral-400">{DASH}</span>
+                    <span className="whitespace-nowrap text-neutral-500">상품 마스터에 없음</span>
                   ) : (
                     <div className="max-w-40 truncate" title={row.name}>{row.name}</div>
                   )}

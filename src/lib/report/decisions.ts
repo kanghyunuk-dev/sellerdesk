@@ -28,7 +28,7 @@ export function decisionItems(report: WeeklyReport): DecisionItem[] {
       kind: 'ad_cut',
       sku: row.sku,
       name: row.name,
-      text: `광고 축소 검토 — ${reason}, 지난주 광고비 ${formatKrw(row.ad_spend_krw)}`,
+      text: `광고 축소 검토 — ${reason}, 광고비 ${formatKrw(row.ad_spend_krw)}`,
       href: `/sku#sku-${encodeURIComponent(row.sku)}`,
     });
   }

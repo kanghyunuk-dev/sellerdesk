@@ -15,7 +15,8 @@
       "name": "dashboard-warnings",
       "status": "completed",
       "started_at": "2026-12-08T20:09:42+0900",
-      "summary": "미등록 SKU 경고 범위를 넓히고 쿠팡 공급가 누락 입고 수량과 리드타임 누락 경고를 추가함"
+      "summary": "미등록 SKU 경고 범위를 넓히고 쿠팡 공급가 누락 입고 수량과 리드타임 누락 경고를 추가함",
+      "completed_at": "2026-12-08T20:14:00+0900"
     },
     {
       "step": 2,

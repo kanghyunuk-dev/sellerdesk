@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
@@ -78,6 +78,7 @@ it('발주 추천 열과 용어 툴팁을 표시한다', async () => {
     await user.hover(trigger);
     expect(screen.getByRole('tooltip')).toHaveTextContent(tip);
     await user.unhover(trigger);
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
   }
 });
 

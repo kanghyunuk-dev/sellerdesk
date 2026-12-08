@@ -2,9 +2,10 @@
 
 import type { JSX } from 'react';
 import { DASH, formatKrw, formatPercent } from '@/lib/format';
+import { skuRowId } from '@/lib/metrics/anchor';
 import type { Kpis, SkuRow } from '@/types';
 import { Badge } from './Badge';
-import { HIGHLIGHT_CELL_CLASS, HIGHLIGHT_ROW_CLASS, skuRowId } from './rowAnchor';
+import { HIGHLIGHT_CELL_CLASS, HIGHLIGHT_ROW_CLASS } from './rowAnchor';
 import { TERM_TIPS, TermTooltip } from './TermTooltip';
 
 const headingClass = 'whitespace-nowrap px-3 py-2 font-medium';

@@ -3,11 +3,14 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 function subscribe(onChange: () => void) {
+  const navigation = window.navigation;
   window.addEventListener('hashchange', onChange);
   window.addEventListener('popstate', onChange);
+  navigation?.addEventListener('currententrychange', onChange);
   return () => {
     window.removeEventListener('hashchange', onChange);
     window.removeEventListener('popstate', onChange);
+    navigation?.removeEventListener('currententrychange', onChange);
   };
 }
 

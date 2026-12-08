@@ -2,8 +2,9 @@
 
 import type { JSX } from 'react';
 import { DASH, formatInt } from '@/lib/format';
+import { poRowId } from '@/lib/metrics/anchor';
 import type { OverdueRow } from '@/types';
-import { HIGHLIGHT_CELL_CLASS, HIGHLIGHT_ROW_CLASS, poRowId } from './rowAnchor';
+import { HIGHLIGHT_CELL_CLASS, HIGHLIGHT_ROW_CLASS } from './rowAnchor';
 import { TermTooltip } from './TermTooltip';
 
 const headingClass = 'whitespace-nowrap px-3 py-2 font-medium';

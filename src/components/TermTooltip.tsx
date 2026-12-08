@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 type TermKey =
@@ -35,21 +35,30 @@ interface TermTooltipProps {
 }
 
 export function TermTooltip({ tip, children, underline = true }: TermTooltipProps) {
-  const tooltipId = useId();
-  const triggerRef = useRef<HTMLSpanElement>(null);
+  const descriptionId = useId();
+  const [trigger, setTrigger] = useState<HTMLSpanElement | null>(null);
   const tooltipRef = useRef<HTMLSpanElement>(null);
+  const closeTimer = useRef<number>(undefined);
   const [isOpen, setIsOpen] = useState(false);
 
   function showTooltip() {
+    window.clearTimeout(closeTimer.current);
     setIsOpen(true);
   }
 
   function hideTooltip() {
+    window.clearTimeout(closeTimer.current);
     setIsOpen(false);
   }
 
+  function scheduleHide() {
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(hideTooltip, 100);
+  }
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
   useLayoutEffect(() => {
-    const trigger = triggerRef.current;
     const tooltip = tooltipRef.current;
     if (!isOpen || !trigger || !tooltip) return;
 
@@ -74,32 +83,40 @@ export function TermTooltip({ tip, children, underline = true }: TermTooltipProp
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
     };
-  }, [isOpen, tip]);
+  }, [isOpen, tip, trigger]);
 
   return (
-    <span
-      ref={triggerRef}
-      tabIndex={0}
-      className={underline ? 'underline decoration-dotted underline-offset-2' : undefined}
-      aria-describedby={isOpen ? tooltipId : undefined}
-      onMouseEnter={showTooltip}
-      onMouseLeave={hideTooltip}
-      onFocus={showTooltip}
-      onBlur={hideTooltip}
-    >
-      {children}
-      {isOpen && createPortal(
-        <span
-          ref={tooltipRef}
-          id={tooltipId}
-          role="tooltip"
-          className="fixed z-50 max-w-[280px] rounded-md bg-neutral-900 px-2.5 py-1.5 text-xs text-white"
-          style={{ width: 'max-content', maxWidth: 'min(280px, calc(100vw - 16px))' }}
-        >
-          {tip}
-        </span>,
-        document.body,
+    <>
+      <span
+        ref={setTrigger}
+        tabIndex={0}
+        className={underline ? 'underline decoration-dotted underline-offset-2' : undefined}
+        aria-describedby={descriptionId}
+        onMouseEnter={showTooltip}
+        onMouseLeave={scheduleHide}
+        onFocus={showTooltip}
+        onBlur={hideTooltip}
+      >
+        {children}
+      </span>
+      {trigger && createPortal(
+        <>
+          <span id={descriptionId} hidden>{tip}</span>
+          {isOpen && (
+            <span
+              ref={tooltipRef}
+              role="tooltip"
+              className="fixed z-50 max-w-[280px] rounded-md bg-neutral-900 px-2.5 py-1.5 text-xs text-white"
+              style={{ width: 'max-content', maxWidth: 'min(280px, calc(100vw - 16px))' }}
+              onMouseEnter={showTooltip}
+              onMouseLeave={scheduleHide}
+            >
+              {tip}
+            </span>
+          )}
+        </>,
+        trigger.ownerDocument.body,
       )}
-    </span>
+    </>
   );
 }

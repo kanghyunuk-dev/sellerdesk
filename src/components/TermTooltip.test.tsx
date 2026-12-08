@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TERM_TIPS, TermTooltip } from './TermTooltip';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -37,6 +38,36 @@ it('마우스를 올리면 대상 아래에 설명을 띄우고 벗어나면 숨
   expect(tooltip).toHaveStyle({ top: '60px', left: '30px' });
 
   await user.unhover(trigger);
+
+  await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+});
+
+it('툴팁을 열기 전에도 트리거에 접근 가능한 설명을 제공한다', () => {
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+
+  expect(screen.getByText('ACoS')).toHaveAccessibleDescription(TERM_TIPS.acos);
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it('트리거에서 툴팁으로 마우스를 옮기면 설명을 유지하고 툴팁에서도 벗어나면 숨긴다', () => {
+  vi.useFakeTimers();
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+  const trigger = screen.getByText('ACoS');
+
+  fireEvent.mouseEnter(trigger);
+  const tooltip = screen.getByRole('tooltip');
+  fireEvent.mouseLeave(trigger);
+  fireEvent.mouseEnter(tooltip);
+  act(() => {
+    vi.advanceTimersByTime(150);
+  });
+
+  expect(tooltip).toBeInTheDocument();
+
+  fireEvent.mouseLeave(tooltip);
+  act(() => {
+    vi.advanceTimersByTime(150);
+  });
 
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });

@@ -22,6 +22,7 @@ function TargetRow({ id, scrollIntoView }: { id: string; scrollIntoView: Element
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   window.history.replaceState(null, '', window.location.pathname);
 });
 
@@ -138,6 +139,24 @@ it('popstate 이벤트가 오면 새 해시를 읽고 해당 행으로 스크롤
   });
 
   expect(result.current).toBe('po-PO-1');
+  expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' });
+});
+
+it('pushState로 해시가 사라지면 currententrychange 이벤트를 받고 null을 돌려준다', () => {
+  const navigation = new EventTarget();
+  vi.stubGlobal('navigation', navigation);
+  window.history.replaceState(null, '', '#sku-A');
+  const scrollIntoView = vi.fn();
+  render(<TargetRow id="sku-A" scrollIntoView={scrollIntoView} />);
+  const { result } = renderHook(() => useHashTarget());
+  expect(result.current).toBe('sku-A');
+
+  act(() => {
+    window.history.pushState(null, '', window.location.pathname);
+    navigation.dispatchEvent(new Event('currententrychange'));
+  });
+
+  expect(result.current).toBeNull();
   expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' });
 });
 

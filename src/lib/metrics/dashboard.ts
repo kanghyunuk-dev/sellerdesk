@@ -1,5 +1,6 @@
 import { formatDays, formatDecimal1, formatInt, formatPercent } from '@/lib/format';
 import type { ActionItem, Coverage, DashboardModel, Dataset, DateRange, OverdueRow, ReorderRow, Settings, SkuRow, WeeklyReport } from '@/types';
+import { poRowId, skuRowId } from './anchor';
 import { compareDates, inRange, lastCompleteWeek, previousWeek } from './period';
 import { compareText, computeOverdue, computeReorder, findSkusMissingFromInventory } from './reorder';
 import { computeChange, computeKpis, computeSkuRows, findMissingCostFields } from './sku';
@@ -66,7 +67,7 @@ function buildActions(
       detail: stockout
         ? `재고 0개 · 일평균 수요 ${formatDecimal1(row.daily_demand)}개`
         : `소진 예상 ${formatDays(row.days_of_cover)} < 리드타임 ${row.lead_time_days}일 + 안전재고 ${safetyDays}일`,
-      href: `/inventory#sku-${encodeURIComponent(row.sku)}`,
+      href: `/inventory#${skuRowId(row.sku)}`,
     });
   }
   for (const row of adLoss) {
@@ -77,7 +78,7 @@ function buildActions(
       detail: row.acos === null
         ? '광고 매출 없이 광고비 지출'
         : `ACoS ${formatPercent(row.acos)} > 손익분기 ${formatPercent(row.break_even_acos)}`,
-      href: `/sku#sku-${encodeURIComponent(row.sku)}`,
+      href: `/sku#${skuRowId(row.sku)}`,
     });
   }
   for (const row of overdue) {
@@ -86,7 +87,7 @@ function buildActions(
       sku: row.sku,
       name: row.name,
       detail: `${row.po_id} · ${formatInt(row.shortfall_qty)}개 미입고 · ${row.days_overdue}일 지연`,
-      href: `/inventory#po-${encodeURIComponent(row.po_id)}`,
+      href: `/inventory#${poRowId(row.po_id)}`,
     });
   }
   return actions;

@@ -62,6 +62,18 @@ describe('decisionItems', () => {
     ]);
   });
 
+  it('품절 위험의 추천 수량이 없으면 계산 불가 문구와 소진 근거를 표시한다', () => {
+    const [decision] = decisionItems({
+      ...report,
+      reorder: [{
+        ...report.reorder[0], status: 'risk', suggested_qty: null,
+        days_of_cover: 24, threshold_days: 54,
+      }],
+    });
+
+    expect(decision.text).toBe('발주 수량 계산 불가 — 소진 예상 24일 < 기준 54일');
+  });
+
   it('결정할 일이 없으면 빈 목록을 반환한다', () => {
     expect(decisionItems({ ...report, reorder: [], ad_loss: [], overdue: [] })).toEqual([]);
   });

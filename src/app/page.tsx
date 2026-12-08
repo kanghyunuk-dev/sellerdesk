@@ -17,16 +17,24 @@ export default function Home() {
   }
 
   const { actions, report, summary, warnings } = model;
+  const actionCard = (
+    <Card title="확인 필요" count={actions.length}>
+      <ActionList items={actions} />
+    </Card>
+  );
 
   return (
     <div className="space-y-6">
       <PageHeader title="개요" subtitle={periodSubtitle(model)} />
       <WarningBox warnings={warnings} />
       {report === null ? (
-        <EmptyState
-          title="완성된 주가 없습니다"
-          description="월요일부터 일요일까지 판매·광고 데이터가 있는 주가 있어야 계산합니다."
-        />
+        <>
+          <EmptyState
+            title="완성된 주가 없습니다"
+            description="월요일부터 일요일까지 판매·광고 데이터가 있는 주가 있어야 계산합니다."
+          />
+          {actionCard}
+        </>
       ) : (
         <>
           <div className="grid grid-cols-4 gap-4">
@@ -64,9 +72,7 @@ export default function Home() {
                 {summary.map((line, index) => <li key={`${index}:${line}`}>{line}</li>)}
               </ol>
             </Card>
-            <Card title="확인 필요" count={actions.length}>
-              <ActionList items={actions} />
-            </Card>
+            {actionCard}
           </div>
         </>
       )}

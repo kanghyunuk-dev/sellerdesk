@@ -91,3 +91,18 @@ it('리포트가 없으면 빈 상태와 데이터 경고를 표시한다', () =
   expect(screen.getByText(warning)).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: '매출' })).not.toBeInTheDocument();
 });
+
+it('리포트가 없어도 확인 필요 카드에 개수와 근거 링크를 표시한다', () => {
+  const actions = model.actions.filter((item) => item.kind !== 'ad_loss');
+  vi.mocked(useData).mockReturnValue({ ...sampleData, model: { ...model, report: null, actions } });
+  render(<Home />);
+
+  expect(screen.getByRole('heading', { name: '완성된 주가 없습니다' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '확인 필요' })).toBeInTheDocument();
+  expect(screen.getByText('2')).toBeInTheDocument();
+  expect(screen.getAllByRole('link', { name: /근거 →/ }).map((link) => link.getAttribute('href'))).toEqual([
+    '/inventory#sku-OF-LAM20',
+    '/inventory#po-PO-2026-11-25-PE-GRIP',
+  ]);
+  expect(screen.queryByRole('heading', { name: '3줄 요약' })).not.toBeInTheDocument();
+});

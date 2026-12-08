@@ -99,6 +99,22 @@ describe('computeReorder', () => {
     expect(computeReorder(ds, baseDate, settings)[0]).toMatchObject({ daily_demand: 6, days_of_cover: 5 });
   });
 
+  it.each([
+    [28, 'ok'],
+    [29, 'risk'],
+  ] as const)('재고와 28일 수요가 9개씩이면 소진 예상일 28일과 기준 일수 %i일을 비교해 %s로 판정한다', (thresholdDays, status) => {
+    const ds = dataset({
+      products: [product(sku, { lead_time_days: thresholdDays - settings.safety_days })],
+      inventory: [snapshot(sku, 9)],
+      amazon_sales: [sale(sku, 9)],
+    });
+
+    const [row] = computeReorder(ds, baseDate, settings);
+
+    expect(row).toMatchObject({ threshold_days: thresholdDays, status });
+    expect(row.days_of_cover).toBe(28);
+  });
+
   it('재고 파일의 가장 늦은 스냅샷에 있는 SKU의 가용·입고 예정 수량을 합산한다', () => {
     const ds = dataset({
       products: [product(sku), product('재고 없음')],
@@ -115,7 +131,9 @@ describe('computeReorder', () => {
     const rows = computeReorder(ds, baseDate, settings);
 
     expect(rows.map((row) => row.sku)).toEqual(['__proto__', sku]);
-    expect(rows[0]).toMatchObject({ name: null, lead_time_days: null, moq: null, stock: 35, daily_demand: 1 });
+    expect(rows[0]).toMatchObject({
+      name: null, lead_time_days: null, moq: null, stock: 35, daily_demand: 1, status: 'no_lead_time',
+    });
     expect(rows[1]).toMatchObject({ available: 300, inbound: 50, stock: 350 });
   });
 
@@ -125,7 +143,7 @@ describe('computeReorder', () => {
     expect(computeReorder(ds, baseDate, settings)).toEqual([]);
   });
 
-  it('리드타임이 없고 재고가 남아 있으면 정상이며 기준 일수와 추천 수량은 null이다', () => {
+  it('리드타임이 없고 수요와 재고가 있으면 리드타임 없음이며 기준 일수와 추천 수량은 null이다', () => {
     const ds = dataset({
       products: [product(sku, { lead_time_days: null, moq: 500 })],
       inventory: [snapshot(sku, 1)],
@@ -136,8 +154,22 @@ describe('computeReorder', () => {
       days_of_cover: 1,
       threshold_days: null,
       suggested_qty: null,
-      status: 'ok',
+      status: 'no_lead_time',
     });
+  });
+
+  it.each([
+    [0, 28, 'stockout'],
+    [30, 0, 'no_demand'],
+    [0, 0, 'no_demand'],
+  ] as const)('리드타임이 없어도 재고 %i개와 28일 수요 %i개로 %s를 우선 판정한다', (available, units, status) => {
+    const ds = dataset({
+      products: [product(sku, { lead_time_days: null })],
+      inventory: [snapshot(sku, available)],
+      amazon_sales: [sale(sku, units)],
+    });
+
+    expect(computeReorder(ds, baseDate, settings)[0]).toMatchObject({ status });
   });
 
   it.each([
@@ -191,14 +223,18 @@ describe('computeReorder', () => {
     expect(computeReorder(ds, baseDate, settings)[0].suggested_qty).toBe(suggestedQty);
   });
 
-  it('품절, 소진 빠른 위험, 정상, 수요 없음 순으로 정렬하고 동률은 SKU순으로 정렬한다', () => {
+  it('품절, 소진 빠른 위험, 리드타임 없음, 정상, 수요 없음 순으로 정렬하고 동률은 SKU순으로 정렬한다', () => {
+    const missingLeadTime = ['Z-리드타임 없음', 'A-리드타임 없음'];
     const inventory = [
       snapshot('A-수요 없음', 30), snapshot('Z-정상', 59), snapshot('A-위험', 50), snapshot('Z-품절', 0),
       snapshot('Z-위험', 20), snapshot('B-위험', 20), snapshot('A-품절', 0), snapshot('A-정상', 90),
+      snapshot(missingLeadTime[0], 1), snapshot(missingLeadTime[1], 100),
     ];
     const ds = dataset({
       inventory,
-      products: inventory.map((row) => product(row.sku)),
+      products: inventory.map((row) => missingLeadTime.includes(row.sku)
+        ? product(row.sku, { lead_time_days: null })
+        : product(row.sku)),
       amazon_sales: inventory.slice(1).map((row) => sale(row.sku, 28)),
     });
 
@@ -206,7 +242,8 @@ describe('computeReorder', () => {
 
     expect(rows.map(({ sku, status }) => [sku, status])).toEqual([
       ['A-품절', 'stockout'], ['Z-품절', 'stockout'], ['B-위험', 'risk'], ['Z-위험', 'risk'],
-      ['A-위험', 'risk'], ['A-정상', 'ok'], ['Z-정상', 'ok'], ['A-수요 없음', 'no_demand'],
+      ['A-위험', 'risk'], ['A-리드타임 없음', 'no_lead_time'], ['Z-리드타임 없음', 'no_lead_time'],
+      ['A-정상', 'ok'], ['Z-정상', 'ok'], ['A-수요 없음', 'no_demand'],
     ]);
   });
 });

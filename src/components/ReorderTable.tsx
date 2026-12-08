@@ -2,9 +2,10 @@
 
 import type { JSX } from 'react';
 import { DASH, formatDays, formatDecimal1, formatInt } from '@/lib/format';
+import { skuRowId } from '@/lib/metrics/anchor';
 import type { ReorderRow, Settings } from '@/types';
 import { Badge } from './Badge';
-import { HIGHLIGHT_CELL_CLASS, HIGHLIGHT_ROW_CLASS, skuRowId } from './rowAnchor';
+import { HIGHLIGHT_CELL_CLASS, HIGHLIGHT_ROW_CLASS } from './rowAnchor';
 import { TERM_TIPS, TermTooltip } from './TermTooltip';
 
 const headingClass = 'whitespace-nowrap px-3 py-2 font-medium';
@@ -33,6 +34,16 @@ function StockStatus({ row, safetyDays }: { row: ReorderRow; safetyDays: number 
       return (
         <TermTooltip tip={tip} underline={false}>
           <Badge tone="warning">품절 위험</Badge>
+        </TermTooltip>
+      );
+    }
+    case 'no_lead_time': {
+      const tip = row.name === null
+        ? '상품 마스터에 없는 SKU라 리드타임을 알 수 없어 품절 위험을 판정하지 못했습니다. 상품 마스터에 추가하면 계산합니다.'
+        : '상품 마스터에 리드타임(lead_time_days)이 없어 품절 위험을 판정하지 못했습니다. 리드타임을 채우면 계산합니다.';
+      return (
+        <TermTooltip tip={tip} underline={false}>
+          <Badge tone="neutral">리드타임 없음</Badge>
         </TermTooltip>
       );
     }

@@ -38,13 +38,14 @@ it('파일을 만드는 동안 버튼을 비활성화하고, 완성된 엑셀을
   const workbook = Promise.withResolvers<ArrayBuffer>();
   vi.mocked(toWorkbook).mockReturnValue(workbook.promise);
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-  render(<ExcelDownloadButton report={report} />);
+  const warnings = ['마진 계산에는 상품 마스터가 필요합니다'];
+  render(<ExcelDownloadButton report={report} warnings={warnings} />);
   const status = screen.getByRole('status');
   expect(status).toBeEmptyDOMElement();
 
   await user.click(screen.getByRole('button', { name: '엑셀 다운로드' }));
 
-  expect(toWorkbook).toHaveBeenCalledExactlyOnceWith(report);
+  expect(toWorkbook).toHaveBeenCalledExactlyOnceWith(report, warnings);
   expect(screen.getByRole('button', { name: '만드는 중…' })).toBeDisabled();
   expect(screen.getByRole('status')).toBe(status);
   expect(status).toHaveTextContent('만드는 중…');
@@ -78,7 +79,7 @@ it('파일을 만드는 동안 버튼을 비활성화하고, 완성된 엑셀을
 it('엑셀 생성이 실패하면 오류를 표시하고 다시 누를 수 있게 한다', async () => {
   const user = userEvent.setup();
   vi.mocked(toWorkbook).mockRejectedValueOnce(new Error('생성 실패'));
-  render(<ExcelDownloadButton report={report} />);
+  render(<ExcelDownloadButton report={report} warnings={[]} />);
 
   await user.click(screen.getByRole('button', { name: '엑셀 다운로드' }));
 

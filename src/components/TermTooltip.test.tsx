@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TERM_TIPS, TermTooltip } from './TermTooltip';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -38,6 +39,96 @@ it('마우스를 올리면 대상 아래에 설명을 띄우고 벗어나면 숨
 
   await user.unhover(trigger);
 
+  await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+});
+
+it('툴팁을 열기 전에도 트리거에 접근 가능한 설명을 제공한다', () => {
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+
+  expect(screen.getByText('ACoS')).toHaveAccessibleDescription(TERM_TIPS.acos);
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it('트리거에서 툴팁으로 마우스를 옮기면 설명을 유지하고 툴팁에서도 벗어나면 숨긴다', () => {
+  vi.useFakeTimers();
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+  const trigger = screen.getByText('ACoS');
+
+  fireEvent.mouseEnter(trigger);
+  const tooltip = screen.getByRole('tooltip');
+  fireEvent.mouseLeave(trigger);
+  fireEvent.mouseEnter(tooltip);
+  act(() => {
+    vi.advanceTimersByTime(150);
+  });
+
+  expect(tooltip).toBeInTheDocument();
+
+  fireEvent.mouseLeave(tooltip);
+  act(() => {
+    vi.advanceTimersByTime(150);
+  });
+
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it('포커스가 있으면 마우스가 트리거를 벗어나도 열린 채로 있고 포커스가 빠지면 닫힌다', () => {
+  vi.useFakeTimers();
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+  const trigger = screen.getByText('ACoS');
+  act(() => trigger.focus());
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+  fireEvent.mouseEnter(trigger);
+  fireEvent.mouseLeave(trigger);
+  act(() => {
+    vi.advanceTimersByTime(150);
+  });
+
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+  act(() => trigger.blur());
+
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it('마우스가 툴팁 위에 있으면 포커스가 빠져도 열린 채로 있고 마우스가 벗어나면 닫힌다', () => {
+  vi.useFakeTimers();
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+  const trigger = screen.getByText('ACoS');
+  act(() => trigger.focus());
+  fireEvent.mouseEnter(trigger);
+  const tooltip = screen.getByRole('tooltip');
+  fireEvent.mouseLeave(trigger);
+  fireEvent.mouseEnter(tooltip);
+
+  act(() => trigger.blur());
+
+  expect(tooltip).toBeInTheDocument();
+
+  fireEvent.mouseLeave(tooltip);
+  expect(tooltip).toBeInTheDocument();
+  act(() => {
+    vi.advanceTimersByTime(150);
+  });
+
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
+it('마우스가 툴팁 위에 있을 때 Escape로 닫은 뒤에는 다시 포커스로 열고 닫을 수 있다', () => {
+  render(<TermTooltip tip={TERM_TIPS.acos}>ACoS</TermTooltip>);
+  const trigger = screen.getByText('ACoS');
+  fireEvent.mouseEnter(trigger);
+  fireEvent.mouseLeave(trigger);
+  fireEvent.mouseEnter(screen.getByRole('tooltip'));
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+  act(() => trigger.focus());
+  expect(screen.getByRole('tooltip')).toBeInTheDocument();
+
+  act(() => trigger.blur());
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });
 

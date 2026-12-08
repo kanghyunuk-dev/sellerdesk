@@ -2,21 +2,27 @@
 
 import type { JSX } from 'react';
 import { DASH, formatKrw, formatPercent } from '@/lib/format';
+import { skuRowId } from '@/lib/metrics/anchor';
 import type { Kpis, SkuRow } from '@/types';
 import { Badge } from './Badge';
-import { HIGHLIGHT_CELL_CLASS, HIGHLIGHT_ROW_CLASS, skuRowId } from './rowAnchor';
+import { HIGHLIGHT_CELL_CLASS, HIGHLIGHT_ROW_CLASS } from './rowAnchor';
 import { TERM_TIPS, TermTooltip } from './TermTooltip';
 
 const headingClass = 'whitespace-nowrap px-3 py-2 font-medium';
 const numericHeadingClass = `${headingClass} text-right`;
 const cellClass = 'border-t border-neutral-100 px-3 py-2';
 
-function NumberCell({ value, negative = false }: { value: string; negative?: boolean }) {
+function NumberCell({ value, negative = false, note }: { value: string; negative?: boolean; note?: string }) {
   let color = '';
   if (negative) color = ' text-red-600';
   else if (value === DASH) color = ' text-neutral-400';
 
-  return <td className={`${cellClass} whitespace-nowrap text-right tabular-nums${color}`}>{value}</td>;
+  return (
+    <td className={`${cellClass} whitespace-nowrap text-right tabular-nums${color}`}>
+      {value}
+      {note && <span className="text-xs text-neutral-500"> {note}</span>}
+    </td>
+  );
 }
 
 function AdStatus({ row }: { row: SkuRow }) {
@@ -83,6 +89,11 @@ export function SkuTable({ rows, totals, highlightId }: {
           {rows.map((row) => {
             const id = skuRowId(row.sku);
             const highlighted = id === highlightId;
+            let profitNote: string | undefined;
+            if (row.profit_krw !== null) {
+              if (row.amazon_profit_krw === null) profitNote = '아마존 제외';
+              else if (row.coupang_profit_krw === null) profitNote = '쿠팡 제외';
+            }
 
             return (
               <tr key={row.sku} id={id} className={highlighted ? HIGHLIGHT_ROW_CLASS : undefined}>
@@ -98,7 +109,7 @@ export function SkuTable({ rows, totals, highlightId }: {
                 </td>
                 <NumberCell value={formatKrw(row.amazon_revenue_krw)} />
                 <NumberCell value={formatKrw(row.coupang_revenue_krw)} />
-                <NumberCell value={formatKrw(row.profit_krw)} negative={(row.profit_krw ?? 0) < 0} />
+                <NumberCell value={formatKrw(row.profit_krw)} negative={(row.profit_krw ?? 0) < 0} note={profitNote} />
                 <NumberCell value={formatPercent(row.margin)} negative={(row.margin ?? 0) < 0} />
                 <NumberCell value={formatKrw(row.ad_spend_krw)} />
                 <NumberCell value={formatPercent(row.acos)} negative={row.ad_status === 'loss' && row.acos !== null} />

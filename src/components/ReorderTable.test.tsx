@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
@@ -78,6 +78,7 @@ it('발주 추천 열과 용어 툴팁을 표시한다', async () => {
     await user.hover(trigger);
     expect(screen.getByRole('tooltip')).toHaveTextContent(tip);
     await user.unhover(trigger);
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
   }
 });
 
@@ -120,6 +121,31 @@ it.each([
   await user.hover(badge);
   if (tip === null) expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   else expect(screen.getByRole('tooltip')).toHaveTextContent(tip);
+});
+
+it.each([
+  ['가상 라벨 스티커', '상품 마스터에 리드타임(lead_time_days)이 없어 품절 위험을 판정하지 못했습니다. 리드타임을 채우면 계산합니다.'],
+  [null, '상품 마스터에 없는 SKU라 리드타임을 알 수 없어 품절 위험을 판정하지 못했습니다. 상품 마스터에 추가하면 계산합니다.'],
+])('상품명 %s인 리드타임 없음 상태를 회색 배지로 표시하고 포커스하면 이유를 설명한다', (name, tip) => {
+  const row: ReorderRow = {
+    ...risk,
+    name,
+    lead_time_days: null,
+    threshold_days: null,
+    suggested_qty: null,
+    status: 'no_lead_time',
+  };
+  render(<ReorderTable rows={[row]} settings={DEFAULT_SETTINGS} />);
+
+  const badge = screen.getByText('리드타임 없음');
+  const trigger = badge.parentElement;
+  expect(badge).toHaveClass('bg-neutral-100', 'text-neutral-500');
+  expect(trigger).not.toHaveClass('underline');
+
+  act(() => trigger?.focus());
+
+  expect(trigger).toHaveFocus();
+  expect(screen.getByRole('tooltip')).toHaveTextContent(tip);
 });
 
 it('발주 추천 행이 없으면 빈 상태를 표시한다', () => {

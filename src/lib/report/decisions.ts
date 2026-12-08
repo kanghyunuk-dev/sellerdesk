@@ -1,4 +1,5 @@
 import { formatDays, formatInt, formatKrw, formatPercent } from '@/lib/format';
+import { poRowId, skuRowId } from '@/lib/metrics/anchor';
 import type { DecisionItem, WeeklyReport } from '@/types';
 
 export function decisionItems(report: WeeklyReport): DecisionItem[] {
@@ -16,7 +17,7 @@ export function decisionItems(report: WeeklyReport): DecisionItem[] {
       sku: row.sku,
       name: row.name,
       text: `${quantity} — ${reason}`,
-      href: `/inventory#sku-${encodeURIComponent(row.sku)}`,
+      href: `/inventory#${skuRowId(row.sku)}`,
     });
   }
 
@@ -29,7 +30,7 @@ export function decisionItems(report: WeeklyReport): DecisionItem[] {
       sku: row.sku,
       name: row.name,
       text: `광고 축소 검토 — ${reason}, 광고비 ${formatKrw(row.ad_spend_krw)}`,
-      href: `/sku#sku-${encodeURIComponent(row.sku)}`,
+      href: `/sku#${skuRowId(row.sku)}`,
     });
   }
 
@@ -39,7 +40,7 @@ export function decisionItems(report: WeeklyReport): DecisionItem[] {
       sku: row.sku,
       name: row.name,
       text: `${row.po_id} 미입고 ${formatInt(row.shortfall_qty)}개, ${row.days_overdue}일 지연 — 쿠팡에 입고 일정 확인`,
-      href: `/inventory#po-${encodeURIComponent(row.po_id)}`,
+      href: `/inventory#${poRowId(row.po_id)}`,
     });
   }
 

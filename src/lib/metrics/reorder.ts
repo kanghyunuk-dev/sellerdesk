@@ -2,7 +2,13 @@ import type { Dataset, InventorySnapshot, OverdueRow, ReorderRow, ReorderStatus,
 import { addDays, compareDates, diffDays, inRange } from './period';
 
 const DEMAND_DAYS = 28;
-const REORDER_PRIORITY: Record<ReorderStatus, number> = { stockout: 0, risk: 1, ok: 2, no_demand: 3 };
+const REORDER_PRIORITY: Record<ReorderStatus, number> = {
+  stockout: 0,
+  risk: 1,
+  no_lead_time: 2,
+  ok: 3,
+  no_demand: 4,
+};
 
 type InventoryTotals = Pick<InventorySnapshot, 'available' | 'inbound'>;
 
@@ -45,7 +51,8 @@ function collectDemandUnits(ds: Dataset, baseDate: string | null): Map<string, n
 function getReorderStatus(stock: number, daysOfCover: number | null, thresholdDays: number | null): ReorderStatus {
   if (daysOfCover === null) return 'no_demand';
   if (stock === 0) return 'stockout';
-  return thresholdDays !== null && daysOfCover < thresholdDays ? 'risk' : 'ok';
+  if (thresholdDays === null) return 'no_lead_time';
+  return daysOfCover < thresholdDays ? 'risk' : 'ok';
 }
 
 function computeSuggestedQty(
@@ -63,7 +70,7 @@ function computeSuggestedQty(
   return roundedUp <= 0 ? null : Math.max(roundedUp, moq ?? 0);
 }
 
-function compareText(a: string, b: string): number {
+export function compareText(a: string, b: string): number {
   if (a === b) return 0;
   return a < b ? -1 : 1;
 }
@@ -90,8 +97,9 @@ export function computeReorder(ds: Dataset, baseDate: string | null, settings: S
     const leadTime = product?.lead_time_days ?? null;
     const moq = product?.moq ?? null;
     const stock = available + inbound;
-    const dailyDemand = (units.get(sku) ?? 0) / DEMAND_DAYS;
-    const daysOfCover = dailyDemand > 0 ? stock / dailyDemand : null;
+    const demandUnits = units.get(sku) ?? 0;
+    const dailyDemand = demandUnits / DEMAND_DAYS;
+    const daysOfCover = demandUnits > 0 ? (stock * DEMAND_DAYS) / demandUnits : null;
     const thresholdDays = leadTime === null ? null : leadTime + settings.safety_days;
 
     rows.push({

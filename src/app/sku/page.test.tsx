@@ -3,7 +3,8 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useData, type DataContextValue } from '@/components/DataProvider';
-import { HIGHLIGHT_ROW_CLASS, skuRowId } from '@/components/rowAnchor';
+import { HIGHLIGHT_ROW_CLASS } from '@/components/rowAnchor';
+import { skuRowId } from '@/lib/metrics/anchor';
 import { computeDashboard } from '@/lib/metrics/dashboard';
 import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
 import { generateSample } from '@/lib/sample/generate';

@@ -38,11 +38,12 @@ src/
 - `Dataset = { [K in FileKind]: 레코드[] }` (예: `dataset.amazon_sales`)
 - `Settings { fx_krw_per_usd; safety_days; target_days }`, `DateRange { start; end }`(양 끝 포함)
 - `ImportResult { file_name; kind: FileKind | null; rows: 레코드[]; errors: { row: number; message: string }[]; file_error: string | null }`
-- `SkuRow { sku; name; amazon_sales_usd; amazon_revenue_krw; coupang_revenue_krw; revenue_krw; ad_spend_usd; ad_spend_krw; ad_sales_usd; profit_krw; margin; acos; break_even_acos; ad_status: 'none'|'ok'|'loss'|null }`
-- `ReorderRow { sku; name; available; inbound; stock; daily_demand; days_of_cover; lead_time_days; threshold_days; moq; suggested_qty; status: 'stockout'|'risk'|'ok'|'no_demand' }`
+- `SkuRow { sku; name; amazon_sales_usd; amazon_revenue_krw; coupang_revenue_krw; revenue_krw; ad_spend_usd; ad_spend_krw; ad_sales_usd; amazon_profit_krw; coupang_profit_krw; profit_krw; margin; acos; break_even_acos; ad_status: 'none'|'ok'|'loss'|null }`
+- `ReorderRow { sku; name; available; inbound; stock; daily_demand; days_of_cover; lead_time_days; threshold_days; moq; suggested_qty; status: 'stockout'|'risk'|'no_lead_time'|'ok'|'no_demand' }`
 - `OverdueRow { po_id; sku; name; expected_date; confirmed_qty; received_qty; shortfall_qty; days_overdue }`
 - `SettlementSummaryRow { settlement_id; start; end; sales_usd; fees_usd; refund_usd; other_usd; total_usd }`
 - `ActionItem { kind: 'stockout'|'stockout_risk'|'ad_loss'|'coupang_overdue'; sku; name; detail; href }`
+- `DecisionItem { kind: 'reorder'|'ad_cut'|'overdue'; sku; name; text; href }`(리포트 ② 결정할 일과 엑셀 결정할 일 시트)
 - `Kpis { revenue_krw; amazon_revenue_krw; coupang_revenue_krw; profit_krw; margin; ad_spend_krw }`
 - `KpiChange { revenue_krw; profit_krw; margin_pp; ad_spend_krw }`(전주 대비, 각 `number | null`)
 - `WeeklyReport { week; prev_week; headline; current: Kpis; previous: Kpis | null; change: KpiChange | null; reorder: ReorderRow[]; ad_loss: SkuRow[]; overdue: OverdueRow[]; sku_rows: SkuRow[] }`
@@ -52,8 +53,8 @@ src/
 ## 모듈 경계
 모듈 사이의 약속만 정한다. 내부 헬퍼는 테스트를 쓰면서 정한다.
 - **lib/import**: `importFile(file: { name: string; bytes: Uint8Array }): ImportResult`, `applyImport(base: Dataset | null, results: ImportResult[]): Dataset`. 예외를 던지지 않는다.
-- **lib/metrics**: `computeDashboard(ds: Dataset, settings: Settings): DashboardModel` — **화면이 부르는 유일한 계산 진입점**. 0으로 나누면 `null`.
-- **lib/report**: `toWorkbook(report, comment?): Promise<ArrayBuffer>`, `toMarkdown(report, comment?): string`, `toAiInput(report): AiInput`
+- **lib/metrics**: `computeDashboard(ds: Dataset, settings: Settings): DashboardModel` — **화면이 부르는 유일한 계산 진입점**. 0으로 나누면 `null`. 근거 행 id(`skuRowId(sku)`, `poRowId(poId)`)도 여기서 만든다. `href`와 표의 행 `id`가 같은 함수를 쓴다.
+- **lib/report**: `decisionItems(report): DecisionItem[]`(리포트 화면과 엑셀이 같이 쓴다), `toWorkbook(report, warnings, comment?): Promise<ArrayBuffer>`, `toMarkdown(report, comment?): string`, `toAiInput(report): AiInput`
 - **lib/sample**: `generateSample(): Dataset`(시드 고정), `templateCsv(kind): string`, `toCsv(kind, rows): string`
 - **lib/store**: `load(): Promise<{ dataset; settings } | null>`, `save(dataset, settings): Promise<boolean>`, `clear(): Promise<void>`. 레코드 `{ v: 1, dataset, settings }`, `v`가 다르거나 모양이 틀리면 `null`. 예외를 던지지 않는다.
 - **components/DataProvider**: `useData() → { ready, mode: 'sample'|'user', dataset, settings, model, upload(files: File[]): Promise<ImportResult[]>, updateSettings(s): string | null, reset(), storageError, aiComment, setAiComment }`
@@ -65,7 +66,7 @@ src/
 시작:   load() ─ 있음 → 내 데이터 모드 / 없음 → generateSample() 샘플 모드(저장 안 함)
         → computeDashboard(dataset, settings) → model → 페이지가 그림
 업로드: File[] → importFile()×n → applyImport(샘플 모드면 null, 아니면 dataset) → save() → 결과 카드
-리포트: model.report → [엑셀 다운로드] toWorkbook
+리포트: model.report → [엑셀 다운로드] toWorkbook(report, model.warnings)
                      → [AI 코멘트 생성] toAiInput → POST /api/report/comment → Gemini → aiComment
 ```
 - 올린 원본 데이터는 서버로 보내지 않는다. 서버로 가는 것은 `toAiInput`의 집계 수치뿐이다.

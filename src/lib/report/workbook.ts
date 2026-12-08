@@ -27,7 +27,11 @@ const kpiIndicators = [
   ['광고비(원)', 'ad_spend_krw'],
 ] as const;
 
-export async function toWorkbook(report: WeeklyReport, comment?: string | null): Promise<ArrayBuffer> {
+export async function toWorkbook(
+  report: WeeklyReport,
+  warnings: string[],
+  comment?: string | null,
+): Promise<ArrayBuffer> {
   const exceljs = await import('exceljs');
   const { Workbook } = exceljs.default ?? exceljs;
   const workbook = new Workbook();
@@ -44,6 +48,11 @@ export async function toWorkbook(report: WeeklyReport, comment?: string | null):
   summary.addRow([]);
   summary.addRow(['3줄 요약']);
   summaryLines(report).forEach((line, index) => summary.addRow([String(index + 1), line]));
+  if (warnings.length > 0) {
+    summary.addRow([]);
+    summary.addRow(['확인이 필요한 데이터']);
+    warnings.forEach((warning, index) => summary.addRow([String(index + 1), warning]));
+  }
   if (comment) {
     summary.addRow([]);
     summary.addRow(['AI 코멘트 (AI 생성 · 수치는 표 기준)', comment]);
@@ -91,8 +100,15 @@ export async function toWorkbook(report: WeeklyReport, comment?: string | null):
     { header: 'ACoS', width: 12, style: { numFmt: PERCENT_FORMAT } },
     { header: '손익분기 ACoS', width: 20, style: { numFmt: PERCENT_FORMAT } },
     { header: '광고 상태', width: 14 },
+    { header: '비고', width: 24 },
   ];
   for (const row of report.sku_rows) {
+    let profitNote: string | undefined;
+    if (row.profit_krw !== null) {
+      if (row.amazon_profit_krw === null) profitNote = '순이익에서 아마존 제외';
+      else if (row.coupang_profit_krw === null) profitNote = '순이익에서 쿠팡 제외';
+    }
+
     skuDetails.addRow([
       row.sku,
       row.name ?? MISSING_PRODUCT_NAME,
@@ -104,6 +120,7 @@ export async function toWorkbook(report: WeeklyReport, comment?: string | null):
       row.acos ?? undefined,
       row.break_even_acos ?? undefined,
       row.ad_status === null ? undefined : adStatusLabels[row.ad_status],
+      profitNote,
     ]);
   }
 

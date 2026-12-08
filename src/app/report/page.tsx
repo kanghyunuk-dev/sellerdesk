@@ -25,7 +25,7 @@ export default function ReportPage() {
       <PageHeader
         title="주간 리포트"
         subtitle={periodSubtitle(model)}
-        actions={report !== null && <ExcelDownloadButton report={report} />}
+        actions={report !== null && <ExcelDownloadButton report={report} warnings={warnings} />}
       />
       <WarningBox warnings={warnings} />
       {report === null ? (

@@ -47,6 +47,8 @@ const adLoss: SkuRow = {
   ad_spend_usd: 300,
   ad_spend_krw: 420_000,
   ad_sales_usd: 600,
+  amazon_profit_krw: 868_810,
+  coupang_profit_krw: 0,
   profit_krw: 868_810,
   margin: 0.31,
   acos: 0.5,

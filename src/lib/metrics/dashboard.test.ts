@@ -356,7 +356,7 @@ describe('computeDashboard', () => {
     expect(model.warnings).toEqual([
       '상품 마스터에 없는 SKU: UNREGISTERED',
       'MISSING-COST: 공장 단가 값이 비어 있어 순이익을 계산하지 않았습니다',
-      'MISSING-FEE: 수수료율·FBA 수수료 값이 비어 있어 순이익을 계산하지 않았습니다',
+      'MISSING-FEE: 수수료율·FBA 수수료 값이 비어 있어 아마존 순이익을 계산하지 않았습니다',
       'MISSING-PRICE: 쿠팡 공급가가 비어 있어 쿠팡 입고 1개를 매출과 순이익에 넣지 않았습니다',
     ]);
   });

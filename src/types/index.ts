@@ -104,6 +104,8 @@ export interface SkuRow {
   ad_spend_usd: number;
   ad_spend_krw: number;
   ad_sales_usd: number;
+  amazon_profit_krw: number | null;
+  coupang_profit_krw: number | null;
   profit_krw: number | null;
   margin: number | null;
   acos: number | null;

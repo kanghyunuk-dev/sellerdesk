@@ -65,18 +65,22 @@ function compareSku(a: { sku: string }, b: { sku: string }): number {
   return a.sku < b.sku ? -1 : 1;
 }
 
-function computeCoupang(product: Product | null, qty: number): Pick<SkuRow, 'coupang_revenue_krw' | 'profit_krw'> {
-  if (qty === 0) return { coupang_revenue_krw: 0, profit_krw: 0 };
+function computeCoupang(product: Product | null, qty: number): Pick<SkuRow, 'coupang_revenue_krw' | 'coupang_profit_krw'> {
+  if (qty === 0) return { coupang_revenue_krw: 0, coupang_profit_krw: 0 };
 
   const supplyPriceKrw = product?.coupang_supply_price_krw ?? null;
-  if (supplyPriceKrw === null) return { coupang_revenue_krw: null, profit_krw: null };
+  if (supplyPriceKrw === null) return { coupang_revenue_krw: null, coupang_profit_krw: null };
 
   const unitCostKrw = product?.unit_cost_krw ?? null;
   const inboundCostKrw = product?.coupang_inbound_cost_krw ?? 0;
   return {
     coupang_revenue_krw: supplyPriceKrw * qty,
-    profit_krw: unitCostKrw === null ? null : (supplyPriceKrw - unitCostKrw - inboundCostKrw) * qty,
+    coupang_profit_krw: unitCostKrw === null ? null : (supplyPriceKrw - unitCostKrw - inboundCostKrw) * qty,
   };
+}
+
+function revenueWithProfit(revenueKrw: number | null, profitKrw: number | null): number {
+  return profitKrw === null ? 0 : revenueKrw ?? 0;
 }
 
 function getAdStatus(spendUsd: number, acos: number | null, breakEvenAcos: number | null): SkuRow['ad_status'] {
@@ -87,7 +91,7 @@ function getAdStatus(spendUsd: number, acos: number | null, breakEvenAcos: numbe
 }
 
 function computeSkuRow(sku: string, totals: WeeklySku, fx: number): SkuRow {
-  const { product, units, sales_usd: salesUsd, ad_spend_usd: spendUsd, ad_sales_usd: adSalesUsd } = totals;
+  const { product, units, sales_usd: salesUsd, ad_spend_usd: spendUsd, ad_sales_usd: adSalesUsd, coupang_qty: coupangQty } = totals;
   const amazonRevenueKrw = toKrw(salesUsd, fx);
   const adSpendKrw = toKrw(spendUsd, fx);
   const referralRate = product?.amazon_referral_rate ?? null;
@@ -109,11 +113,17 @@ function computeSkuRow(sku: string, totals: WeeklySku, fx: number): SkuRow {
     }
   }
 
-  const coupang = computeCoupang(product, totals.coupang_qty);
-  const revenueKrw = amazonRevenueKrw + (coupang.coupang_revenue_krw ?? 0);
-  const profitKrw = amazonProfitKrw === null || coupang.profit_krw === null
+  const { coupang_revenue_krw: coupangRevenueKrw, coupang_profit_krw: coupangProfitKrw } = computeCoupang(product, coupangQty);
+  const revenueKrw = amazonRevenueKrw + (coupangRevenueKrw ?? 0);
+  const hasAmazonActivity = units !== 0 || salesUsd !== 0 || spendUsd !== 0;
+  const hasCoupangActivity = coupangQty > 0;
+  const hasKnownActiveProfit = (hasAmazonActivity && amazonProfitKrw !== null)
+    || (hasCoupangActivity && coupangProfitKrw !== null);
+  const profitKrw = (hasAmazonActivity || hasCoupangActivity) && !hasKnownActiveProfit
     ? null
-    : amazonProfitKrw + coupang.profit_krw;
+    : (amazonProfitKrw ?? 0) + (coupangProfitKrw ?? 0);
+  const marginRevenueKrw = revenueWithProfit(amazonRevenueKrw, amazonProfitKrw)
+    + revenueWithProfit(coupangRevenueKrw, coupangProfitKrw);
   const acos = spendUsd === 0 ? null : divide(spendUsd, adSalesUsd);
 
   return {
@@ -121,13 +131,15 @@ function computeSkuRow(sku: string, totals: WeeklySku, fx: number): SkuRow {
     name: product?.name ?? null,
     amazon_sales_usd: salesUsd,
     amazon_revenue_krw: amazonRevenueKrw,
-    coupang_revenue_krw: coupang.coupang_revenue_krw,
+    coupang_revenue_krw: coupangRevenueKrw,
     revenue_krw: revenueKrw,
     ad_spend_usd: spendUsd,
     ad_spend_krw: adSpendKrw,
     ad_sales_usd: adSalesUsd,
+    amazon_profit_krw: amazonProfitKrw,
+    coupang_profit_krw: coupangProfitKrw,
     profit_krw: profitKrw,
-    margin: divide(profitKrw, revenueKrw),
+    margin: divide(profitKrw, marginRevenueKrw),
     acos,
     break_even_acos: breakEvenAcos,
     ad_status: getAdStatus(spendUsd, acos, breakEvenAcos),
@@ -154,8 +166,9 @@ export function computeKpis(rows: SkuRow[]): Kpis {
     adSpendKrw += row.ad_spend_krw;
     if (row.profit_krw !== null) {
       profitKrw = (profitKrw ?? 0) + row.profit_krw;
-      revenueWithProfitKrw += row.revenue_krw;
     }
+    revenueWithProfitKrw += revenueWithProfit(row.amazon_revenue_krw, row.amazon_profit_krw)
+      + revenueWithProfit(row.coupang_revenue_krw, row.coupang_profit_krw);
   }
 
   return {

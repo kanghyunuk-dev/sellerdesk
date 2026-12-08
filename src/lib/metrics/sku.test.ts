@@ -80,6 +80,8 @@ describe('computeSkuRows', () => {
       ad_spend_usd: 300,
       ad_spend_krw: 420_000,
       ad_sales_usd: 600,
+      amazon_profit_krw: 868_810,
+      coupang_profit_krw: 0,
       profit_krw: 868_810,
       acos: 0.5,
       ad_status: 'loss',
@@ -174,7 +176,8 @@ describe('computeSkuRows', () => {
     }), week, fx);
 
     expect(row).toMatchObject({
-      revenue_krw: 0, profit_krw: -420_000, margin: null, acos: null, break_even_acos: null, ad_status: 'loss',
+      revenue_krw: 0, amazon_profit_krw: -420_000, coupang_profit_krw: 0, profit_krw: -420_000,
+      margin: null, acos: null, break_even_acos: null, ad_status: 'loss',
     });
   });
 
@@ -200,17 +203,55 @@ describe('computeSkuRows', () => {
   });
 
   it.each([
-    { label: '쿠팡 공급가', fields: { coupang_supply_price_krw: null }, coupangRevenueKrw: null, revenueKrw: 28_000 },
-    { label: '공장 단가', fields: { unit_cost_krw: null }, coupangRevenueKrw: 24_000, revenueKrw: 52_000 },
-    { label: 'FBA 수수료', fields: { amazon_fba_fee_usd: null }, coupangRevenueKrw: 24_000, revenueKrw: 52_000 },
-  ])('$label 정보가 없으면 계산 가능한 매출을 남기고 이익은 null로 반환한다', ({ fields, coupangRevenueKrw, revenueKrw }) => {
+    {
+      label: '쿠팡 공급가가 비면 아마존 이익과 매출로 마진율을 계산한다',
+      fields: { coupang_supply_price_krw: null },
+      expected: {
+        coupang_revenue_krw: null, revenue_krw: 28_000,
+        amazon_profit_krw: 12_900, coupang_profit_krw: null, profit_krw: 12_900, margin: 12_900 / 28_000,
+      },
+    },
+    {
+      label: '공장 단가가 비면 양쪽 매출을 남기고 순이익과 마진율은 null이다',
+      fields: { unit_cost_krw: null },
+      expected: {
+        coupang_revenue_krw: 24_000, revenue_krw: 52_000,
+        amazon_profit_krw: null, coupang_profit_krw: null, profit_krw: null, margin: null,
+      },
+    },
+    {
+      label: '공장 단가와 쿠팡 공급가가 모두 비면 아마존 매출만 남긴다',
+      fields: { unit_cost_krw: null, coupang_supply_price_krw: null },
+      expected: {
+        coupang_revenue_krw: null, revenue_krw: 28_000,
+        amazon_profit_krw: null, coupang_profit_krw: null, profit_krw: null, margin: null,
+      },
+    },
+    {
+      label: 'FBA 수수료가 비면 쿠팡 이익과 매출로 마진율을 계산한다',
+      fields: { amazon_fba_fee_usd: null },
+      expected: {
+        coupang_revenue_krw: 24_000, revenue_krw: 52_000,
+        amazon_profit_krw: null, coupang_profit_krw: 13_400, profit_krw: 13_400, margin: 13_400 / 24_000,
+      },
+    },
+  ])('$label', ({ fields, expected }) => {
     const [row] = computeSkuRows(dataset({
       products: [product(sku, fields)],
       amazon_sales: [sale(sku, 1, 20)],
       coupang_po: [receipt(sku, 2)],
     }), week, fx);
 
-    expect(row).toMatchObject({ coupang_revenue_krw: coupangRevenueKrw, revenue_krw: revenueKrw, profit_krw: null, margin: null });
+    expect(row).toMatchObject(expected);
+  });
+
+  it('쿠팡 입고 없이 아마존 수수료가 비면 순이익과 마진율은 null이다', () => {
+    const [row] = computeSkuRows(dataset({
+      products: [product(sku, { amazon_fba_fee_usd: null })],
+      amazon_sales: [sale(sku, 1, 20)],
+    }), week, fx);
+
+    expect(row).toMatchObject({ amazon_profit_krw: null, coupang_profit_krw: 0, profit_krw: null, margin: null });
   });
 });
 
@@ -247,6 +288,28 @@ describe('computeKpis', () => {
     }), week, 2_000);
 
     expect(computeKpis(rows)).toMatchObject({ revenue_krw: 2_000_000, profit_krw: 300_000, margin: 0.3 });
+  });
+
+  it('한 채널의 이익만 있는 SKU가 섞일 때 이익을 계산한 채널 매출만 마진율에 반영한다', () => {
+    const rows = computeSkuRows(dataset({
+      products: [
+        product(sku),
+        product('MISSING-FEE', { amazon_fba_fee_usd: null }),
+        product('MISSING-PRICE', { coupang_supply_price_krw: null }),
+      ],
+      amazon_sales: [sale(sku, 1, 20), sale('MISSING-FEE', 1, 20), sale('MISSING-PRICE', 1, 20)],
+      amazon_ads: [ad('MISSING-PRICE', 1, 10)],
+      coupang_po: [receipt(sku, 2), receipt('MISSING-FEE', 2), receipt('MISSING-PRICE', 2)],
+    }), week, fx);
+
+    expect(computeKpis(rows)).toEqual({
+      revenue_krw: 132_000,
+      amazon_revenue_krw: 84_000,
+      coupang_revenue_krw: 48_000,
+      ad_spend_krw: 1_400,
+      profit_krw: 51_200,
+      margin: 51_200 / 104_000,
+    });
   });
 
   it('이익이 계산된 SKU에 매출 없이 광고비만 있으면 합계 마진율은 null이다', () => {

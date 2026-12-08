@@ -116,7 +116,8 @@ function buildWarnings(
     if (report !== null) {
       for (const { sku, fields, unpriced_coupang_qty: unpricedCoupangQty } of findMissingCostFields(ds, report.week)) {
         if (fields.length > 0) {
-          warnings.push(`${sku}: ${fields.join(', ')} 값이 비어 있어 순이익을 계산하지 않았습니다`);
+          const profitLabel = fields.includes('공장 단가') ? '순이익' : '아마존 순이익';
+          warnings.push(`${sku}: ${fields.join(', ')} 값이 비어 있어 ${profitLabel}을 계산하지 않았습니다`);
         }
         if (unpricedCoupangQty > 0) {
           warnings.push(`${sku}: 쿠팡 공급가가 비어 있어 쿠팡 입고 ${formatInt(unpricedCoupangQty)}개를 매출과 순이익에 넣지 않았습니다`);

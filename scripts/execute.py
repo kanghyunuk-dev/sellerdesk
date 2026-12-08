@@ -10,6 +10,7 @@ import argparse
 import contextlib
 import json
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -20,6 +21,24 @@ from pathlib import Path
 from typing import Optional
 
 ROOT = Path(__file__).resolve().parent.parent
+IS_WINDOWS = os.name == "nt"
+
+
+def kill_process_tree(proc: subprocess.Popen):
+    """Codex와 그 자식 프로세스를 모두 끈다.
+
+    Windows에서는 부모 codex만 끄면 자식 codex가 남아 작업과 커밋을 계속한다.
+    그러면 execute.py가 멈춘 뒤에도 같은 폴더를 고치므로 /T로 프로세스 트리 전체를 끈다.
+    POSIX에서는 Codex를 새 세션(프로세스 그룹)으로 띄우므로 그룹 전체에 신호를 보낸다.
+    """
+    if IS_WINDOWS:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+    else:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(proc.pid, getattr(signal, "SIGKILL", signal.SIGTERM))
+    # taskkill이나 killpg가 실패해도 부모 프로세스만큼은 끈다
+    with contextlib.suppress(OSError):
+        proc.kill()
 
 
 @contextlib.contextmanager
@@ -54,6 +73,8 @@ class StepExecutor:
     """Phase 디렉토리 안의 step들을 순차 실행하는 하네스."""
 
     MAX_RETRIES = 3
+    # Codex 한 번의 실행 시간 상한(초). 넘기면 프로세스를 모두 끄고 재시도 없이 error로 멈춘다
+    CODEX_TIMEOUT_SEC = 1800
     # 커밋 메시지는 한국어로 남긴다 (conventional commits 접두사는 영어 그대로)
     FEAT_MSG = "feat({phase}): {num}단계 — {name}"
     CHORE_MSG = "chore({phase}): {num}단계 실행 결과 기록"
@@ -242,22 +263,34 @@ class StepExecutor:
         # --json: 실행 이벤트를 JSONL로 stdout에 출력한다 (stepN-output.json에 그대로 남긴다).
         # --dangerously-bypass-hook-trust: Codex는 /hooks에서 신뢰하지 않은 훅을 조용히 건너뛴다.
         #   자동 실행에서도 .codex/hooks.json(TDD 가드, 위험 명령 차단, Stop 검사)이 돌게 한다.
-        result = subprocess.run(
+        # subprocess.run(timeout=)은 시간이 넘으면 부모만 끄고, Windows에서는 남은 자식이 출력을 닫을 때까지
+        # 기다린다. 그래서 Popen으로 띄우고 시간이 넘으면 kill_process_tree로 자식까지 끈다.
+        proc = subprocess.Popen(
             ["codex", "exec", "--dangerously-bypass-approvals-and-sandbox",
              "--dangerously-bypass-hook-trust", "--json", "-"],
-            input=prompt,
-            cwd=self._root, capture_output=True, text=True, timeout=1800,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            cwd=self._root, text=True,
+            start_new_session=not IS_WINDOWS,
         )
+        timed_out = False
+        try:
+            stdout, stderr = proc.communicate(input=prompt, timeout=self.CODEX_TIMEOUT_SEC)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            kill_process_tree(proc)
+            stdout, stderr = proc.communicate()
 
-        if result.returncode != 0:
-            print(f"\n  WARN: Codex가 비정상 종료됨 (code {result.returncode})")
-            if result.stderr:
-                print(f"  stderr: {result.stderr[:500]}")
+        if timed_out:
+            print(f"\n  WARN: Codex가 {self.CODEX_TIMEOUT_SEC // 60}분 안에 끝나지 않아 프로세스를 모두 껐습니다")
+        elif proc.returncode != 0:
+            print(f"\n  WARN: Codex가 비정상 종료됨 (code {proc.returncode})")
+            if stderr:
+                print(f"  stderr: {stderr[:500]}")
 
         output = {
             "step": step_num, "name": step_name,
-            "exitCode": result.returncode,
-            "stdout": result.stdout, "stderr": result.stderr,
+            "exitCode": proc.returncode, "timedOut": timed_out,
+            "stdout": stdout, "stderr": stderr,
         }
         out_path = self._phase_dir / f"step{step_num}-output.json"
         with open(out_path, "w") as f:
@@ -315,7 +348,7 @@ class StepExecutor:
                 tag += f" [retry {attempt}/{self.MAX_RETRIES}]"
 
             with progress_indicator(tag) as pi:
-                self._invoke_codex(step, preamble)
+                output = self._invoke_codex(step, preamble)
                 elapsed = int(pi.elapsed)
 
             index = self._read_json(self._index_file)
@@ -347,6 +380,13 @@ class StepExecutor:
                 "Step did not update status",
             )
 
+            # 시간 초과는 같은 프롬프트로 다시 돌려도 또 넘기 쉽다. 재시도하지 않고 멈춰 사람이 원인을 본다
+            if output.get("timedOut"):
+                minutes = self.CODEX_TIMEOUT_SEC // 60
+                print(f"  ✗ Step {step_num}: {step_name} timed out after {minutes}m (no retry) [{elapsed}s]")
+                self._fail_step(index, step_num, step_name,
+                                f"[{minutes}분 초과로 중단, 재시도 안 함] {err_msg}", ts)
+
             if attempt < self.MAX_RETRIES:
                 for s in index["steps"]:
                     if s["step"] == step_num:
@@ -356,19 +396,24 @@ class StepExecutor:
                 prev_error = err_msg
                 print(f"  ↻ Step {step_num}: retry {attempt}/{self.MAX_RETRIES} — {err_msg}")
             else:
-                for s in index["steps"]:
-                    if s["step"] == step_num:
-                        s["status"] = "error"
-                        s["error_message"] = f"[{self.MAX_RETRIES}회 시도 후 실패] {err_msg}"
-                        s["failed_at"] = ts
-                self._write_json(self._index_file, index)
-                self._commit_step(step_num, step_name)
                 print(f"  ✗ Step {step_num}: {step_name} failed after {self.MAX_RETRIES} attempts [{elapsed}s]")
                 print(f"    Error: {err_msg}")
-                self._update_top_index("error")
-                sys.exit(1)
+                self._fail_step(index, step_num, step_name,
+                                f"[{self.MAX_RETRIES}회 시도 후 실패] {err_msg}", ts)
 
         return False  # unreachable
+
+    def _fail_step(self, index: dict, step_num: int, step_name: str, error_message: str, ts: str):
+        """step을 error로 기록하고 커밋한 뒤 종료 코드 1로 멈춘다."""
+        for s in index["steps"]:
+            if s["step"] == step_num:
+                s["status"] = "error"
+                s["error_message"] = error_message
+                s["failed_at"] = ts
+        self._write_json(self._index_file, index)
+        self._commit_step(step_num, step_name)
+        self._update_top_index("error")
+        sys.exit(1)
 
     def _execute_all_steps(self, guardrails: str):
         while True:

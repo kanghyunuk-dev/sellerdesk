@@ -90,8 +90,9 @@ export function computeReorder(ds: Dataset, baseDate: string | null, settings: S
     const leadTime = product?.lead_time_days ?? null;
     const moq = product?.moq ?? null;
     const stock = available + inbound;
-    const dailyDemand = (units.get(sku) ?? 0) / DEMAND_DAYS;
-    const daysOfCover = dailyDemand > 0 ? stock / dailyDemand : null;
+    const demandUnits = units.get(sku) ?? 0;
+    const dailyDemand = demandUnits / DEMAND_DAYS;
+    const daysOfCover = demandUnits > 0 ? (stock * DEMAND_DAYS) / demandUnits : null;
     const thresholdDays = leadTime === null ? null : leadTime + settings.safety_days;
 
     rows.push({

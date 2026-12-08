@@ -99,6 +99,22 @@ describe('computeReorder', () => {
     expect(computeReorder(ds, baseDate, settings)[0]).toMatchObject({ daily_demand: 6, days_of_cover: 5 });
   });
 
+  it.each([
+    [28, 'ok'],
+    [29, 'risk'],
+  ] as const)('재고와 28일 수요가 9개씩이면 소진 예상일 28일과 기준 일수 %i일을 비교해 %s로 판정한다', (thresholdDays, status) => {
+    const ds = dataset({
+      products: [product(sku, { lead_time_days: thresholdDays - settings.safety_days })],
+      inventory: [snapshot(sku, 9)],
+      amazon_sales: [sale(sku, 9)],
+    });
+
+    const [row] = computeReorder(ds, baseDate, settings);
+
+    expect(row).toMatchObject({ threshold_days: thresholdDays, status });
+    expect(row.days_of_cover).toBe(28);
+  });
+
   it('재고 파일의 가장 늦은 스냅샷에 있는 SKU의 가용·입고 예정 수량을 합산한다', () => {
     const ds = dataset({
       products: [product(sku), product('재고 없음')],

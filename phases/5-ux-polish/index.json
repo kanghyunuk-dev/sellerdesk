@@ -1,0 +1,24 @@
+{
+  "project": "SellerDesk",
+  "phase": "5-ux-polish",
+  "steps": [
+    {
+      "step": 0,
+      "name": "report-summary",
+      "status": "completed",
+      "summary": "주간 리포트 결론에 매출·순이익과 결정 건수를 담고, 3줄 요약에 주간 날짜와 품절·품절 위험 SKU를 표시했습니다.",
+      "started_at": "2026-12-08T18:25:31+0900"
+    },
+    {
+      "step": 1,
+      "name": "report-export",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "ui-wording",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-12-08T18:25:31+0900"
+}

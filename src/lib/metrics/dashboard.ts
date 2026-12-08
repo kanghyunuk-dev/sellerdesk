@@ -35,10 +35,9 @@ function computeReport(
   const previous = hasWeeklyData(ds, prevWeek) ? computeKpis(computeSkuRows(ds, prevWeek, fx)) : null;
   const adLoss = skuRows.filter(({ ad_status }) => ad_status === 'loss');
 
-  return {
+  const report = {
     week,
     prev_week: prevWeek,
-    headline: reportHeadline(reorder.length, adLoss.length, overdue.length),
     current,
     previous,
     change: previous === null ? null : computeChange(current, previous),
@@ -47,6 +46,8 @@ function computeReport(
     overdue,
     sku_rows: skuRows,
   };
+
+  return { ...report, headline: reportHeadline(report) };
 }
 
 function buildActions(

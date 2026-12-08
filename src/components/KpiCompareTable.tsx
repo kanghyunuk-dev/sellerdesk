@@ -25,7 +25,7 @@ export function KpiCompareTable({ report }: { report: WeeklyReport }): JSX.Eleme
         <thead className="bg-neutral-50 text-left text-xs font-medium text-neutral-500">
           <tr>
             <th scope="col" className={headingClass}>지표</th>
-            <th scope="col" className={`${headingClass} text-right tabular-nums`}>지난주 {formatWeek(week)}</th>
+            <th scope="col" className={`${headingClass} text-right tabular-nums`}>{formatWeek(week)}</th>
             <th scope="col" className={`${headingClass} text-right tabular-nums`}>전주 {formatWeek(prevWeek)}</th>
             <th scope="col" className={`${headingClass} text-right`}>증감</th>
           </tr>
@@ -37,6 +37,7 @@ export function KpiCompareTable({ report }: { report: WeeklyReport }): JSX.Eleme
             const formatChange = isMargin ? formatPointChange : formatChangeRate;
             const currentText = formatValue(current[valueKey]);
             const previousText = previous === null ? '전주 데이터 없음' : formatValue(previous[valueKey]);
+            const previousColor = previous === null ? ' text-neutral-500' : previousText === DASH ? ' text-neutral-400' : '';
             const changeValue = previous === null ? null : change?.[changeKey] ?? null;
             const changeText = formatChange(changeValue);
 
@@ -54,9 +55,7 @@ export function KpiCompareTable({ report }: { report: WeeklyReport }): JSX.Eleme
                   {valueKey === 'profit_krw' ? <TermTooltip tip={TERM_TIPS.profit}>{label}</TermTooltip> : label}
                 </th>
                 <td className={`${numberClass}${currentText === DASH ? ' text-neutral-400' : ''}`}>{currentText}</td>
-                <td className={`${numberClass}${previous === null || previousText === DASH ? ' text-neutral-400' : ''}`}>
-                  {previousText}
-                </td>
+                <td className={`${numberClass}${previousColor}`}>{previousText}</td>
                 <td className={`${numberClass} ${changeColor}`}>{changeText}</td>
               </tr>
             );

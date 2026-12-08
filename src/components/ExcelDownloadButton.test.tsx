@@ -39,11 +39,15 @@ it('파일을 만드는 동안 버튼을 비활성화하고, 완성된 엑셀을
   vi.mocked(toWorkbook).mockReturnValue(workbook.promise);
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   render(<ExcelDownloadButton report={report} />);
+  const status = screen.getByRole('status');
+  expect(status).toBeEmptyDOMElement();
 
   await user.click(screen.getByRole('button', { name: '엑셀 다운로드' }));
 
   expect(toWorkbook).toHaveBeenCalledExactlyOnceWith(report);
   expect(screen.getByRole('button', { name: '만드는 중…' })).toBeDisabled();
+  expect(screen.getByRole('status')).toBe(status);
+  expect(status).toHaveTextContent('만드는 중…');
   expect(click).not.toHaveBeenCalled();
 
   vi.useFakeTimers();
@@ -51,6 +55,8 @@ it('파일을 만드는 동안 버튼을 비활성화하고, 완성된 엑셀을
     workbook.resolve(new ArrayBuffer(4));
   });
   expect(screen.getByRole('button', { name: '엑셀 다운로드' })).toBeEnabled();
+  expect(screen.getByRole('status')).toBe(status);
+  expect(status).toBeEmptyDOMElement();
 
   expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(expect.any(Blob));
   const [[blob]] = createObjectURL.mock.calls;

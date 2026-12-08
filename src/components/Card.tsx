@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { formatInt } from '@/lib/format';
 
 interface CardProps {
-  title: string;
+  title: ReactNode;
   count?: number;
   actions?: ReactNode;
   children: ReactNode;

@@ -2,9 +2,11 @@
 
 import { DASH, formatPercent } from '@/lib/format';
 import { Card } from './Card';
+import { TermTooltip } from './TermTooltip';
 
 interface KpiCardProps {
   label: string;
+  tip?: string;
   value: string;
   change: number | null;
   previousMissing: boolean;
@@ -12,9 +14,9 @@ interface KpiCardProps {
   kind?: 'percent' | 'pp';
 }
 
-export function KpiCard({ label, value, change, previousMissing, invert = false, kind }: KpiCardProps) {
+export function KpiCard({ label, tip, value, change, previousMissing, invert = false, kind }: KpiCardProps) {
   let changeText = previousMissing ? '전주 데이터 없음' : DASH;
-  let changeColor = 'text-neutral-400';
+  let changeColor = previousMissing ? 'text-neutral-500' : 'text-neutral-400';
 
   if (!previousMissing && change !== null) {
     const magnitude = formatPercent(Math.abs(change));
@@ -29,7 +31,7 @@ export function KpiCard({ label, value, change, previousMissing, invert = false,
 
   const valueColor = value === DASH ? 'text-neutral-400' : 'text-neutral-900';
   return (
-    <Card title={label}>
+    <Card title={tip ? <TermTooltip tip={tip}>{label}</TermTooltip> : label}>
       <p className={`text-2xl font-semibold tabular-nums ${valueColor}`}>{value}</p>
       <p className={`mt-1 text-xs tabular-nums ${changeColor}`}>{changeText}</p>
     </Card>

@@ -29,7 +29,7 @@ it('두 주의 KPI와 증감을 표시하고 광고비 감소를 긍정색으로
   render(<KpiCompareTable report={report} />);
 
   const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
-  expect(headers).toEqual(['지표', '지난주 11/23~11/29', '전주 11/16~11/22', '증감']);
+  expect(headers).toEqual(['지표', '11/23~11/29', '전주 11/16~11/22', '증감']);
 
   for (const [label, current, previous, change, color] of [
     ['매출', '12,000원', '10,000원', '+20.0%', 'text-emerald-700'],
@@ -66,7 +66,10 @@ it('전주가 없으면 전주 데이터 없음과 대시를 표시한다', () =
   const changes = screen.getAllByRole('cell', { name: '—' });
   expect(previous).toHaveLength(4);
   expect(changes).toHaveLength(4);
-  for (const cell of [...previous, ...changes]) {
+  for (const cell of previous) {
+    expect(cell).toHaveClass('text-neutral-500');
+  }
+  for (const cell of changes) {
     expect(cell).toHaveClass('text-neutral-400');
   }
 });

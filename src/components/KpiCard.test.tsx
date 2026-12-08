@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { KpiCard } from './KpiCard';
 
@@ -21,10 +22,26 @@ it.each([
   expect(screen.getByText(text)).toHaveClass(color);
 });
 
-it('전주 데이터가 없으면 음영을 낮춰 안내한다', () => {
+it('전주 데이터가 없으면 보조 색으로 안내한다', () => {
   render(<KpiCard label="매출" value="1,234원" change={null} previousMissing />);
 
-  expect(screen.getByText('전주 데이터 없음')).toHaveClass('text-neutral-400');
+  expect(screen.getByText('전주 데이터 없음')).toHaveClass('text-neutral-500');
+});
+
+it('제목의 라벨에 포커스하면 전달한 용어 설명을 표시한다', async () => {
+  const user = userEvent.setup();
+  const label = '순이익(환불 제외)';
+  const tip = '환불은 넣지 않습니다.';
+  render(<KpiCard label={label} tip={tip} value="1,234원" change={null} previousMissing />);
+
+  const heading = screen.getByRole('heading', { name: label });
+  const trigger = within(heading).getByText(label);
+  expect(trigger).toHaveClass('decoration-dotted');
+
+  await user.tab();
+
+  expect(trigger).toHaveFocus();
+  expect(screen.getByRole('tooltip')).toHaveTextContent(tip);
 });
 
 it('마진율 증감은 퍼센트포인트로 표시한다', () => {

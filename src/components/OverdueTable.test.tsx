@@ -29,9 +29,12 @@ it('미납 수량과 지연 근거를 표시하고 해시에 해당하는 행을
   expect(row).toHaveAttribute('id', 'po-PO%2F01');
   expect(row).toHaveClass(HIGHLIGHT_ROW_CLASS);
   const cells = within(row).getAllByRole('cell');
-  expect(cells.map((cell) => cell.textContent)).toEqual(['PO/01', 'SKU-01', '—', '1,500', '1,380', '120', '2026-11-25', '4일']);
+  expect(cells.map((cell) => cell.textContent)).toEqual([
+    'PO/01', 'SKU-01', '상품 마스터에 없음', '1,500', '1,380', '120', '2026-11-25', '4일',
+  ]);
   expect(cells[0]).toHaveClass('font-mono', HIGHLIGHT_CELL_CLASS);
   expect(cells[1]).toHaveClass('font-mono');
+  expect(within(cells[2]).getByText('상품 마스터에 없음')).toHaveClass('whitespace-nowrap', 'text-neutral-500');
   expect(cells[5]).toHaveClass('text-red-600', 'text-right', 'tabular-nums');
 
   const delay = within(cells[7]).getByText('4일');
@@ -44,7 +47,7 @@ it('미납 수량과 지연 근거를 표시하고 해시에 해당하는 행을
 it('미납 발주가 없으면 빈 상태를 표시한다', () => {
   render(<OverdueTable rows={[]} baseDate={null} />);
 
-  expect(screen.getByText('미납 발주가 없습니다.')).toBeInTheDocument();
+  expect(screen.getByText('미납 발주가 없습니다')).toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
 

@@ -28,6 +28,18 @@ it.each([
   expect(within(link).getByText('근거 →')).toBeInTheDocument();
 });
 
+it('제목이 SKU와 같으면 링크에 SKU를 한 번만 표시한다', () => {
+  render(<ActionList items={[{
+    kind: 'stockout',
+    sku: 'X-1',
+    title: 'X-1',
+    detail: '재고 0개',
+    href: '/inventory#sku-X-1',
+  }]} />);
+
+  expect(screen.getByRole('link')).toHaveAccessibleName('품절 X-1 재고 0개 근거 →');
+});
+
 it('항목이 없으면 빈 상태를 표시한다', () => {
   render(<ActionList items={[]} />);
 

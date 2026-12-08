@@ -45,6 +45,7 @@ export function ExcelDownloadButton({ report }: { report: WeeklyReport }): JSX.E
       >
         {isLoading ? '만드는 중…' : '엑셀 다운로드'}
       </button>
+      <span role="status" className="sr-only">{isLoading ? '만드는 중…' : ''}</span>
       {status === 'error' && <p role="alert" className="text-sm text-red-600">엑셀 파일을 만들지 못했습니다</p>}
     </div>
   );

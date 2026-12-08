@@ -7,7 +7,8 @@
       "name": "report-summary",
       "status": "completed",
       "summary": "주간 리포트 결론에 매출·순이익과 결정 건수를 담고, 3줄 요약에 주간 날짜와 품절·품절 위험 SKU를 표시했습니다.",
-      "started_at": "2026-12-08T18:25:31+0900"
+      "started_at": "2026-12-08T18:25:31+0900",
+      "completed_at": "2026-12-08T18:29:04+0900"
     },
     {
       "step": 1,

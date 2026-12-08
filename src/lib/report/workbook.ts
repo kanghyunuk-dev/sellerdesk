@@ -100,8 +100,15 @@ export async function toWorkbook(
     { header: 'ACoS', width: 12, style: { numFmt: PERCENT_FORMAT } },
     { header: '손익분기 ACoS', width: 20, style: { numFmt: PERCENT_FORMAT } },
     { header: '광고 상태', width: 14 },
+    { header: '비고', width: 24 },
   ];
   for (const row of report.sku_rows) {
+    let profitNote: string | undefined;
+    if (row.profit_krw !== null) {
+      if (row.amazon_profit_krw === null) profitNote = '순이익에서 아마존 제외';
+      else if (row.coupang_profit_krw === null) profitNote = '순이익에서 쿠팡 제외';
+    }
+
     skuDetails.addRow([
       row.sku,
       row.name ?? MISSING_PRODUCT_NAME,
@@ -113,6 +120,7 @@ export async function toWorkbook(
       row.acos ?? undefined,
       row.break_even_acos ?? undefined,
       row.ad_status === null ? undefined : adStatusLabels[row.ad_status],
+      profitNote,
     ]);
   }
 

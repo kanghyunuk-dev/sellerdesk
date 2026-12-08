@@ -60,7 +60,7 @@ it('열 머리와 용어 툴팁을 표시한다', async () => {
   for (const [term, tip] of [
     ['쿠팡 매출', TERM_TIPS.coupang_revenue],
     ['순이익', TERM_TIPS.profit],
-    ['마진율', TERM_TIPS.margin],
+    ['마진율', '순이익 ÷ 매출. 원가 정보가 빠져 이익을 계산하지 못한 SKU·채널의 매출은 나누는 값에서 뺍니다.'],
     ['ACoS', TERM_TIPS.acos],
     ['손익분기 ACoS', TERM_TIPS.break_even_acos],
   ]) {
@@ -74,7 +74,7 @@ it('열 머리와 용어 툴팁을 표시한다', async () => {
 });
 
 it('입력 순서대로 표시하고 해시에 해당하는 SKU 행을 강조한다', () => {
-  render(<SkuTable rows={[normal, loss]} totals={totals} highlightId="sku-LOSS%2F01" />);
+  render(<SkuTable rows={[normal, { ...loss, coupang_profit_krw: 0 }]} totals={totals} highlightId="sku-LOSS%2F01" />);
 
   const rows = screen.getAllByRole('row').slice(1, -1);
   expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual(['NORMAL', 'LOSS/01']);
@@ -92,6 +92,29 @@ it('입력 순서대로 표시하고 해시에 해당하는 SKU 행을 강조한
   for (const cell of [cells[4], cells[5], cells[7]]) {
     expect(cell).toHaveClass('text-right', 'tabular-nums', 'text-red-600');
   }
+});
+
+it('순이익이 있는 행에만 빠진 채널을 금액 옆에 표시한다', () => {
+  const rows: SkuRow[] = [
+    loss,
+    { ...loss, sku: 'COUPANG', amazon_profit_krw: null, coupang_profit_krw: 0, profit_krw: 0 },
+    { ...normal, amazon_profit_krw: 10_000, coupang_profit_krw: 5_000, profit_krw: 15_000 },
+    { ...unknown, amazon_profit_krw: null, profit_krw: null },
+  ];
+  render(<SkuTable rows={rows} totals={totals} />);
+
+  const profitCells = screen.getAllByRole('row').slice(1, -1)
+    .map((row) => within(row).getAllByRole('cell')[4]);
+  expect(profitCells.map((cell) => cell.textContent)).toEqual([
+    '-7,000원 쿠팡 제외', '0원 아마존 제외', '15,000원', '—',
+  ]);
+  expect(profitCells[0]).toHaveClass('text-red-600');
+  expect(profitCells[3]).toHaveClass('text-neutral-400');
+  for (const cell of profitCells) {
+    expect(cell).toHaveClass('text-right', 'tabular-nums', 'whitespace-nowrap');
+  }
+  expect(within(profitCells[0]).getByText('쿠팡 제외')).toHaveClass('text-xs', 'text-neutral-500');
+  expect(within(profitCells[1]).getByText('아마존 제외')).toHaveClass('text-xs', 'text-neutral-500');
 });
 
 it('계산된 KPI를 합계 행에 표시한다', () => {

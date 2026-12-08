@@ -68,13 +68,33 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
     expect(skuDetails.actualRowCount - 1).toBe(12);
     expect(skuDetails.getRow(1).values).toEqual([
       undefined, 'SKU', '상품명', '아마존 매출(원)', '쿠팡 매출(원)', '순이익(원, 환불 제외)',
-      '마진율', '광고비(원)', 'ACoS', '손익분기 ACoS', '광고 상태',
+      '마진율', '광고비(원)', 'ACoS', '손익분기 ACoS', '광고 상태', '비고',
     ]);
     expect(skuDetails.getCell('A2').value).toBe(report.sku_rows[0].sku);
     expect(skuDetails.getCell('C2').value).toBe(report.sku_rows[0].amazon_revenue_krw);
     expect(skuDetails.getCell('C2').numFmt).toBe('#,##0');
     expect(skuDetails.getCell('H2').value).toBe(report.sku_rows[0].acos);
     expect(skuDetails.getCell('H2').numFmt).toBe('0.0%');
+    for (const [index] of report.sku_rows.entries()) {
+      expect(skuDetails.getCell(`K${index + 2}`).value).toBeNull();
+    }
+  });
+
+  it('한 채널만 계산한 순이익의 비고에 제외한 채널을 표시한다', async () => {
+    const [amazon, coupang, unknown] = report.sku_rows;
+    const workbook = await readWorkbook({
+      ...report,
+      sku_rows: [
+        { ...amazon, amazon_profit_krw: 5_000, coupang_profit_krw: null, profit_krw: 5_000 },
+        { ...coupang, amazon_profit_krw: null, coupang_profit_krw: 0, profit_krw: 0 },
+        { ...unknown, amazon_profit_krw: null, coupang_profit_krw: null, profit_krw: null },
+      ],
+    }, []);
+    const skuDetails = workbook.worksheets[3];
+
+    expect(skuDetails.getCell('K2').value).toBe('순이익에서 쿠팡 제외');
+    expect(skuDetails.getCell('K3').value).toBe('순이익에서 아마존 제외');
+    expect(skuDetails.getCell('K4').value).toBeNull();
   });
 
   it('3줄 요약 다음에 번호를 붙인 데이터 경고를 저장하고 AI 코멘트를 맨 끝에 둔다', async () => {

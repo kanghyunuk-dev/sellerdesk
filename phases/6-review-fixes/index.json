@@ -55,7 +55,13 @@
       "name": "channel-profit",
       "status": "completed",
       "started_at": "2026-12-08T21:14:31+0900",
-      "summary": "SKU와 KPI의 순이익·마진율에 이익을 계산한 채널만 반영하고 수수료 누락 경고를 수정함. 샘플 KPI와 SKU 수치 변화 없음"
+      "summary": "SKU와 KPI의 순이익·마진율에 이익을 계산한 채널만 반영하고 수수료 누락 경고를 수정함. 샘플 KPI와 SKU 수치 변화 없음",
+      "completed_at": "2026-12-08T21:20:47+0900"
+    },
+    {
+      "step": 7,
+      "name": "profit-display",
+      "status": "pending"
     }
   ],
   "created_at": "2026-12-08T20:06:13+0900",

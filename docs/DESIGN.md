@@ -88,7 +88,7 @@ td:     border-t border-neutral-100 px-3 py-2
 ```
 rounded px-1.5 py-0.5 text-xs font-medium
 손실·품절: bg-red-50 text-red-700 / 위험: bg-orange-50 text-orange-700 / 정상: bg-emerald-50 text-emerald-700
-수요 없음·광고 없음: bg-neutral-100 text-neutral-500
+수요 없음·광고 없음·리드타임 없음: bg-neutral-100 text-neutral-500
 개수(카드 제목·메뉴 옆 숫자): rounded bg-neutral-100 px-1.5 text-xs tabular-nums
 메뉴의 확인 필요 개수: rounded bg-red-50 px-1.5 text-xs font-semibold text-red-700
 ```
@@ -97,7 +97,7 @@ rounded px-1.5 py-0.5 text-xs font-medium
 - ACoS, 손익분기 ACoS, 순이익(환불 제외), 소진 예상일 같은 용어에 점선 밑줄(`underline decoration-dotted underline-offset-2`)을 긋고 한 줄 설명을 붙인다.
 - 마우스를 올릴 때와 키보드로 포커스할 때 모두 보인다. 마우스를 툴팁 위로 옮겨도 닫히지 않고, Esc로 닫는다. 설명은 닫혀 있을 때도 `aria-describedby`로 연결해 스크린 리더가 포커스와 함께 읽는다.
 - 툴팁: `max-w-[280px] rounded-md bg-neutral-900 px-2.5 py-1.5 text-xs text-white`. 표의 가로 스크롤 영역에 잘리지 않게 띄운다.
-- 상태 배지(광고 손실·정상, 품절·품절 위험)와 쿠팡 미납의 지연 일수에도 근거 툴팁을 붙인다. 예: "ACoS 52.0% > 손익분기 ACoS 40.9% — 광고비가 광고로 번 이익보다 큽니다", "소진 예상 24일 < 리드타임 40일 + 안전재고 14일 = 54일", "기준일 2026-11-29 − 입고 예정일 2026-11-25"
+- 상태 배지(광고 손실·정상, 품절·품절 위험)와 쿠팡 미납의 지연 일수에도 근거 툴팁을 붙인다. 예: "ACoS 52.0% > 손익분기 ACoS 40.9% — 광고비가 광고로 번 이익보다 큽니다", "소진 예상 24일 < 리드타임 40일 + 안전재고 14일 = 54일", "기준일 2026-11-29 − 입고 예정일 2026-11-25", 리드타임 없음 "상품 마스터에 리드타임(lead_time_days)이 없어 품절 위험을 판정하지 못했습니다. 리드타임을 채우면 계산합니다."
 
 | 용어 | 설명 |
 |---|---|

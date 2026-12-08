@@ -39,7 +39,7 @@ src/
 - `Settings { fx_krw_per_usd; safety_days; target_days }`, `DateRange { start; end }`(양 끝 포함)
 - `ImportResult { file_name; kind: FileKind | null; rows: 레코드[]; errors: { row: number; message: string }[]; file_error: string | null }`
 - `SkuRow { sku; name; amazon_sales_usd; amazon_revenue_krw; coupang_revenue_krw; revenue_krw; ad_spend_usd; ad_spend_krw; ad_sales_usd; profit_krw; margin; acos; break_even_acos; ad_status: 'none'|'ok'|'loss'|null }`
-- `ReorderRow { sku; name; available; inbound; stock; daily_demand; days_of_cover; lead_time_days; threshold_days; moq; suggested_qty; status: 'stockout'|'risk'|'ok'|'no_demand' }`
+- `ReorderRow { sku; name; available; inbound; stock; daily_demand; days_of_cover; lead_time_days; threshold_days; moq; suggested_qty; status: 'stockout'|'risk'|'no_lead_time'|'ok'|'no_demand' }`
 - `OverdueRow { po_id; sku; name; expected_date; confirmed_qty; received_qty; shortfall_qty; days_overdue }`
 - `SettlementSummaryRow { settlement_id; start; end; sales_usd; fees_usd; refund_usd; other_usd; total_usd }`
 - `ActionItem { kind: 'stockout'|'stockout_risk'|'ad_loss'|'coupang_overdue'; sku; name; detail; href }`

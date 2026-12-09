@@ -56,14 +56,15 @@ src/
 - **lib/metrics**: `computeDashboard(ds: Dataset, settings: Settings): DashboardModel` — **화면이 부르는 유일한 계산 진입점**. 0으로 나누면 `null`. 근거 행 id(`skuRowId(sku)`, `poRowId(poId)`)도 여기서 만든다. `href`와 표의 행 `id`가 같은 함수를 쓴다. 그 밖에 `coverageOf(kind, rows)`(종류별 행 수·기간. 보유 데이터 현황과 업로드 결과 카드가 같이 쓴다), `DEFAULT_SETTINGS`, `validateSettings(s): string | null`(범위 밖이면 사유).
 - **lib/report**: `decisionItems(report): DecisionItem[]`(리포트 화면과 엑셀이 같이 쓴다), `toWorkbook(report, warnings, comment?): Promise<ArrayBuffer>`, `toMarkdown(report, comment?): string`, `toAiInput(report): AiInput`
 - **lib/sample**: `generateSample(): Dataset`(시드 고정), `templateCsv(kind): string`, `toCsv(kind, rows): string`
-- **lib/store**: `load(): Promise<{ dataset; settings } | null>`, `save(dataset, settings): Promise<boolean>`, `clear(): Promise<void>`. 레코드 `{ v: 1, dataset, settings }`, `v`가 다르거나 모양이 틀리면 `null`. 예외를 던지지 않는다.
+- **lib/store**: `load(): Promise<LoadResult>`, `save(dataset, settings): Promise<boolean>`, `clear(): Promise<void>`. 레코드 `{ v: 1, dataset, settings }`. `load()`는 저장된 값이 없거나 읽기에 실패하면 `{ status: 'empty' }`, 값은 있는데 `v`가 다르거나 모양(종류별 배열, 행의 필드와 값 타입, 설정 범위)이 틀리면 `{ status: 'invalid' }`, 맞으면 `{ status: 'ok', dataset, settings }`. 예외를 던지지 않는다.
 - **components/DataProvider**: `useData() → { ready, mode: 'sample'|'user', dataset, settings, model, upload(files: File[]): Promise<ImportResult[]>, updateSettings(s): string | null, reset(), storageError, aiComment, setAiComment }`
 - **services/gemini**: `summarize(input: AiInput, opts: { apiKey; model; timeoutMs }): Promise<string>`
 - **route** `POST /api/report/comment`: 본문 `AiInput` → zod `.strict()` 검증 실패 시 400 `{ error: 'invalid_input' }` / 키 없음·AI 실패·15초 초과 시 502 `{ error: 'ai_unavailable' }`(상세 없음) / 성공 시 200 `{ comment }`.
 
 ## 데이터 흐름
 ```
-시작:   load() ─ 있음 → 내 데이터 모드 / 없음 → generateSample() 샘플 모드(저장 안 함)
+시작:   load() ─ ok → 내 데이터 모드 / empty → generateSample() 샘플 모드(저장 안 함)
+                 / invalid → 내 데이터 모드, 빈 데이터, 화면 위 안내(샘플을 넣지 않는다)
         → computeDashboard(dataset, settings) → model → 페이지가 그림
 업로드: File[] → importFile()×n → applyImport(샘플 모드면 null, 아니면 dataset) → save() → 결과 카드
 리포트: model.report → [엑셀 다운로드] toWorkbook(report, model.warnings)
@@ -82,6 +83,7 @@ src/
 | 가져오기 | 파일 오류는 `file_error`, 행 오류는 `{ row, message }`(행 번호는 헤더를 1행으로 센 엑셀 행 번호. `message`에는 행 번호를 넣지 않고 화면이 `n행: `을 붙인다). `file_error`가 `null`인 결과만 반영하고, 파일 하나가 실패해도 나머지는 반영 |
 | 계산 불가 | `null` → 화면 "—". 원인은 `model.warnings` |
 | 저장 실패 | `storageError`로 한 번만 알림. 메모리 데이터는 계속 사용 |
+| 저장 데이터를 읽지 못함 | `load()`가 `invalid`. 샘플로 바꾸지 않고 빈 데이터(내 데이터 모드)로 시작해 안내한다. 다시 올리면 저장 레코드를 덮어쓰고, [내 데이터 지우기]를 누르면 샘플로 돌아간다 |
 | 예상 못 한 오류 | `app/error.tsx`: [다시 시도], [저장 데이터 지우기](`clear()` 후 새로고침) |
 | AI | 15초 타임아웃, 실패 안내와 [다시 시도] |
 

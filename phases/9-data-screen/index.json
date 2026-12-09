@@ -7,7 +7,8 @@
       "name": "data-provider",
       "status": "completed",
       "summary": "DataProvider에 저장 데이터 불러오기, CSV 업로드, 설정 변경, 초기화와 오류 상태를 추가하고 테스트로 검증했습니다.",
-      "started_at": "2026-12-09T18:13:50+0900"
+      "started_at": "2026-12-09T18:13:50+0900",
+      "completed_at": "2026-12-09T18:19:29+0900"
     },
     {
       "step": 1,

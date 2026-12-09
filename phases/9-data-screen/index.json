@@ -37,7 +37,9 @@
     {
       "step": 4,
       "name": "data-page",
-      "status": "pending"
+      "status": "completed",
+      "summary": "업로드·보유 데이터 현황·설정·초기화를 /data 화면에 조립하고 사이드바 데이터 메뉴를 추가해 검증했습니다.",
+      "started_at": "2026-12-09T18:33:21+0900"
     },
     {
       "step": 5,

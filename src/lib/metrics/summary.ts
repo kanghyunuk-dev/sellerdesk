@@ -1,4 +1,4 @@
-import { formatChangeRate, formatDays, formatKrw, formatPercent, formatWeek } from '@/lib/format';
+import { formatChangeRate, formatDays, formatInt, formatKrw, formatPercent, formatWeek } from '@/lib/format';
 import type { WeeklyReport } from '@/types';
 
 export interface HeadlineParts {
@@ -59,10 +59,14 @@ export function summaryLines(report: WeeklyReport): string[] {
 
   const adLossCount = adLoss.length;
   const overdueCount = overdue.length;
-  const adAndOverdueLine = adLossCount === 0 && overdueCount === 0
-    ? '광고 손실 SKU와 쿠팡 미납은 없습니다.'
-    : `광고 손실 SKU ${adLossCount > 0 ? `${adLossCount}개` : '없음'}, `
-      + `쿠팡 미납 ${overdueCount > 0 ? `${overdueCount}건` : '없음'}입니다.`;
+  let adAndOverdueLine = '광고 손실 SKU와 쿠팡 미납은 없습니다.';
+  if (adLossCount > 0 && overdueCount > 0) {
+    adAndOverdueLine = `광고 손실 SKU는 ${formatInt(adLossCount)}개, 쿠팡 미납은 ${formatInt(overdueCount)}건입니다.`;
+  } else if (adLossCount > 0) {
+    adAndOverdueLine = `광고 손실 SKU는 ${formatInt(adLossCount)}개이고, 쿠팡 미납은 없습니다.`;
+  } else if (overdueCount > 0) {
+    adAndOverdueLine = `광고 손실 SKU는 없고, 쿠팡 미납은 ${formatInt(overdueCount)}건입니다.`;
+  }
 
   return [`${performance} ${comparison}`, reorderLine, adAndOverdueLine];
 }

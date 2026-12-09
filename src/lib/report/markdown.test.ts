@@ -53,19 +53,34 @@ describe('toMarkdown', () => {
       .toBe(`- 발주 · ${item.sku}: ${item.text}`);
   });
 
-  it('결론과 상품명 안의 줄바꿈을 공백으로 바꿔 목록 형식을 유지한다', () => {
-    const reorder = [{ ...report.reorder[0], name: '코팅\n시트' }];
-    const multilineReport = { ...report, headline: '성과. \r\n  결정.', reorder };
+  it.each(['\n', '\r', '\u0085', '\u2028', '\u2029', '\v', '\f'])(
+    '결론과 상품명의 줄 구분 문자 %j를 공백으로 바꿔 목록 형식을 유지한다',
+    (separator) => {
+      const reorder = [{ ...report.reorder[0], name: `코팅 ${separator} 시트` }];
+      const multilineReport = { ...report, headline: '성과. \r\n  결정.', reorder };
+      const [item] = decisionItems(multilineReport);
+      const lines = toMarkdown(multilineReport, []).split('\n');
+
+      expect(lines).toContain(`- 발주 · 코팅 시트(${item.sku}): ${item.text}`);
+      expect(lines.find((line) => line.startsWith('- 품절·품절 위험 SKU는')))
+        .toContain('가장 급한 SKU는 코팅 시트(');
+      expect(lines.filter((line) => line && !line.startsWith('- ') && !line.startsWith('[')))
+        .toEqual(['성과. 결정.', 'SellerDesk 주간 리포트 · 11/23~11/29']);
+    },
+  );
+
+  it('결론 끝의 줄바꿈을 지우고 상품명과 SKU의 앞뒤 공백을 조합 전에 지운다', () => {
+    const reorder = [{ ...report.reorder[0], name: ' 코팅 시트\n', sku: '\tOF-LAM20\u0085' }];
+    const multilineReport = { ...report, headline: ' 성과. 결정.\n', reorder };
     const [item] = decisionItems(multilineReport);
     const lines = toMarkdown(multilineReport, []).split('\n');
 
-    expect(lines).toContain(`- 발주 · 코팅 시트(${item.sku}): ${item.text}`);
-    expect(lines.filter((line) => line && !line.startsWith('- ') && !line.startsWith('[')))
-      .toEqual(['성과. 결정.', 'SellerDesk 주간 리포트 · 11/23~11/29']);
+    expect(lines[0]).toBe('성과. 결정.');
+    expect(lines).toContain(`- 발주 · 코팅 시트(OF-LAM20): ${item.text}`);
   });
 
   it('결정 항목의 SKU와 세부 문구 안의 줄바꿈을 정리하고 기호는 유지한다', () => {
-    const overdue = [{ ...report.overdue[0], sku: 'A#\r B|', name: '**상품**', po_id: 'PO\n 01' }];
+    const overdue = [{ ...report.overdue[0], sku: 'A#\r B|', name: '**상품**', po_id: '\v PO\n 01' }];
     const result = toMarkdown({ ...report, overdue }, []);
 
     expect(result).toMatch(/^- 쿠팡 미납 · \*\*상품\*\*\(A# B\|\): PO 01 미입고 /m);
@@ -98,9 +113,9 @@ describe('toMarkdown', () => {
       .toBe(`[확인이 필요한 데이터]\n- ${warnings[0]}\n- ${warnings[1]}`);
   });
 
-  it('경고 안의 줄바꿈을 공백으로 바꾼다', () => {
-    expect(toMarkdown(report, ['A\r\nB']).split('\n\n').at(-1))
-      .toBe('[확인이 필요한 데이터]\n- A B');
+  it('경고의 앞뒤 공백을 지우고 줄바꿈이 든 공백만 합친다', () => {
+    expect(toMarkdown(report, [' \tA  B \r\n C \t']).split('\n\n').at(-1))
+      .toBe('[확인이 필요한 데이터]\n- A  B C');
   });
 
   it('앞뒤 공백을 지운 AI 코멘트를 KPI 뒤와 경고 앞에 담는다', () => {

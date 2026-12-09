@@ -172,7 +172,7 @@ describe('summaryLines', () => {
     })).toEqual([
       '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 대비 매출 +12.3%, 순이익 −4.5%.',
       '품절·품절 위험 SKU는 2개입니다. 가장 급한 SKU는 SKU-OUT(품절)입니다.',
-      '광고 손실 SKU 1개, 쿠팡 미납 1건입니다.',
+      '광고 손실 SKU는 1개, 쿠팡 미납은 1건입니다.',
     ]);
   });
 
@@ -183,9 +183,17 @@ describe('summaryLines', () => {
   });
 
   it.each([
-    { ad_loss: [adLoss], overdue: [], expected: '광고 손실 SKU 1개, 쿠팡 미납 없음입니다.' },
-    { ad_loss: [], overdue: [overdue], expected: '광고 손실 SKU 없음, 쿠팡 미납 1건입니다.' },
+    { ad_loss: [adLoss], overdue: [], expected: '광고 손실 SKU는 1개이고, 쿠팡 미납은 없습니다.' },
+    { ad_loss: [], overdue: [overdue], expected: '광고 손실 SKU는 없고, 쿠팡 미납은 1건입니다.' },
   ])('광고 손실과 쿠팡 미납 중 한쪽만 있으면 "$expected"를 표시한다', ({ expected, ...counts }) => {
     expect(summaryLines({ ...report, ...counts })[2]).toBe(expected);
+  });
+
+  it('광고 손실과 쿠팡 미납 건수에 천 단위 쉼표를 표시한다', () => {
+    expect(summaryLines({
+      ...report,
+      ad_loss: Array<SkuRow>(1_234).fill(adLoss),
+      overdue: Array<OverdueRow>(5_678).fill(overdue),
+    })[2]).toBe('광고 손실 SKU는 1,234개, 쿠팡 미납은 5,678건입니다.');
   });
 });

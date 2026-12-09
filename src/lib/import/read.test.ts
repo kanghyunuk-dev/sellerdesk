@@ -355,7 +355,7 @@ describe('importFile', () => {
       .toEqual(fileFailure(FILE_ERRORS.unknownKind));
   });
 
-  it('EUC-KR로 다시 읽어도 필수 열 이름이 깨져 있으면 파일 오류를 돌려준다', () => {
+  it('UTF-8과 EUC-KR 엄격 읽기가 모두 실패해 필수 열 이름에 대체 문자가 들어가면 파일 오류를 돌려준다', () => {
     const bytes = new Uint8Array([...encoder.encode('sku,na'), 0xff, ...encoder.encode('me\n007,item')]);
     expect(importFile({ name: salesResult.file_name, bytes }))
       .toEqual(fileFailure('빈 양식과 열 이름을 맞춰 주세요'));

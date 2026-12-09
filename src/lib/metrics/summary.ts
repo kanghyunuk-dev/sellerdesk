@@ -7,15 +7,21 @@ export function reportHeadline(report: Omit<WeeklyReport, 'headline'>): string {
     ? `전주 대비 매출 ${formatChangeRate(change.revenue_krw)}, 순이익 ${formatChangeRate(change.profit_krw)}`
     : `${formatWeek(week)} 매출 ${formatKrw(current.revenue_krw)}, 순이익 ${formatKrw(current.profit_krw)}`;
 
-  const reorderCount = reorder.length;
-  const adLossCount = adLoss.length;
-  const overdueCount = overdue.length;
-  const total = reorderCount + adLossCount + overdueCount;
+  const decisionCounts = [
+    ['발주', reorder.length],
+    ['광고 축소', adLoss.length],
+    ['쿠팡 미납', overdue.length],
+  ] as const;
+  const total = decisionCounts.reduce((sum, [, count]) => sum + count, 0);
+  const decisionList = decisionCounts
+    .filter(([, count]) => count > 0)
+    .map(([label, count]) => `${label} ${count}`)
+    .join(', ');
   const decisions = total > 0
-    ? `결정할 일 ${total}건 — 발주 ${reorderCount} · 광고 축소 ${adLossCount} · 쿠팡 미납 ${overdueCount}`
+    ? `결정할 일 ${total}건(${decisionList})`
     : '결정할 일이 없습니다';
 
-  return `${performance} · ${decisions}`;
+  return `${performance}. ${decisions}.`;
 }
 
 export function summaryLines(report: WeeklyReport): string[] {

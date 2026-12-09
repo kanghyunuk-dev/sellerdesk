@@ -182,7 +182,7 @@ describe('computeDashboard', () => {
     const report = model.report!;
     expect(report.headline).toBe(
       `${formatWeek(week)} 매출 ${formatKrw(report.current.revenue_krw)}, 순이익 ${formatKrw(report.current.profit_krw)}`
-      + ' · 결정할 일 6건 — 발주 3 · 광고 축소 2 · 쿠팡 미납 1',
+      + '. 결정할 일 6건(발주 3, 광고 축소 2, 쿠팡 미납 1).',
     );
     expect(model.actions).toEqual([
       {

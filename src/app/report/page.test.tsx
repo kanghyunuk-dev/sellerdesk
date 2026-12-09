@@ -33,7 +33,7 @@ it('샘플 리포트의 결론부터 SKU 상세까지 순서대로 표시한다'
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
     '결론', '① 3줄 요약', '② 결정할 일', '③ KPI (전주 대비)', '④ SKU 상세',
   ]);
-  expect(screen.getByText('전주 대비 매출 +23.3%, 순이익 +26.4% · 결정할 일 3건 — 발주 1 · 광고 축소 1 · 쿠팡 미납 1')).toBeInTheDocument();
+  expect(screen.getByText('전주 대비 매출 +23.3%, 순이익 +26.4%. 결정할 일 3건(발주 1, 광고 축소 1, 쿠팡 미납 1).')).toBeInTheDocument();
 
   const summary = screen.getByRole('heading', { name: '① 3줄 요약' }).closest('section')!;
   expect(within(summary).getByRole('list').tagName).toBe('OL');

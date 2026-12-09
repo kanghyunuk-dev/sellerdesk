@@ -76,12 +76,12 @@ describe('reportHeadline', () => {
       reorder: [risk, { ...risk, sku: 'SKU-RISK-2' }],
       ad_loss: [adLoss],
       overdue: [overdue, { ...overdue, po_id: 'PO-2' }, { ...overdue, po_id: 'PO-3' }],
-    })).toBe('전주 대비 매출 +12.3%, 순이익 −4.5% · 결정할 일 6건 — 발주 2 · 광고 축소 1 · 쿠팡 미납 3');
+    })).toBe('전주 대비 매출 +12.3%, 순이익 −4.5%. 결정할 일 6건(발주 2, 광고 축소 1, 쿠팡 미납 3).');
   });
 
   it('전주 데이터와 결정할 일이 없으면 이번 주 날짜와 금액을 표시한다', () => {
     expect(reportHeadline(report)).toBe(
-      '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원 · 결정할 일이 없습니다',
+      '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원. 결정할 일이 없습니다.',
     );
   });
 
@@ -92,7 +92,17 @@ describe('reportHeadline', () => {
       previous: { ...report.current, revenue_krw: 10_993_480 },
       change: { revenue_krw: 0.123, profit_krw: null, margin_pp: null, ad_spend_krw: null },
       reorder: [risk],
-    })).toBe('11/23~11/29 매출 12,345,678원, 순이익 — · 결정할 일 1건 — 발주 1 · 광고 축소 0 · 쿠팡 미납 0');
+    })).toBe('11/23~11/29 매출 12,345,678원, 순이익 —. 결정할 일 1건(발주 1).');
+  });
+
+  it('개수가 0인 종류는 목록에서 뺀다', () => {
+    expect(reportHeadline({
+      ...report,
+      previous: { ...report.current, revenue_krw: 10_993_480, profit_krw: 3_619_674 },
+      change: { revenue_krw: 0.123, profit_krw: -0.045, margin_pp: null, ad_spend_krw: null },
+      reorder: [risk],
+      overdue: [overdue, { ...overdue, po_id: 'PO-2' }, { ...overdue, po_id: 'PO-3' }],
+    })).toBe('전주 대비 매출 +12.3%, 순이익 −4.5%. 결정할 일 4건(발주 1, 쿠팡 미납 3).');
   });
 });
 

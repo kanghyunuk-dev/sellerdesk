@@ -13,8 +13,15 @@ export const FILE_ERRORS = {
   noValidRows: '올바른 데이터 행이 없습니다',
 } as const;
 
-function fileFailure(name: string, error: string): ImportResult {
-  return { file_name: name, kind: null, rows: [], errors: [], file_error: error };
+export function unmatchedQuoteError(row: number | null): string {
+  if (row === null) {
+    return '짝이 맞지 않는 따옴표(")가 있습니다. 따옴표를 지우거나 짝을 맞춘 뒤 다시 올려 주세요';
+  }
+  return `${row}행에 짝이 맞지 않는 따옴표(")가 있습니다. 그 행의 따옴표를 지우거나 짝을 맞춘 뒤 다시 올려 주세요`;
+}
+
+function fileFailure(name: string, error: string, kind: FileKind | null = null): ImportResult {
+  return { file_name: name, kind, rows: [], errors: [], file_error: error };
 }
 
 function detectKind(headerIndexes: ReadonlyMap<string, number>): FileKind | null {
@@ -38,7 +45,7 @@ export function importFile({ name, bytes }: { name: string; bytes: Uint8Array })
     if (bytes.length > MAX_FILE_BYTES) return fileFailure(name, FILE_ERRORS.tooLarge);
 
     const text = new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '');
-    const { data } = Papa.parse<string[]>(text, {
+    const { data, errors: parseErrors } = Papa.parse<string[]>(text, {
       header: false,
       delimiter: ',',
       skipEmptyLines: false,
@@ -52,6 +59,11 @@ export function importFile({ name, bytes }: { name: string; bytes: Uint8Array })
       if (!headerIndexes.has(columnName)) headerIndexes.set(columnName, index);
     });
     const kind = detectKind(headerIndexes);
+    const quoteError = parseErrors.find((error) => error.type === 'Quotes');
+    if (quoteError) {
+      const row = typeof quoteError.row === 'number' ? quoteError.row + 1 : null;
+      return fileFailure(name, unmatchedQuoteError(row), kind);
+    }
     if (kind === null) return fileFailure(name, FILE_ERRORS.unknownKind);
 
     const columns = COLUMNS[kind].map((column) => ({

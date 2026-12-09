@@ -1,5 +1,5 @@
 import type { Settings } from '@/types';
-import { formatInt } from '../format';
+import { formatInt } from '@/lib/format';
 
 export const DEFAULT_SETTINGS: Settings = {
   fx_krw_per_usd: 1_400,

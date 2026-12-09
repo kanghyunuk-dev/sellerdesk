@@ -16,6 +16,7 @@ describe('parseCell', () => {
     ['int', '1,234', 1234],
     ['int', ' 12 ', 12],
     ['int', '0', 0],
+    ['int', '9007199254740991', 9007199254740991],
     ['money', '$1,234.56', 1234.56],
     ['money', '₩12,000', 12000],
     ['money', '12,000원', 12000],
@@ -47,6 +48,10 @@ describe('parseCell', () => {
   it('정산 금액의 -0을 0으로 읽는다', () => {
     const result = parseCell('signed_money', '-0');
     expect(result.ok && Object.is(result.value, 0)).toBe(true);
+  });
+
+  it.each(['9007199254740992', '99999999999999999999'])('안전한 정수 범위를 벗어난 %s는 오류로 돌려준다', (raw) => {
+    expect(parseCell('int', raw)).toEqual({ ok: false });
   });
 
   it.each([

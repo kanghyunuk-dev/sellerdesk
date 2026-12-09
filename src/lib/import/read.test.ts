@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import Papa from 'papaparse';
 import type { ImportResult, Product } from '@/types';
-import { FILE_ERRORS, importFile, MAX_FILE_BYTES } from './read';
+import { FILE_ERRORS, importFile, MAX_FILE_BYTES, unmatchedQuoteError } from './read';
 
 const encoder = new TextEncoder();
 const salesHeader = 'date,sku,units_ordered,ordered_product_sales_usd';
@@ -101,6 +101,53 @@ describe('importFile', () => {
 
   it.each(['a,b,c', '', ' , , ', '__proto__,constructor'])('헤더 %j의 종류를 판별할 수 없다', (header) => {
     expect(read(header)).toEqual(fileFailure('빈 양식과 열 이름을 맞춰 주세요'));
+  });
+
+  it('닫히지 않은 따옴표가 있으면 정상 판매 행도 반영하지 않는다', () => {
+    const csv = [
+      salesHeader,
+      salesLine,
+      '2026-11-02,"SKU-01,5,10.00',
+      '2026-11-03,SKU-02,4,8.00',
+      '2026-11-04,SKU-03,3,6.00',
+    ].join('\n');
+
+    expect(read(csv)).toEqual({
+      ...salesResult,
+      rows: [],
+      file_error: '3행에 짝이 맞지 않는 따옴표(")가 있습니다. 그 행의 따옴표를 지우거나 짝을 맞춘 뒤 다시 올려 주세요',
+    });
+  });
+
+  it('따옴표 오류의 행 번호에 빈 줄을 포함한다', () => {
+    expect(read([salesHeader, salesLine, '', '2026-11-02,"SKU-01,5,10.00'].join('\n'))).toEqual({
+      ...salesResult,
+      rows: [],
+      file_error: '4행에 짝이 맞지 않는 따옴표(")가 있습니다. 그 행의 따옴표를 지우거나 짝을 맞춘 뒤 다시 올려 주세요',
+    });
+  });
+
+  it('닫는 따옴표 바로 뒤에 글자가 붙으면 상품 마스터 파일 오류를 돌려준다', () => {
+    expect(read('sku,name\n007,"a"b')).toEqual({
+      ...salesResult,
+      kind: 'products',
+      rows: [],
+      file_error: '2행에 짝이 맞지 않는 따옴표(")가 있습니다. 그 행의 따옴표를 지우거나 짝을 맞춘 뒤 다시 올려 주세요',
+    });
+  });
+
+  it('헤더의 따옴표 오류를 종류 판별 실패보다 먼저 안내한다', () => {
+    expect(read('sku,"name\n007,x')).toEqual(fileFailure(
+      '1행에 짝이 맞지 않는 따옴표(")가 있습니다. 그 행의 따옴표를 지우거나 짝을 맞춘 뒤 다시 올려 주세요',
+    ));
+  });
+
+  it('따옴표로 감싸지 않은 셀 안의 따옴표는 상품명에 남긴다', () => {
+    expect(read('sku,name\n007,a"b')).toEqual({
+      ...salesResult,
+      kind: 'products',
+      rows: [{ ...product, name: 'a"b' }],
+    });
   });
 
   it.each(['', '\n\n  \n ,  , \n'])('헤더 뒤에 데이터 행이 없으면 파일 오류를 돌려준다', (suffix) => {
@@ -214,5 +261,13 @@ describe('importFile', () => {
     } finally {
       parser.mockRestore();
     }
+  });
+});
+
+describe('unmatchedQuoteError', () => {
+  it('행 번호를 알 수 없으면 따옴표 오류 문구에서 행 번호를 생략한다', () => {
+    expect(unmatchedQuoteError(null)).toBe(
+      '짝이 맞지 않는 따옴표(")가 있습니다. 따옴표를 지우거나 짝을 맞춘 뒤 다시 올려 주세요',
+    );
   });
 });

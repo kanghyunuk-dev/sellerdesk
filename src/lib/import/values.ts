@@ -49,7 +49,10 @@ export function parseCell(type: ValueType, raw: string): CellResult {
       return { ok: true, value: text };
     case 'int': {
       const digits = text.replace(/,/g, '');
-      return /^\d+$/.test(digits) ? parseFiniteNumber(digits) : { ok: false };
+      if (!/^\d+$/.test(digits)) return { ok: false };
+
+      const value = Number(digits);
+      return Number.isSafeInteger(value) ? { ok: true, value } : { ok: false };
     }
     case 'money':
     case 'signed_money':

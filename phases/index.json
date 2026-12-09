@@ -42,8 +42,7 @@
     },
     {
       "dir": "8-csv-import",
-      "status": "completed",
-      "completed_at": "2026-12-09T17:48:59+0900"
+      "status": "pending"
     }
   ]
 }

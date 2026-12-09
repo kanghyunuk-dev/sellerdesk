@@ -31,7 +31,8 @@
       "name": "sample-csv",
       "status": "completed",
       "summary": "표준 양식 6종의 빈 양식·샘플 CSV 생성 함수와 원본 데이터 왕복 검증을 추가했습니다.",
-      "started_at": "2026-12-09T17:31:49+0900"
+      "started_at": "2026-12-09T17:31:49+0900",
+      "completed_at": "2026-12-09T17:35:57+0900"
     },
     {
       "step": 4,

@@ -3,6 +3,13 @@ import type { DateRange } from '@/types';
 
 export const DASH = '—';
 
+export type ChangeTone = 'positive' | 'negative' | 'neutral';
+
+export interface ChangeArrow {
+  text: string;
+  tone: ChangeTone;
+}
+
 const integerFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const percentFormatter = new Intl.NumberFormat('en-US', {
@@ -59,6 +66,24 @@ export function formatChangeRate(rate: number | null | undefined): string {
 export function formatPointChange(diff: number | null | undefined): string {
   const change = formatChangeRate(diff);
   return change === DASH ? DASH : `${change}p`;
+}
+
+export function formatChangeArrow(
+  change: number | null | undefined,
+  { invert = false, points = false }: { invert?: boolean; points?: boolean } = {},
+): ChangeArrow | null {
+  if (!isFiniteNumber(change)) return null;
+
+  const magnitude = formatPercent(Math.abs(change));
+  const text = points ? `${magnitude}p` : magnitude;
+  if (magnitude === zeroPercent) return { text, tone: 'neutral' };
+
+  const increased = change > 0;
+  const improved = invert ? !increased : increased;
+  return {
+    text: `${increased ? '▲' : '▼'} ${text}`,
+    tone: improved ? 'positive' : 'negative',
+  };
 }
 
 export function formatShortDate(date: string | null | undefined): string {

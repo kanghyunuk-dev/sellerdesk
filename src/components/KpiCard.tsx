@@ -1,8 +1,14 @@
 'use client';
 
-import { DASH, formatPercent } from '@/lib/format';
+import { DASH, formatChangeArrow, type ChangeTone } from '@/lib/format';
 import { Card } from './Card';
 import { TermTooltip } from './TermTooltip';
+
+export const CHANGE_TONE_CLASSES: Record<ChangeTone, string> = {
+  positive: 'text-emerald-700',
+  negative: 'text-red-600',
+  neutral: 'text-neutral-500',
+};
 
 interface KpiCardProps {
   label: string;
@@ -15,18 +21,13 @@ interface KpiCardProps {
 }
 
 export function KpiCard({ label, tip, value, change, previousMissing, invert = false, kind }: KpiCardProps) {
+  const changeArrow = formatChangeArrow(change, { invert, points: kind === 'pp' });
   let changeText = previousMissing ? '전주 데이터 없음' : DASH;
   let changeColor = previousMissing ? 'text-neutral-500' : 'text-neutral-400';
 
-  if (!previousMissing && change !== null) {
-    const magnitude = formatPercent(Math.abs(change));
-    const displayChange = magnitude === formatPercent(0) ? 0 : change;
-    const direction = displayChange > 0 ? '▲ ' : displayChange < 0 ? '▼ ' : '';
-    const unit = kind === 'pp' ? 'p' : '';
-    changeText = `${direction}${magnitude}${unit} 전주 대비`;
-
-    const improved = invert ? displayChange < 0 : displayChange > 0;
-    changeColor = displayChange === 0 ? 'text-neutral-500' : improved ? 'text-emerald-700' : 'text-red-600';
+  if (!previousMissing && changeArrow !== null) {
+    changeText = `${changeArrow.text} 전주 대비`;
+    changeColor = CHANGE_TONE_CLASSES[changeArrow.tone];
   }
 
   const valueColor = value === DASH ? 'text-neutral-400' : 'text-neutral-900';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DASH,
+  formatChangeArrow,
   formatChangeRate,
   formatDays,
   formatDecimal1,
@@ -70,6 +71,26 @@ describe('숫자 표시', () => {
     it.each([null, undefined, NaN, Infinity, -Infinity])('%s는 —로 표시한다', (value) => {
       expect(format(value)).toBe(DASH);
     });
+  });
+});
+
+describe('증감 화살표 표시', () => {
+  it.each([
+    [0.123, undefined, { text: '▲ 12.3%', tone: 'positive' }],
+    [-0.045, undefined, { text: '▼ 4.5%', tone: 'negative' }],
+    [0.42, { invert: true }, { text: '▲ 42.0%', tone: 'negative' }],
+    [-0.1, { invert: true }, { text: '▼ 10.0%', tone: 'positive' }],
+    [0.0004, undefined, { text: '0.0%', tone: 'neutral' }],
+    [-0.0004, undefined, { text: '0.0%', tone: 'neutral' }],
+    [0, { invert: true }, { text: '0.0%', tone: 'neutral' }],
+    [0.009, { points: true }, { text: '▲ 0.9%p', tone: 'positive' }],
+    [-0.0004, { points: true }, { text: '0.0%p', tone: 'neutral' }],
+  ] as const)('증감 %s와 옵션 %j에 맞는 표시를 반환한다', (change, options, expected) => {
+    expect(formatChangeArrow(change, options)).toEqual(expected);
+  });
+
+  it.each([null, undefined, NaN, Infinity, -Infinity])('%s는 null을 반환한다', (change) => {
+    expect(formatChangeArrow(change)).toEqual(null);
   });
 });
 

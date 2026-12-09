@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ExcelDownloadButton } from '@/components/ExcelDownloadButton';
 import { KpiCompareTable } from '@/components/KpiCompareTable';
 import { PageHeader, periodSubtitle } from '@/components/PageHeader';
+import { ReportHeadline } from '@/components/ReportHeadline';
 import { SkuTable } from '@/components/SkuTable';
 import { WarningBox } from '@/components/WarningBox';
 import { decisionItems } from '@/lib/report/decisions';
@@ -35,9 +36,7 @@ export default function ReportPage() {
         />
       ) : (
         <>
-          <Card title="결론">
-            <p className="text-base font-semibold text-neutral-900">{report.headline}</p>
-          </Card>
+          <ReportHeadline report={report} />
           <Card title="① 3줄 요약">
             <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed tabular-nums text-neutral-700">
               {summary.map((line, index) => <li key={`${index}:${line}`}>{line}</li>)}

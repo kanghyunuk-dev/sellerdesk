@@ -23,7 +23,8 @@
       "name": "euc-kr",
       "status": "completed",
       "summary": "UTF-8 해석에 실패한 CSV를 EUC-KR로 다시 읽고, 한글 상품명과 손상된 헤더를 테스트했습니다.",
-      "started_at": "2026-12-09T23:15:56+0900"
+      "started_at": "2026-12-09T23:15:56+0900",
+      "completed_at": "2026-12-09T23:18:53+0900"
     },
     {
       "step": 3,

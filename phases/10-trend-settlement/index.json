@@ -29,7 +29,9 @@
     {
       "step": 3,
       "name": "settlement-table",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-09T22:36:56+0900",
+      "summary": "SKU 성과 화면에 달러 정산 요약 표와 안내를 추가하고 정산 데이터가 없는 상태를 테스트했습니다."
     }
   ],
   "created_at": "2026-12-09T19:53:10+0900"

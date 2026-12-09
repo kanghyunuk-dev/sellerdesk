@@ -5,6 +5,7 @@ import { Card } from '@/components/Card';
 import { useData } from '@/components/DataProvider';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader, periodSubtitle } from '@/components/PageHeader';
+import { SettlementTable } from '@/components/SettlementTable';
 import { SkuTable } from '@/components/SkuTable';
 import { useHashTarget } from '@/components/useHashTarget';
 import { WarningBox } from '@/components/WarningBox';
@@ -40,6 +41,9 @@ export default function SkuPage() {
           </p>
         </Card>
       )}
+      <Card title="정산 요약" note="이익 계산에는 쓰지 않습니다">
+        <SettlementTable rows={model.settlement} />
+      </Card>
     </div>
   );
 }

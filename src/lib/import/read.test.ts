@@ -57,6 +57,23 @@ describe('importFile', () => {
     expect(importFile({ name: salesResult.file_name, bytes })).toEqual(salesResult);
   });
 
+  it.each([['없음', ''], ['있음', '\uFEFF']])('UTF-8 한글 상품명을 읽는다 (BOM %s)', (_label, bom) => {
+    expect(read(`${bom}sku,name\n007,상품`)).toEqual({
+      ...salesResult,
+      kind: 'products',
+      rows: [{ ...product, name: '상품' }],
+    });
+  });
+
+  it('EUC-KR 상품 마스터의 한글 상품명을 읽는다', () => {
+    const bytes = new Uint8Array([...encoder.encode('sku,name\r\n007,'), 0xbb, 0xf3, 0xc7, 0xb0]);
+    expect(importFile({ name: salesResult.file_name, bytes })).toEqual({
+      ...salesResult,
+      kind: 'products',
+      rows: [{ ...product, name: '상품' }],
+    });
+  });
+
   it('헤더의 공백과 대문자를 정리하고 없는 선택 컬럼을 null로 읽는다', () => {
     expect(read(' SKU , Name \n007,코팅 시트', '상품.csv')).toEqual({
       file_name: '상품.csv',
@@ -254,6 +271,12 @@ describe('importFile', () => {
     const bytes = new Uint8Array([0xff, 0xff, 0xff]);
     expect(importFile({ name: salesResult.file_name, bytes }))
       .toEqual(fileFailure(FILE_ERRORS.unknownKind));
+  });
+
+  it('EUC-KR로 다시 읽어도 필수 열 이름이 깨져 있으면 파일 오류를 돌려준다', () => {
+    const bytes = new Uint8Array([...encoder.encode('sku,na'), 0xff, ...encoder.encode('me\n007,item')]);
+    expect(importFile({ name: salesResult.file_name, bytes }))
+      .toEqual(fileFailure('빈 양식과 열 이름을 맞춰 주세요'));
   });
 
   it('파서에서 예상하지 못한 예외가 나면 파일 오류를 돌려준다', () => {

@@ -45,7 +45,13 @@ export function importFile({ name, bytes }: { name: string; bytes: Uint8Array })
     if (!name.toLowerCase().endsWith('.csv')) return fileFailure(name, FILE_ERRORS.notCsv);
     if (bytes.length > MAX_FILE_BYTES) return fileFailure(name, FILE_ERRORS.tooLarge);
 
-    const text = new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '');
+    let decoded: string;
+    try {
+      decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      decoded = new TextDecoder('euc-kr').decode(bytes);
+    }
+    const text = decoded.replace(/^\uFEFF/, '');
     const { data, errors: parseErrors } = Papa.parse<string[]>(text, {
       header: false,
       delimiter: ',',

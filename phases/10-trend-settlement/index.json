@@ -1,0 +1,29 @@
+{
+  "project": "SellerDesk",
+  "phase": "10-trend-settlement",
+  "steps": [
+    {
+      "step": 0,
+      "name": "trend-lib",
+      "status": "completed",
+      "started_at": "2026-12-09T19:53:10+0900",
+      "summary": "기존 KPI 계산을 사용해 최근 완성 주 최대 12개의 매출·순이익 추세를 대시보드 모델에 연결하고 테스트를 추가했습니다."
+    },
+    {
+      "step": 1,
+      "name": "settlement-lib",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "trend-chart",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "settlement-table",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-12-09T19:53:10+0900"
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatKrw, formatWeek } from '@/lib/format';
+import { generateSample } from '@/lib/sample/generate';
 import type { AmazonAd, AmazonSale, CoupangPO, Dataset, InventorySnapshot, Product } from '@/types';
 import { computeDashboard } from './dashboard';
 import { DEFAULT_SETTINGS } from './settings';
@@ -61,6 +62,14 @@ function order(id: string, overrides: Partial<CoupangPO> = {}): CoupangPO {
 }
 
 describe('computeDashboard', () => {
+  it('샘플의 주별 추세 12개를 계산하고 마지막 주는 리포트 KPI와 일치한다', () => {
+    const { report, trend } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
+    const { revenue_krw, profit_krw } = report!.current;
+
+    expect(trend).toHaveLength(12);
+    expect(trend.at(-1)).toEqual({ week_start: week.start, revenue_krw, profit_krw });
+  });
+
   it.each([
     { saleDate: '2026-11-28', adDate: week.end },
     { saleDate: week.end, adDate: '2026-11-28' },
@@ -96,6 +105,7 @@ describe('computeDashboard', () => {
       week: null,
       report: null,
       summary: [],
+      trend: [],
       sku_rows: [],
       reorder: [{ sku, status: 'no_demand' }],
       overdue: [],
@@ -120,6 +130,7 @@ describe('computeDashboard', () => {
       week: prevWeek,
       report: null,
       summary: [],
+      trend: [],
       sku_rows: [],
       reorder: [{ sku, status: 'stockout' }],
       overdue: [{ po_id: 'PO-1' }],

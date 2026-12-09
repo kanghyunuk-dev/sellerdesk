@@ -70,7 +70,7 @@ Disabled:  disabled:border-neutral-300 disabled:bg-neutral-300 disabled:text-whi
 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600
 ```
 - 설정 입력: 라벨 / 입력 + 단위 / 아래 한 줄 도움말("기본값 1,400 · 범위 500~3,000"). 오류면 도움말 자리에 빨간 사유.
-- 메신저용 글: 읽기 전용 textarea, `font-mono bg-neutral-50`.
+- 메신저용 글: 주간 리포트 맨 아래 카드 "메신저용 글". 읽기 전용 textarea(`w-full rounded-md border border-neutral-300 bg-neutral-50 p-3 font-mono text-sm`, 14줄), 그 아래 [복사](Secondary). 복사에 실패하면 버튼 오른쪽에 빨간 문구(`text-sm text-red-700`, `role="alert"`).
 
 ### 표
 ```

@@ -1,6 +1,7 @@
 import { formatDays, formatDecimal1, formatInt, formatPercent } from '@/lib/format';
-import type { ActionItem, Coverage, DashboardModel, Dataset, DateRange, OverdueRow, ReorderRow, Settings, SkuRow, WeeklyReport } from '@/types';
+import type { ActionItem, DashboardModel, Dataset, DateRange, OverdueRow, ReorderRow, Settings, SkuRow, WeeklyReport } from '@/types';
 import { poRowId, skuRowId } from './anchor';
+import { coverageOf } from './coverage';
 import { compareDates, inRange, lastCompleteWeek, previousWeek } from './period';
 import { compareText, computeOverdue, computeReorder, findSkusMissingFromInventory } from './reorder';
 import { computeChange, computeKpis, computeSkuRows, findMissingCostFields } from './sku';
@@ -145,17 +146,6 @@ function buildWarnings(
   return warnings;
 }
 
-function dateCoverage<T>(rows: T[], getDate: (row: T) => string): Coverage[keyof Coverage] {
-  let start: string | null = null;
-  let end: string | null = null;
-  for (const row of rows) {
-    const date = getDate(row);
-    if (start === null || compareDates(date, start) < 0) start = date;
-    if (end === null || compareDates(date, end) > 0) end = date;
-  }
-  return { rows: rows.length, start, end };
-}
-
 export function computeDashboard(ds: Dataset, settings: Settings): DashboardModel {
   const baseDate = findBaseDate(ds);
   const week = baseDate === null ? null : lastCompleteWeek(baseDate);
@@ -178,12 +168,12 @@ export function computeDashboard(ds: Dataset, settings: Settings): DashboardMode
     actions: buildActions(urgentReorder, report?.ad_loss ?? [], overdue, settings.safety_days),
     warnings,
     coverage: {
-      products: { rows: ds.products.length, start: null, end: null },
-      amazon_sales: dateCoverage(ds.amazon_sales, ({ date }) => date),
-      amazon_ads: dateCoverage(ds.amazon_ads, ({ date }) => date),
-      amazon_settlement: dateCoverage(ds.amazon_settlement, ({ posted_date }) => posted_date),
-      inventory: dateCoverage(ds.inventory, ({ snapshot_date }) => snapshot_date),
-      coupang_po: dateCoverage(ds.coupang_po, ({ expected_date }) => expected_date),
+      products: coverageOf('products', ds.products),
+      amazon_sales: coverageOf('amazon_sales', ds.amazon_sales),
+      amazon_ads: coverageOf('amazon_ads', ds.amazon_ads),
+      amazon_settlement: coverageOf('amazon_settlement', ds.amazon_settlement),
+      inventory: coverageOf('inventory', ds.inventory),
+      coupang_po: coverageOf('coupang_po', ds.coupang_po),
     },
     trend: [],
     settlement: [],

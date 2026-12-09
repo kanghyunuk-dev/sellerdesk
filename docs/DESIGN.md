@@ -123,7 +123,7 @@ rounded px-1.5 py-0.5 text-xs font-medium
 
 ### KPI 카드
 - 카드 안에 라벨(섹션·카드 제목 스타일) / 숫자 / 증감 한 줄(`text-xs`, 예: "▲ 12.3% 전주 대비").
-- 폭 768px 미만(KPI 2열)에서는 숫자를 `text-lg`로 줄인다. 카드 안쪽 폭(390px 화면에서 약 137px)에 `1,234,567,890원`까지 한 줄로 들어간다. 그보다 긴 값은 카드 밖으로 넘치지 않게 카드 안에서 줄을 바꾼다(`overflow-wrap: anywhere`). 768px 이상은 KPI 숫자 스타일(`text-2xl`) 그대로다.
+- 폭 768px 미만(KPI 2열)에서는 숫자를 `text-lg`와 `tracking-tighter`로 줄인다. 카드 안쪽 폭(390px 화면에서 약 137px)에 `1,234,567,890원`까지 한 줄로 들어간다. 그보다 긴 값은 카드 밖으로 넘치지 않게 카드 안에서 줄을 바꾼다(`overflow-wrap: anywhere`). 768px 이상은 KPI 숫자 스타일(`text-2xl`) 그대로다.
 - 증감은 좋아지면 긍정 색, 나빠지면 부정 색이다. 광고비는 감소가 긍정이다. 마진율 증감은 `%p`로 쓴다. 전주가 없으면 보조 색으로 "전주 데이터 없음".
 - (6순위) ▲·▼ 기호는 `aria-hidden="true"`로 감추고, 화면 읽기용으로 같은 자리에 `sr-only` "증가"·"감소"를 둔다(화면 읽기 프로그램이 "증가 23.3% 전주 대비"로 읽는다). KPI 카드와 주간 리포트 결론의 성과 칸이 같다. 변화가 없는 `0.0%`에는 기호도 숨김 글자도 없다.
 
@@ -165,7 +165,7 @@ rounded px-1.5 py-0.5 text-xs font-medium
 |------|--------|
 | 페이지 제목 | text-xl font-semibold text-neutral-900 |
 | 섹션·카드 제목 | text-sm font-medium text-neutral-500 |
-| KPI 숫자 | text-2xl font-semibold tabular-nums text-neutral-900 (KPI 카드는 768px 미만에서 text-lg) |
+| KPI 숫자 | text-2xl font-semibold tabular-nums text-neutral-900 (KPI 카드는 768px 미만에서 text-lg tracking-tighter) |
 | 본문 | text-sm text-neutral-700 leading-relaxed |
 
 ## 차트 (6순위)

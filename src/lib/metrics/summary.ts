@@ -1,18 +1,35 @@
 import { formatChangeRate, formatDays, formatKrw, formatPercent, formatWeek } from '@/lib/format';
 import type { WeeklyReport } from '@/types';
 
+export interface HeadlineParts {
+  showChange: boolean;
+  counts: { reorder: number; ad_cut: number; overdue: number };
+  total: number;
+}
+
+export function headlineParts(report: Omit<WeeklyReport, 'headline'>): HeadlineParts {
+  const { change, reorder, ad_loss: adLoss, overdue } = report;
+  const counts = { reorder: reorder.length, ad_cut: adLoss.length, overdue: overdue.length };
+
+  return {
+    showChange: Number.isFinite(change?.revenue_krw) && Number.isFinite(change?.profit_krw),
+    counts,
+    total: counts.reorder + counts.ad_cut + counts.overdue,
+  };
+}
+
 export function reportHeadline(report: Omit<WeeklyReport, 'headline'>): string {
-  const { week, current, change, reorder, ad_loss: adLoss, overdue } = report;
-  const performance = change !== null && change.revenue_krw !== null && change.profit_krw !== null
-    ? `전주 대비 매출 ${formatChangeRate(change.revenue_krw)}, 순이익 ${formatChangeRate(change.profit_krw)}`
+  const { week, current, change } = report;
+  const { showChange, counts, total } = headlineParts(report);
+  const performance = showChange
+    ? `전주 대비 매출 ${formatChangeRate(change?.revenue_krw)}, 순이익 ${formatChangeRate(change?.profit_krw)}`
     : `${formatWeek(week)} 매출 ${formatKrw(current.revenue_krw)}, 순이익 ${formatKrw(current.profit_krw)}`;
 
   const decisionCounts = [
-    ['발주', reorder.length],
-    ['광고 축소', adLoss.length],
-    ['쿠팡 미납', overdue.length],
+    ['발주', counts.reorder],
+    ['광고 축소', counts.ad_cut],
+    ['쿠팡 미납', counts.overdue],
   ] as const;
-  const total = decisionCounts.reduce((sum, [, count]) => sum + count, 0);
   const decisionList = decisionCounts
     .filter(([, count]) => count > 0)
     .map(([label, count]) => `${label} ${count}`)

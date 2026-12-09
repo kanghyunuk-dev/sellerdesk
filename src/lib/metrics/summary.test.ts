@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OverdueRow, ReorderRow, SkuRow, WeeklyReport } from '@/types';
-import { reportHeadline, summaryLines } from './summary';
+import { headlineParts, reportHeadline, summaryLines } from './summary';
 
 const report: WeeklyReport = {
   week: { start: '2026-11-23', end: '2026-11-29' },
@@ -67,6 +67,41 @@ const overdue: OverdueRow = {
   days_overdue: 4,
 };
 
+describe('headlineParts', () => {
+  it('매출·순이익 증감이 유한하면 증감 표시와 종류별 결정 건수를 반환한다', () => {
+    expect(headlineParts({
+      ...report,
+      change: { revenue_krw: 0.123, profit_krw: -0.045, margin_pp: null, ad_spend_krw: null },
+      reorder: [risk, { ...risk, sku: 'SKU-RISK-2' }],
+      ad_loss: [adLoss],
+      overdue: [overdue, { ...overdue, po_id: 'PO-2' }, { ...overdue, po_id: 'PO-3' }],
+    })).toEqual({
+      showChange: true,
+      counts: { reorder: 2, ad_cut: 1, overdue: 3 },
+      total: 6,
+    });
+  });
+
+  it('증감과 결정할 일이 없으면 금액 표시와 0건을 반환한다', () => {
+    expect(headlineParts(report)).toEqual({
+      showChange: false,
+      counts: { reorder: 0, ad_cut: 0, overdue: 0 },
+      total: 0,
+    });
+  });
+
+  it.each([
+    { label: '순이익 증감이 null', revenue_krw: 0.123, profit_krw: null },
+    { label: '매출 증감이 NaN', revenue_krw: NaN, profit_krw: -0.045 },
+    { label: '매출 증감이 Infinity', revenue_krw: Infinity, profit_krw: -0.045 },
+  ])('$label — 금액을 표시한다', ({ revenue_krw, profit_krw }) => {
+    expect(headlineParts({
+      ...report,
+      change: { revenue_krw, profit_krw, margin_pp: null, ad_spend_krw: null },
+    }).showChange).toBe(false);
+  });
+});
+
 describe('reportHeadline', () => {
   it('전주 대비 매출·순이익과 종류별 결정 건수를 표시한다', () => {
     expect(reportHeadline({
@@ -103,6 +138,13 @@ describe('reportHeadline', () => {
       reorder: [risk],
       overdue: [overdue, { ...overdue, po_id: 'PO-2' }, { ...overdue, po_id: 'PO-3' }],
     })).toBe('전주 대비 매출 +12.3%, 순이익 −4.5%. 결정할 일 4건(발주 1, 쿠팡 미납 3).');
+  });
+
+  it('매출 증감이 NaN이면 이번 주 날짜와 금액을 표시한다', () => {
+    expect(reportHeadline({
+      ...report,
+      change: { revenue_krw: NaN, profit_krw: -0.045, margin_pp: null, ad_spend_krw: null },
+    })).toBe('11/23~11/29 매출 12,345,678원, 순이익 3,456,789원. 결정할 일이 없습니다.');
   });
 });
 

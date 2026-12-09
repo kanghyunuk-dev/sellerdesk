@@ -15,7 +15,8 @@
       "name": "upload-panel",
       "status": "completed",
       "summary": "CSV 파일 선택·드롭과 진행 상태, 파일별 반영 결과·오류를 표시하는 UploadPanel을 구현하고 테스트로 검증했습니다.",
-      "started_at": "2026-12-09T18:19:29+0900"
+      "started_at": "2026-12-09T18:19:29+0900",
+      "completed_at": "2026-12-09T18:24:19+0900"
     },
     {
       "step": 2,

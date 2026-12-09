@@ -49,6 +49,16 @@ describe('importFile', () => {
     expect(read(salesCsv)).toEqual(salesResult);
   });
 
+  it('아마존 판매 파일은 같은 SKU의 행을 모두 반영한다', () => {
+    expect(read(`${salesHeader}\n${salesLine}\n2026-11-06,007,1,9.99`)).toEqual({
+      ...salesResult,
+      rows: [
+        salesResult.rows[0],
+        { date: '2026-11-06', sku: '007', units_ordered: 1, ordered_product_sales_usd: 9.99 },
+      ],
+    });
+  });
+
   it('UTF-8 BOM이 붙은 파일을 읽는다', () => {
     const csvBytes = encoder.encode(salesCsv);
     const bytes = new Uint8Array(csvBytes.length + 3);
@@ -81,6 +91,61 @@ describe('importFile', () => {
       rows: [product],
       errors: [],
       file_error: null,
+    });
+  });
+
+  it('상품 마스터에서 같은 SKU가 다시 나오면 첫 행과 다른 SKU의 행을 반영한다', () => {
+    expect(read('sku,name\n007,코팅 시트\n008,라벨 스티커\n007,다른 상품명')).toEqual({
+      ...salesResult,
+      kind: 'products',
+      rows: [product, { ...product, sku: '008', name: '라벨 스티커' }],
+      errors: [{ row: 4, message: 'sku 값이 2행과 겹칩니다' }],
+    });
+  });
+
+  it('같은 SKU가 세 번 나오면 뒤의 두 행 모두 첫 행 번호를 가리킨다', () => {
+    expect(read('sku,name\n__proto__,코팅 시트\n__proto__,다른 상품명\n__proto__,세 번째 상품명')).toEqual({
+      ...salesResult,
+      kind: 'products',
+      rows: [{ ...product, sku: '__proto__' }],
+      errors: [
+        { row: 3, message: 'sku 값이 2행과 겹칩니다' },
+        { row: 4, message: 'sku 값이 2행과 겹칩니다' },
+      ],
+    });
+  });
+
+  it('SKU 앞뒤 공백을 지운 값으로 중복을 판정하고 대소문자를 구분한다', () => {
+    expect(read('sku,name\n A-1 ,코팅 시트\nA-1,다른 상품명\na-1,라벨 스티커')).toEqual({
+      ...salesResult,
+      kind: 'products',
+      rows: [
+        { ...product, sku: 'A-1' },
+        { ...product, sku: 'a-1', name: '라벨 스티커' },
+      ],
+      errors: [{ row: 3, message: 'sku 값이 2행과 겹칩니다' }],
+    });
+  });
+
+  it('같은 SKU라도 유효하지 않은 행에는 값 오류만 기록한다', () => {
+    const csv = 'sku,name,amazon_referral_rate\n007,오류,abc\n007,코팅 시트,15%\n007,오류,abc';
+    expect(read(csv)).toEqual({
+      ...salesResult,
+      kind: 'products',
+      rows: [{ ...product, amazon_referral_rate: 0.15 }],
+      errors: [
+        { row: 2, message: 'amazon_referral_rate 값이 올바르지 않습니다' },
+        { row: 4, message: 'amazon_referral_rate 값이 올바르지 않습니다' },
+      ],
+    });
+  });
+
+  it('빈 줄을 포함해 SKU가 처음 나온 행과 겹친 행의 번호를 기록한다', () => {
+    expect(read('sku,name\r\n\r\n007,코팅 시트\r\n\r\n007,다른 상품명')).toEqual({
+      ...salesResult,
+      kind: 'products',
+      rows: [product],
+      errors: [{ row: 5, message: 'sku 값이 3행과 겹칩니다' }],
     });
   });
 

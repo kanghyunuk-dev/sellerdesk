@@ -79,10 +79,12 @@ export function importFile({ name, bytes }: { name: string; bytes: Uint8Array })
     }));
     const rows: ImportResult['rows'] = [];
     const errors: ImportResult['errors'] = [];
+    const firstProductRowBySku = kind === 'products' ? new Map<string, number>() : null;
 
     for (let index = 1; index < data.length; index += 1) {
       const cells = data[index];
       if (cells.every((cell) => cell.trim() === '')) continue;
+      const row = index + 1;
 
       const record: Record<string, CellValue> = {};
       const invalidColumns: string[] = [];
@@ -96,11 +98,22 @@ export function importFile({ name, bytes }: { name: string; bytes: Uint8Array })
       }
 
       if (invalidColumns.length > 0) {
-        errors.push({ row: index + 1, message: `${invalidColumns.join(', ')} 값이 올바르지 않습니다` });
-      } else {
-        // 양식의 모든 필드를 값 타입과 필수 여부에 맞게 검증했다.
-        rows.push(record as unknown as AnyRecord);
+        errors.push({ row, message: `${invalidColumns.join(', ')} 값이 올바르지 않습니다` });
+        continue;
       }
+
+      const sku = record.sku;
+      if (firstProductRowBySku && typeof sku === 'string') {
+        const firstRow = firstProductRowBySku.get(sku);
+        if (firstRow !== undefined) {
+          errors.push({ row, message: `sku 값이 ${firstRow}행과 겹칩니다` });
+          continue;
+        }
+        firstProductRowBySku.set(sku, row);
+      }
+
+      // 양식의 모든 필드를 값 타입과 필수 여부에 맞게 검증했다.
+      rows.push(record as unknown as AnyRecord);
     }
 
     let fileError: string | null = null;

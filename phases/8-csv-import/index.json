@@ -23,7 +23,8 @@
       "name": "apply-import",
       "status": "completed",
       "summary": "정상 CSV 결과를 종류별로 교체하는 applyImport와 대시보드의 행 수·기간을 계산하는 coverageOf 및 단위 테스트를 추가했습니다.",
-      "started_at": "2026-12-09T17:25:40+0900"
+      "started_at": "2026-12-09T17:25:40+0900",
+      "completed_at": "2026-12-09T17:31:48+0900"
     },
     {
       "step": 3,

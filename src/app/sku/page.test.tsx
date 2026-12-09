@@ -40,7 +40,10 @@ it('샘플 SKU 12개와 광고 손실 배지 1개, 순이익 안내를 표시한
   render(<SkuPage />);
 
   expect(screen.getByRole('heading', { name: 'SKU 성과', level: 1 })).toBeInTheDocument();
-  expect(screen.getByText('기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교')).toBeInTheDocument();
+  expect(screen.getByText(
+    (_, element) => element?.textContent === '기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교',
+    { selector: 'header p' },
+  )).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'SKU 12개 · 매출 높은 순' })).toBeInTheDocument();
   const [skuTable] = screen.getAllByRole('table');
   const [, body] = within(skuTable).getAllByRole('rowgroup');

@@ -11,13 +11,30 @@ const model = computeDashboard(generateSample(), DEFAULT_SETTINGS);
 const period = '기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29';
 
 it('제목, 부제와 작업 버튼을 표시한다', () => {
-  render(
+  const { container } = render(
     <PageHeader title="주간 리포트" subtitle={period} actions={<button type="button">엑셀 다운로드</button>} />,
   );
 
   expect(screen.getByRole('heading', { name: '주간 리포트', level: 1 })).toBeInTheDocument();
-  expect(screen.getByText(period)).toBeInTheDocument();
+  expect(container.querySelector('header p')?.textContent).toBe(period);
   expect(screen.getByRole('button', { name: '엑셀 다운로드' })).toBeInTheDocument();
+});
+
+it('부제 문구를 그대로 두고 날짜마다 중간 줄바꿈을 막는다', () => {
+  const subtitle = `${period} · 전주 11/16~11/22와 비교`;
+  const { container } = render(<PageHeader title="주간 리포트" subtitle={subtitle} />);
+
+  expect(container.querySelector('header p')?.textContent).toBe(subtitle);
+  const dates = Array.from(container.querySelectorAll('header p > span.whitespace-nowrap'), (date) => date.textContent);
+  expect(dates).toEqual(['2026-11-29', '2026-11-23', '2026-11-29', '11/16~11/22']);
+});
+
+it('날짜가 없는 부제는 텍스트로만 표시한다', () => {
+  const { container } = render(<PageHeader title="주간 리포트" subtitle="기준일 없음" />);
+
+  const subtitle = container.querySelector('header p');
+  expect(subtitle?.textContent).toBe('기준일 없음');
+  expect(subtitle?.childElementCount).toBe(0);
 });
 
 it('좁은 화면에서 자리가 부족하면 작업 버튼을 아래 줄에 배치한다', () => {

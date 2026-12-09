@@ -29,7 +29,9 @@ export function KpiCard({ label, tip, value, change, previousMissing, invert = f
   const valueColor = value === DASH ? 'text-neutral-400' : 'text-neutral-900';
   return (
     <Card title={tip ? <TermTooltip tip={tip}>{label}</TermTooltip> : label}>
-      <p className={`text-2xl font-semibold tabular-nums ${valueColor}`}>{value}</p>
+      <p className={`text-lg font-semibold tabular-nums [overflow-wrap:anywhere] max-md:tracking-tighter md:text-2xl ${valueColor}`}>
+        {value}
+      </p>
       <p className={`mt-1 text-xs tabular-nums ${changeColor}`}>
         {changeArrow ? (
           <>

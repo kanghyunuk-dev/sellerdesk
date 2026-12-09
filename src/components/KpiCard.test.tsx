@@ -18,7 +18,7 @@ it.each([
   render(<KpiCard label="매출" value="1,234원" change={change} previousMissing={false} invert={invert} />);
 
   expect(screen.getByRole('heading', { name: '매출' })).toBeInTheDocument();
-  expect(screen.getByText('1,234원')).toHaveClass('text-2xl', 'tabular-nums');
+  expect(screen.getByText('1,234원')).toHaveClass('md:text-2xl', 'tabular-nums');
   const magnitude = direction ? text.slice(2) : text;
   const comparison = screen.getByText(magnitude, { selector: 'p' });
   expect(comparison).toHaveClass(color);
@@ -33,6 +33,14 @@ it.each([
   } else {
     expect(comparison.textContent).toBe(text);
   }
+});
+
+it('좁은 화면에서 KPI 숫자를 줄이고 긴 금액은 카드 안에서 줄바꿈한다', () => {
+  render(<KpiCard label="매출" value="1,234,567,890원" change={null} previousMissing />);
+
+  const value = screen.getByText('1,234,567,890원', { selector: 'p' });
+  expect(value).toHaveClass('text-lg', 'max-md:tracking-tighter', 'md:text-2xl', '[overflow-wrap:anywhere]');
+  expect(value).not.toHaveClass('text-2xl');
 });
 
 it('전주 데이터가 없으면 보조 색으로 안내한다', () => {

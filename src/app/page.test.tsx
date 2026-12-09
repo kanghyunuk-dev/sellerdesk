@@ -42,7 +42,10 @@ it('샘플 KPI 4개, 3줄 요약과 확인 필요 링크 3건을 표시한다', 
 
   expect(screen.getByRole('heading', { name: '개요', level: 1 })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '주간 리포트 →' })).toHaveAttribute('href', '/report');
-  expect(screen.getByText('기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교')).toBeInTheDocument();
+  expect(screen.getByText(
+    (_, element) => element?.textContent === '기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교',
+    { selector: 'header p' },
+  )).toBeInTheDocument();
   for (const [label, value] of [
     ['매출', formatKrw(current.revenue_krw)],
     ['순이익(환불 제외)', formatKrw(current.profit_krw)],

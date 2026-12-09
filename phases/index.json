@@ -62,7 +62,8 @@
     },
     {
       "dir": "12-mobile-polish",
-      "status": "pending"
+      "status": "completed",
+      "completed_at": "2026-12-10T00:14:10+0900"
     }
   ]
 }

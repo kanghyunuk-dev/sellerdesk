@@ -44,6 +44,11 @@
       "dir": "8-csv-import",
       "status": "completed",
       "completed_at": "2026-12-09T18:03:44+0900"
+    },
+    {
+      "dir": "9-data-screen",
+      "status": "completed",
+      "completed_at": "2026-12-09T19:10:48+0900"
     }
   ]
 }

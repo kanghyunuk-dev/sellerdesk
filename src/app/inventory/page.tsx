@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Card } from '@/components/Card';
 import { useData } from '@/components/DataProvider';
 import { OverdueTable } from '@/components/OverdueTable';
@@ -21,7 +22,10 @@ export default function InventoryPage() {
       <PageHeader title="재고·발주" subtitle={periodSubtitle(model)} />
       <WarningBox warnings={model.warnings} />
       <p className="text-sm text-neutral-500">
-        안전재고 {settings.safety_days}일 · 목표 보유일 {settings.target_days}일 기준입니다. 설정은 데이터 화면에서 바꿉니다.
+        안전재고 {settings.safety_days}일 · 목표 보유일 {settings.target_days}일 기준입니다. 설정은{' '}
+        <Link href="/data" className="inline-flex min-h-6 items-center text-sm text-blue-700 hover:underline">
+          데이터 화면
+        </Link>에서 바꿉니다.
       </p>
       <Card title="발주 추천" count={model.reorder.length}>
         <ReorderTable rows={model.reorder} settings={settings} highlightId={highlightId} />

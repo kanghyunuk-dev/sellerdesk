@@ -20,6 +20,11 @@ const sampleData: DataContextValue = {
   dataset,
   settings: DEFAULT_SETTINGS,
   model,
+  upload: async () => [],
+  updateSettings: () => null,
+  reset: async () => {},
+  storageError: false,
+  loadError: false,
 };
 
 describe('Sidebar', () => {
@@ -36,13 +41,16 @@ describe('Sidebar', () => {
     const skuLink = within(menu).getByRole('link', { name: 'SKU 성과' });
     const inventoryLink = within(menu).getByRole('link', { name: '재고·발주' });
     const reportLink = within(menu).getByRole('link', { name: '주간 리포트' });
-    expect(within(menu).getAllByRole('link')).toEqual([link, skuLink, inventoryLink, reportLink]);
+    const dataLink = within(menu).getByRole('link', { name: '데이터' });
+    expect(within(menu).getAllByRole('link')).toEqual([link, skuLink, inventoryLink, reportLink, dataLink]);
     expect(skuLink).toHaveAttribute('href', '/sku');
     expect(skuLink).not.toHaveAttribute('aria-current');
     expect(inventoryLink).toHaveAttribute('href', '/inventory');
     expect(inventoryLink).not.toHaveAttribute('aria-current');
     expect(reportLink).toHaveAttribute('href', '/report');
     expect(reportLink).not.toHaveAttribute('aria-current');
+    expect(dataLink).toHaveAttribute('href', '/data');
+    expect(dataLink).not.toHaveAttribute('aria-current');
     expect(link).toHaveAttribute('href', '/');
     expect(link).toHaveAttribute('aria-current', 'page');
     expect(link).toHaveClass('bg-blue-50', 'text-blue-700', 'font-semibold');
@@ -94,6 +102,15 @@ describe('Sidebar', () => {
     render(<Sidebar />);
 
     const link = screen.getByRole('link', { name: '주간 리포트' });
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).toHaveClass('bg-blue-50', 'text-blue-700', 'font-semibold');
+  });
+
+  it('데이터 경로에서는 데이터 메뉴를 활성화한다', () => {
+    vi.mocked(usePathname).mockReturnValue('/data');
+    render(<Sidebar />);
+
+    const link = screen.getByRole('link', { name: '데이터' });
     expect(link).toHaveAttribute('aria-current', 'page');
     expect(link).toHaveClass('bg-blue-50', 'text-blue-700', 'font-semibold');
   });

@@ -1,12 +1,43 @@
 // @vitest-environment jsdom
 
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { emptyDataset } from '@/lib/import/apply';
+import { FILE_ERRORS } from '@/lib/import/read';
 import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
+import { toCsv } from '@/lib/sample/csv';
+import { generateSample } from '@/lib/sample/generate';
+import { clear, load, save } from '@/lib/store';
+import type { FileKind, RecordByKind } from '@/types';
 import { DataProvider, useData } from './DataProvider';
 
+vi.mock('@/lib/store', () => ({ load: vi.fn(), save: vi.fn(), clear: vi.fn() }));
+
+const sample = generateSample();
+const higherFx = { ...DEFAULT_SETTINGS, fx_krw_per_usd: 2_000 };
+const products = sample.products.slice(0, 1);
+const sales = sample.amazon_sales.slice(-1);
+
+function csvFile<K extends FileKind>(kind: K, rows: RecordByKind[K][]): File {
+  return new File([toCsv(kind, rows)], `${kind}.csv`, { type: 'text/csv' });
+}
+
+async function renderReadyProvider() {
+  const hook = renderHook(useData, { wrapper: DataProvider });
+  await waitFor(() => expect(hook.result.current.ready).toBe(true));
+  return hook;
+}
+
 describe('DataProvider', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(load).mockResolvedValue({ status: 'empty' });
+    vi.mocked(save).mockResolvedValue(true);
+    vi.mocked(clear).mockResolvedValue(undefined);
+  });
+
   it('서버 렌더링에서는 아직 샘플이 준비되지 않은 상태를 제공한다', () => {
     expect.assertions(1);
 
@@ -17,6 +48,11 @@ describe('DataProvider', () => {
         dataset: null,
         settings: DEFAULT_SETTINGS,
         model: null,
+        upload: expect.any(Function),
+        updateSettings: expect.any(Function),
+        reset: expect.any(Function),
+        storageError: false,
+        loadError: false,
       });
       return null;
     }
@@ -38,6 +74,271 @@ describe('DataProvider', () => {
     expect(result.current.settings.fx_krw_per_usd).toBe(1400);
     expect(result.current.model?.base_date).toBe('2026-11-29');
     expect(result.current.model?.actions).toHaveLength(3);
+    expect(result.current.loadError).toBe(false);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('StrictMode에서도 저장 데이터를 한 번만 읽는다', async () => {
+    const { result } = renderHook(useData, {
+      wrapper: ({ children }) => <StrictMode><DataProvider>{children}</DataProvider></StrictMode>,
+    });
+
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('저장 데이터가 정상이면 내 데이터와 저장된 설정을 그대로 제공한다', async () => {
+    const dataset = { ...emptyDataset(), products };
+    vi.mocked(load).mockResolvedValue({ status: 'ok', dataset, settings: higherFx });
+
+    const { result } = await renderReadyProvider();
+
+    expect(result.current).toMatchObject({ mode: 'user', dataset, settings: higherFx, loadError: false });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('저장 데이터가 잘못되면 빈 내 데이터와 읽기 오류를 제공한다', async () => {
+    vi.mocked(load).mockResolvedValue({ status: 'invalid' });
+
+    const { result } = await renderReadyProvider();
+
+    expect(result.current).toMatchObject({
+      mode: 'user',
+      dataset: emptyDataset(),
+      settings: DEFAULT_SETTINGS,
+      loadError: true,
+      model: { base_date: null },
+    });
+    expect(save).not.toHaveBeenCalled();
+    expect(clear).not.toHaveBeenCalled();
+  });
+
+  it('샘플에서 상품 마스터를 올리면 올린 데이터만 저장한다', async () => {
+    const { result } = await renderReadyProvider();
+
+    await act(async () => {
+      expect(await result.current.upload([csvFile('products', products)])).toEqual([
+        { file_name: 'products.csv', kind: 'products', rows: products, errors: [], file_error: null },
+      ]);
+    });
+
+    const dataset = { ...emptyDataset(), products };
+    expect(result.current).toMatchObject({ mode: 'user', dataset, model: { base_date: null } });
+    expect(save).toHaveBeenCalledExactlyOnceWith(dataset, DEFAULT_SETTINGS);
+  });
+
+  it('내 데이터에서 판매를 올리면 판매만 교체한다', async () => {
+    vi.mocked(load).mockResolvedValue({ status: 'ok', dataset: sample, settings: higherFx });
+    const { result } = await renderReadyProvider();
+
+    await act(async () => {
+      await result.current.upload([csvFile('amazon_sales', sales)]);
+    });
+
+    const dataset = { ...sample, amazon_sales: sales };
+    expect(result.current.dataset).toEqual(dataset);
+    expect(save).toHaveBeenCalledExactlyOnceWith(dataset, higherFx);
+  });
+
+  it('엑셀 파일만 올리면 오류를 반환하고 현재 값을 유지한다', async () => {
+    const { result } = await renderReadyProvider();
+    const value = result.current;
+
+    await act(async () => {
+      expect(await result.current.upload([new File([''], 'products.xlsx')])).toEqual([
+        { file_name: 'products.xlsx', kind: null, rows: [], errors: [], file_error: FILE_ERRORS.notCsv },
+      ]);
+    });
+
+    expect(result.current).toBe(value);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('읽을 수 없는 파일이 있어도 결과 순서를 유지하고 유효한 파일을 반영한다', async () => {
+    const file = csvFile('products', products);
+    const bytes = await file.arrayBuffer();
+    const read = Promise.withResolvers<ArrayBuffer>();
+    vi.spyOn(file, 'arrayBuffer').mockReturnValue(read.promise);
+    const unreadable = new File([''], 'unreadable.csv');
+    const failedRead = vi.spyOn(unreadable, 'arrayBuffer').mockRejectedValue(new Error('읽기 실패'));
+    const { result } = await renderReadyProvider();
+
+    await act(async () => {
+      const upload = result.current.upload([file, unreadable]);
+      await Promise.resolve();
+      expect(failedRead).toHaveBeenCalledTimes(1);
+      read.resolve(bytes);
+      expect(await upload).toEqual([
+        { file_name: 'products.csv', kind: 'products', rows: products, errors: [], file_error: null },
+        { file_name: 'unreadable.csv', kind: null, rows: [], errors: [], file_error: FILE_ERRORS.readFailed },
+      ]);
+    });
+
+    expect(save).toHaveBeenCalledExactlyOnceWith({ ...emptyDataset(), products }, DEFAULT_SETTINGS);
+  });
+
+  it('파일을 읽는 동안 다른 업로드와 설정 변경이 끝나면 최신 상태에 반영한다', async () => {
+    const file = csvFile('amazon_sales', sales);
+    const bytes = await file.arrayBuffer();
+    const read = Promise.withResolvers<ArrayBuffer>();
+    vi.spyOn(file, 'arrayBuffer').mockReturnValue(read.promise);
+    const { result } = await renderReadyProvider();
+
+    await act(async () => {
+      const upload = result.current.upload([file]);
+      await result.current.upload([csvFile('products', products)]);
+      expect(result.current.updateSettings(higherFx)).toBeNull();
+      read.resolve(bytes);
+      await upload;
+    });
+
+    const dataset = { ...emptyDataset(), products, amazon_sales: sales };
+    expect(result.current).toMatchObject({ mode: 'user', dataset, settings: higherFx });
+    expect(save).toHaveBeenLastCalledWith(dataset, higherFx);
+  });
+
+  it('업로드 저장에 실패해도 내 데이터를 유지하고 다시 저장하면 저장 오류를 지운다', async () => {
+    vi.mocked(save).mockResolvedValueOnce(false);
+    const { result } = await renderReadyProvider();
+
+    await act(async () => {
+      await result.current.upload([csvFile('products', products)]);
+    });
+
+    expect(result.current).toMatchObject({ mode: 'user', dataset: { ...emptyDataset(), products }, storageError: true });
+
+    await act(async () => {
+      await result.current.upload([csvFile('amazon_sales', sales)]);
+    });
+
+    expect(result.current.storageError).toBe(false);
+  });
+
+  it('저장 데이터를 읽지 못한 뒤 정상 업로드하면 읽기 오류를 지운다', async () => {
+    vi.mocked(load).mockResolvedValue({ status: 'invalid' });
+    const { result } = await renderReadyProvider();
+
+    await act(async () => {
+      await result.current.upload([csvFile('products', products)]);
+    });
+
+    expect(result.current.loadError).toBe(false);
+  });
+
+  it('범위를 벗어난 환율의 사유를 반환하고 기존 설정을 유지한다', async () => {
+    vi.mocked(load).mockResolvedValue({ status: 'ok', dataset: sample, settings: higherFx });
+    const { result } = await renderReadyProvider();
+
+    act(() => {
+      expect(result.current.updateSettings({ ...higherFx, fx_krw_per_usd: 100 }))
+        .toBe('500~3,000 사이의 숫자를 입력해 주세요');
+    });
+
+    expect(result.current.settings).toBe(higherFx);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('샘플 모드에서는 설정에 맞게 매출을 다시 계산하고 저장하지 않는다', async () => {
+    const { result } = await renderReadyProvider();
+    const revenue = result.current.model?.report?.current.revenue_krw ?? 0;
+    expect(revenue).toBeGreaterThan(0);
+
+    act(() => {
+      expect(result.current.updateSettings(higherFx)).toBeNull();
+    });
+
+    expect(result.current.settings).toBe(higherFx);
+    expect(result.current.model?.report?.current.revenue_krw).toBeGreaterThan(revenue);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('내 데이터 모드에서는 새 설정을 데이터와 함께 저장한다', async () => {
+    vi.mocked(load).mockResolvedValue({ status: 'ok', dataset: sample, settings: DEFAULT_SETTINGS });
+    const { result } = await renderReadyProvider();
+
+    await act(async () => {
+      expect(result.current.updateSettings(higherFx)).toBeNull();
+    });
+
+    expect(result.current.settings).toBe(higherFx);
+    expect(save).toHaveBeenCalledExactlyOnceWith(sample, higherFx);
+  });
+
+  it('설정 저장 실패를 알리고, 다시 저장하면 저장 오류와 읽기 오류를 지운다', async () => {
+    vi.mocked(load).mockResolvedValue({ status: 'invalid' });
+    vi.mocked(save).mockResolvedValueOnce(false);
+    const { result } = await renderReadyProvider();
+
+    await act(async () => {
+      result.current.updateSettings(higherFx);
+    });
+
+    expect(result.current).toMatchObject({ settings: higherFx, storageError: true, loadError: true });
+
+    await act(async () => {
+      result.current.updateSettings(DEFAULT_SETTINGS);
+    });
+
+    expect(result.current).toMatchObject({ storageError: false, loadError: false });
+  });
+
+  it('저장 데이터가 지워진 뒤 기본 설정과 샘플로 돌아가고 저장 오류를 지운다', async () => {
+    vi.mocked(load).mockResolvedValue({ status: 'invalid' });
+    vi.mocked(save).mockResolvedValueOnce(false);
+    const deletion = Promise.withResolvers<void>();
+    vi.mocked(clear).mockReturnValue(deletion.promise);
+    const { result } = await renderReadyProvider();
+
+    await act(async () => {
+      result.current.updateSettings(higherFx);
+    });
+
+    let reset!: Promise<void>;
+    act(() => {
+      reset = result.current.reset();
+    });
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ mode: 'user', loadError: true, storageError: true });
+
+    await act(async () => {
+      deletion.resolve();
+      await reset;
+    });
+
+    expect(result.current).toMatchObject({
+      mode: 'sample',
+      settings: DEFAULT_SETTINGS,
+      dataset: sample,
+      model: { base_date: '2026-11-29' },
+      loadError: false,
+      storageError: false,
+    });
+    expect(save).toHaveBeenCalledExactlyOnceWith(emptyDataset(), higherFx);
+  });
+
+  it('초기화 중에 읽은 파일은 초기화가 끝난 데이터와 설정에 반영한다', async () => {
+    vi.mocked(load).mockResolvedValue({ status: 'ok', dataset: sample, settings: higherFx });
+    const deletion = Promise.withResolvers<void>();
+    vi.mocked(clear).mockReturnValue(deletion.promise);
+    const file = csvFile('products', products);
+    const bytes = await file.arrayBuffer();
+    vi.spyOn(file, 'arrayBuffer').mockResolvedValue(bytes);
+    const { result } = await renderReadyProvider();
+
+    await act(async () => {
+      const upload = result.current.upload([file]);
+      const reset = result.current.reset();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(save).not.toHaveBeenCalled();
+      deletion.resolve();
+      await Promise.all([reset, upload]);
+    });
+
+    const dataset = { ...emptyDataset(), products };
+    expect(result.current).toMatchObject({ mode: 'user', dataset, settings: DEFAULT_SETTINGS });
+    expect(save).toHaveBeenCalledExactlyOnceWith(dataset, DEFAULT_SETTINGS);
   });
 
   it('데이터와 설정이 같으면 다시 렌더링할 때 모델과 Context 값을 재사용한다', async () => {

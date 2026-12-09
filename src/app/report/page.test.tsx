@@ -18,6 +18,11 @@ const sampleData: DataContextValue = {
   dataset,
   settings: DEFAULT_SETTINGS,
   model,
+  upload: async () => [],
+  updateSettings: () => null,
+  reset: async () => {},
+  storageError: false,
+  loadError: false,
 };
 
 beforeEach(() => {
@@ -77,6 +82,7 @@ it('리포트가 없으면 빈 상태와 데이터 경고를 표시하고 엑셀
 
   expect(screen.getByRole('heading', { name: '완성된 주가 없습니다' })).toBeInTheDocument();
   expect(screen.getByText('월요일부터 일요일까지 판매·광고 데이터가 있는 주가 있어야 계산합니다.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '데이터 화면으로 →' })).toHaveAttribute('href', '/data');
   expect(screen.getByText(warning)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '엑셀 다운로드' })).not.toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();

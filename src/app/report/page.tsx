@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Card } from '@/components/Card';
 import { useData } from '@/components/DataProvider';
 import { DecisionList } from '@/components/DecisionList';
@@ -33,7 +34,11 @@ export default function ReportPage() {
         <EmptyState
           title="완성된 주가 없습니다"
           description="월요일부터 일요일까지 판매·광고 데이터가 있는 주가 있어야 계산합니다."
-        />
+        >
+          <Link href="/data" className="inline-flex min-h-6 items-center text-sm text-blue-700 hover:underline">
+            데이터 화면으로 →
+          </Link>
+        </EmptyState>
       ) : (
         <>
           <ReportHeadline report={report} />

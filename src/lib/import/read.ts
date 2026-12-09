@@ -8,6 +8,7 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const FILE_ERRORS = {
   notCsv: "엑셀 파일은 'CSV UTF-8'로 저장해 올려 주세요",
   tooLarge: '파일이 너무 큽니다(최대 10MB)',
+  readFailed: '파일을 읽지 못했습니다. 다시 올려 주세요',
   unknownKind: '빈 양식과 열 이름을 맞춰 주세요',
   noRows: '데이터 행이 없습니다',
   noValidRows: '올바른 데이터 행이 없습니다',

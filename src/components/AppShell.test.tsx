@@ -2,24 +2,33 @@
 
 import { render, screen, within } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
-import { expect, it, vi } from 'vitest';
-import { useData } from '@/components/DataProvider';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { useData, type DataContextValue } from '@/components/DataProvider';
 import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
 import { AppShell } from './AppShell';
 
 vi.mock('@/components/DataProvider');
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
 
-it('사이드바와 샘플 배너를 표시하고 페이지 내용을 main에 렌더링한다', () => {
-  vi.mocked(useData).mockReturnValue({
-    ready: false,
-    mode: 'sample',
-    dataset: null,
-    settings: DEFAULT_SETTINGS,
-    model: null,
-  });
-  vi.mocked(usePathname).mockReturnValue('/');
+const sampleData: DataContextValue = {
+  ready: false,
+  mode: 'sample',
+  dataset: null,
+  settings: DEFAULT_SETTINGS,
+  model: null,
+  upload: async () => [],
+  updateSettings: () => null,
+  reset: async () => {},
+  storageError: false,
+  loadError: false,
+};
 
+beforeEach(() => {
+  vi.mocked(useData).mockReturnValue(sampleData);
+  vi.mocked(usePathname).mockReturnValue('/');
+});
+
+it('사이드바와 샘플 배너를 표시하고 페이지 내용을 main에 렌더링한다', () => {
   render(
     <AppShell>
       <h1>페이지 내용</h1>
@@ -29,4 +38,16 @@ it('사이드바와 샘플 배너를 표시하고 페이지 내용을 main에 �
   expect(screen.getByRole('link', { name: '개요' })).toBeInTheDocument();
   expect(screen.getByText(/^샘플 데이터입니다\./)).toBeInTheDocument();
   expect(within(screen.getByRole('main')).getByRole('heading', { name: '페이지 내용' })).toBeInTheDocument();
+});
+
+it('두 알림 띠를 샘플 배너보다 앞에 표시한다', () => {
+  vi.mocked(useData).mockReturnValue({ ...sampleData, loadError: true, storageError: true });
+  render(<AppShell>페이지 내용</AppShell>);
+
+  const alerts = screen.getAllByRole('alert');
+  const sampleBanner = screen.getByText(/^샘플 데이터입니다\./);
+  expect(alerts).toHaveLength(2);
+  for (const alert of alerts) {
+    expect(alert.compareDocumentPosition(sampleBanner)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  }
 });

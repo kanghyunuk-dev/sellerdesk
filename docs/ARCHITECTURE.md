@@ -3,7 +3,7 @@
 ## 디렉토리 구조
 ```
 src/
-├── app/                              # 페이지 / 개요, /sku SKU 성과, /inventory 재고·발주, /report 주간 리포트, /data 데이터. layout.tsx, error.tsx, globals.css
+├── app/                              # 페이지 / 개요, /sku SKU 성과, /inventory 재고·발주, /report 주간 리포트, /data 데이터. layout.tsx, error.tsx, global-error.tsx, globals.css
 │   └── api/report/comment/route.ts   # 유일한 서버 API: 집계 수치 → Gemini AI 코멘트
 ├── components/                       # UI 컴포넌트: 표, KPI 카드, 용어 툴팁 등
 │   └── DataProvider.tsx              # 유일한 React 상태. useData()
@@ -57,7 +57,7 @@ src/
 - **lib/report**: `decisionItems(report): DecisionItem[]`(리포트 화면과 엑셀이 같이 쓴다), `toWorkbook(report, warnings, comment?): Promise<ArrayBuffer>`, `toMarkdown(report, comment?): string`, `toAiInput(report): AiInput`
 - **lib/sample**: `generateSample(): Dataset`(시드 고정), `templateCsv(kind): string`, `toCsv(kind, rows): string`
 - **lib/store**: `load(): Promise<LoadResult>`, `save(dataset, settings): Promise<boolean>`, `clear(): Promise<void>`. 레코드 `{ v: 1, dataset, settings }`. `load()`는 저장된 값이 없거나 읽기에 실패하면 `{ status: 'empty' }`, 값은 있는데 `v`가 다르거나 모양(종류별 배열, 행의 필드와 값 타입, 설정 범위)이 틀리면 `{ status: 'invalid' }`, 맞으면 `{ status: 'ok', dataset, settings }`. 예외를 던지지 않는다.
-- **components/DataProvider**: `useData() → { ready, mode: 'sample'|'user', dataset, settings, model, upload(files: File[]): Promise<ImportResult[]>, updateSettings(s): string | null, reset(), storageError, aiComment, setAiComment }`
+- **components/DataProvider**: `useData() → { ready, mode: 'sample'|'user', dataset, settings, model, upload(files: File[]): Promise<ImportResult[]>, updateSettings(s): string | null, reset(): Promise<void>, storageError: boolean, loadError: boolean, aiComment, setAiComment }`. `loadError`는 `load()`가 `invalid`였고 아직 다시 저장하지 않은 상태다. `aiComment`·`setAiComment`는 5순위에 더한다.
 - **services/gemini**: `summarize(input: AiInput, opts: { apiKey; model; timeoutMs }): Promise<string>`
 - **route** `POST /api/report/comment`: 본문 `AiInput` → zod `.strict()` 검증 실패 시 400 `{ error: 'invalid_input' }` / 키 없음·AI 실패·15초 초과 시 502 `{ error: 'ai_unavailable' }`(상세 없음) / 성공 시 200 `{ comment }`.
 
@@ -75,16 +75,16 @@ src/
 ## 상태 관리
 - 앱 상태는 `DataProvider` 하나에 둔다: 데이터, 설정, 계산 결과(`model`), AI 코멘트.
 - 데이터나 설정이 바뀌면 `computeDashboard`로 `model`을 다시 만들고, AI 코멘트는 지운다.
-- 저장에 실패하면 `storageError`로 한 번 알리고, 메모리의 데이터로 계속 쓴다.
+- 저장에 실패하면 `storageError`로 알리고, 메모리의 데이터로 계속 쓴다. 다음 저장이 성공하거나 [내 데이터 지우기]로 샘플로 돌아가면 `storageError`를 내린다.
 
 ## 오류 처리
 | 상황 | 처리 |
 |---|---|
 | 가져오기 | 파일 오류는 `file_error`, 행 오류는 `{ row, message }`(행 번호는 헤더를 1행으로 센 엑셀 행 번호. `message`에는 행 번호를 넣지 않고 화면이 `n행: `을 붙인다). `file_error`가 `null`인 결과만 반영하고, 파일 하나가 실패해도 나머지는 반영 |
 | 계산 불가 | `null` → 화면 "—". 원인은 `model.warnings` |
-| 저장 실패 | `storageError`로 한 번만 알림. 메모리 데이터는 계속 사용 |
+| 저장 실패 | `storageError`로 알림 띠. 메모리 데이터는 계속 사용. 다음 저장이 성공하거나 샘플로 돌아가면 띠를 내린다 |
 | 저장 데이터를 읽지 못함 | `load()`가 `invalid`. 샘플로 바꾸지 않고 빈 데이터(내 데이터 모드)로 시작해 안내한다. 다시 올리면 저장 레코드를 덮어쓰고, [내 데이터 지우기]를 누르면 샘플로 돌아간다 |
-| 예상 못 한 오류 | `app/error.tsx`: [다시 시도], [저장 데이터 지우기](`clear()` 후 새로고침) |
+| 예상 못 한 오류 | 페이지의 오류는 `app/error.tsx`, root layout(`DataProvider`·`AppShell`)의 오류는 `app/global-error.tsx`가 잡는다. 둘 다 [다시 시도], [저장 데이터 지우기](`clear()` 후 새로고침) |
 | AI | 15초 타임아웃, 실패 안내와 [다시 시도] |
 
 ## 테스트

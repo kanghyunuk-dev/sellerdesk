@@ -1,0 +1,80 @@
+{
+  "project": "SellerDesk",
+  "phase": "9-data-screen",
+  "steps": [
+    {
+      "step": 0,
+      "name": "data-provider",
+      "status": "completed",
+      "summary": "DataProvider에 저장 데이터 불러오기, CSV 업로드, 설정 변경, 초기화와 오류 상태를 추가하고 테스트로 검증했습니다.",
+      "started_at": "2026-12-09T18:13:50+0900",
+      "completed_at": "2026-12-09T18:19:29+0900"
+    },
+    {
+      "step": 1,
+      "name": "upload-panel",
+      "status": "completed",
+      "summary": "CSV 파일 선택·드롭과 진행 상태, 파일별 반영 결과·오류를 표시하는 UploadPanel을 구현하고 테스트로 검증했습니다.",
+      "started_at": "2026-12-09T18:19:29+0900",
+      "completed_at": "2026-12-09T18:24:19+0900"
+    },
+    {
+      "step": 2,
+      "name": "coverage-table",
+      "status": "completed",
+      "summary": "6종의 행 수와 기간을 보여 주고 빈 양식과 샘플 CSV를 내려받는 보유 데이터 현황 표를 구현하고 검증했습니다.",
+      "started_at": "2026-12-09T18:24:19+0900",
+      "completed_at": "2026-12-09T18:27:57+0900"
+    },
+    {
+      "step": 3,
+      "name": "settings-reset",
+      "status": "completed",
+      "summary": "설정 3칸의 반영과 오류 표시, 내 데이터 지우기 확인과 포커스 이동을 구현하고 테스트로 검증했습니다.",
+      "started_at": "2026-12-09T18:27:57+0900",
+      "completed_at": "2026-12-09T18:33:21+0900"
+    },
+    {
+      "step": 4,
+      "name": "data-page",
+      "status": "completed",
+      "summary": "업로드·보유 데이터 현황·설정·초기화를 /data 화면에 조립하고 사이드바 데이터 메뉴를 추가해 검증했습니다.",
+      "started_at": "2026-12-09T18:33:21+0900",
+      "completed_at": "2026-12-09T18:38:31+0900"
+    },
+    {
+      "step": 5,
+      "name": "data-links",
+      "status": "completed",
+      "summary": "샘플 배너·빈 상태·재고 설정 안내에 데이터 화면 링크를, 개요에 주간 리포트 링크를 추가하고 검증했습니다.",
+      "started_at": "2026-12-09T18:38:31+0900",
+      "completed_at": "2026-12-09T18:44:16+0900"
+    },
+    {
+      "step": 6,
+      "name": "app-notices",
+      "status": "completed",
+      "summary": "저장·불러오기 오류 알림 띠를 샘플 배너 위에 추가하고 데이터 화면 링크와 복구 흐름을 검증했습니다.",
+      "started_at": "2026-12-09T18:44:17+0900",
+      "completed_at": "2026-12-09T18:49:37+0900"
+    },
+    {
+      "step": 7,
+      "name": "error-recovery",
+      "status": "completed",
+      "summary": "페이지와 루트 레이아웃 오류 화면에 다시 시도와 저장 데이터 삭제 후 새로고침을 제공하고 테스트로 검증했습니다.",
+      "started_at": "2026-12-09T18:49:38+0900",
+      "completed_at": "2026-12-09T18:53:34+0900"
+    },
+    {
+      "step": 8,
+      "name": "review-fixes",
+      "status": "completed",
+      "summary": "저장 실패 알림 해제, 데이터 삭제 후 업로드 결과 초기화와 파일 선택 포커스 복원, 파일 읽기 실패 안내를 수정했습니다.",
+      "started_at": "2026-12-09T19:04:27+0900",
+      "completed_at": "2026-12-09T19:10:48+0900"
+    }
+  ],
+  "created_at": "2026-12-09T18:13:50+0900",
+  "completed_at": "2026-12-09T19:10:48+0900"
+}

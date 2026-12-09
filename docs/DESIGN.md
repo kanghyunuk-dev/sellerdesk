@@ -135,6 +135,7 @@ rounded px-1.5 py-0.5 text-xs font-medium
 ### 경고와 빈 상태
 - 경고(`warnings`): `rounded-md border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-sm text-orange-700`. 제목 "확인이 필요한 데이터" 아래에 목록.
 - 빈 상태: 카드 안에 굵은 제목 한 줄 + 보조 색 설명 + 링크(예: "완성된 주가 없습니다" / 설명 / "데이터 화면으로 →").
+- 화면 위 알림 띠(저장 실패, 저장된 데이터를 읽지 못함): 샘플 배너와 같은 자리·크기(`border-b`, 안쪽 `mx-auto max-w-6xl px-6 py-2.5 text-sm`)이고 색만 `border-red-200 bg-red-50 text-red-700`이다. 샘플 배너보다 위에 둔다.
 
 ### 업로드
 - 업로드 영역: `rounded-md border border-dashed border-neutral-300 p-5`. 파일을 끌어 놓는 중에는 `border-blue-700 bg-blue-50`.

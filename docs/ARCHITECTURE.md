@@ -54,7 +54,7 @@ src/
 모듈 사이의 약속만 정한다. 내부 헬퍼는 테스트를 쓰면서 정한다.
 - **lib/import**: `importFile(file: { name: string; bytes: Uint8Array }): ImportResult`, `applyImport(base: Dataset | null, results: ImportResult[]): Dataset`. 예외를 던지지 않는다. 양식 정의(`FILE_KINDS` 양식 표 순서, `FILE_KIND_LABELS` 한글명, 종류별 컬럼)도 여기 둔다.
 - **lib/metrics**: `computeDashboard(ds: Dataset, settings: Settings): DashboardModel` — **화면이 부르는 유일한 계산 진입점**. 0으로 나누면 `null`. 근거 행 id(`skuRowId(sku)`, `poRowId(poId)`)도 여기서 만든다. `href`와 표의 행 `id`가 같은 함수를 쓴다. 그 밖에 `coverageOf(kind, rows)`(종류별 행 수·기간. 보유 데이터 현황과 업로드 결과 카드가 같이 쓴다), `DEFAULT_SETTINGS`, `validateSettings(s): string | null`(범위 밖이면 사유).
-- **lib/report**: `decisionItems(report): DecisionItem[]`(리포트 화면과 엑셀이 같이 쓴다), `toWorkbook(report, warnings, comment?): Promise<ArrayBuffer>`, `toMarkdown(report, comment?): string`, `toAiInput(report): AiInput`
+- **lib/report**: `decisionItems(report): DecisionItem[]`(리포트 화면과 엑셀이 같이 쓴다), `toWorkbook(report, warnings, comment?): Promise<ArrayBuffer>`, `toMarkdown(report, warnings, comment?): string`(메신저용 글, 형식은 DATA_SPEC "메신저용 글"), `toAiInput(report): AiInput`
 - **lib/sample**: `generateSample(): Dataset`(시드 고정), `templateCsv(kind): string`, `toCsv(kind, rows): string`
 - **lib/store**: `load(): Promise<LoadResult>`, `save(dataset, settings): Promise<boolean>`, `clear(): Promise<void>`. 레코드 `{ v: 1, dataset, settings }`. `load()`는 저장된 값이 없거나 읽기에 실패하면 `{ status: 'empty' }`, 값은 있는데 `v`가 다르거나 모양(종류별 배열, 행의 필드와 값 타입, 설정 범위)이 틀리면 `{ status: 'invalid' }`, 맞으면 `{ status: 'ok', dataset, settings }`. 예외를 던지지 않는다.
 - **components/DataProvider**: `useData() → { ready, mode: 'sample'|'user', dataset, settings, model, upload(files: File[]): Promise<ImportResult[]>, updateSettings(s): string | null, reset(): Promise<void>, storageError: boolean, loadError: boolean, aiComment, setAiComment }`. `loadError`는 `load()`가 `invalid`였고 아직 다시 저장하지 않은 상태다. `aiComment`·`setAiComment`는 5순위에 더한다.
@@ -68,6 +68,7 @@ src/
         → computeDashboard(dataset, settings) → model → 페이지가 그림
 업로드: File[] → importFile()×n → applyImport(샘플 모드면 null, 아니면 dataset) → save() → 결과 카드
 리포트: model.report → [엑셀 다운로드] toWorkbook(report, model.warnings)
+                     → 메신저용 글 toMarkdown(report, model.warnings) → [복사] 클립보드
                      → [AI 코멘트 생성] toAiInput → POST /api/report/comment → Gemini → aiComment
 ```
 - 올린 원본 데이터는 서버로 보내지 않는다. 서버로 가는 것은 `toAiInput`의 집계 수치뿐이다.
@@ -93,5 +94,6 @@ src/
 | `lib/**` | Vitest node 환경. 손으로 계산한 수치를 fixture로 쓴다(DATA_SPEC 예시) |
 | 가져오기 | 샘플 CSV 왕복(`toCsv` → `importFile`) 오류 0건. EUC-KR(6순위)은 바이트를 테스트 안에 직접 적는다(`'상품'` = `0xBB 0xF3 0xC7 0xB0`) |
 | 샘플 시나리오 | `computeDashboard(generateSample())`에 광고 손실·품절 위험·쿠팡 미납이 각 1건 이상 |
+| 메신저용 글 | 샘플 리포트로 첫 줄 = `headline`, 절 순서, 표·제목 기호·굵게(`#`, `**`, 세로 막대)가 없음을 확인. 결정할 일 0건, 전주 없음, 경고 없음, 코멘트 있음·공백만인 경우 |
 | 컴포넌트·Provider | 파일 맨 위 `// @vitest-environment jsdom`, Testing Library로 렌더링·빈 상태·상호작용 확인. `idb-keyval`은 mock |
 | 라우트·services | `vi.mock('server-only', () => ({}))`, `@/services/gemini`를 mock해 200·400·502 확인 |

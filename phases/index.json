@@ -54,6 +54,11 @@
       "dir": "10-trend-settlement",
       "status": "completed",
       "completed_at": "2026-12-09T22:47:26+0900"
+    },
+    {
+      "dir": "11-messenger-import",
+      "status": "completed",
+      "completed_at": "2026-12-09T23:33:43+0900"
     }
   ]
 }

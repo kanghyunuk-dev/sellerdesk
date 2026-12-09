@@ -7,7 +7,8 @@
       "name": "summary-wording",
       "status": "completed",
       "summary": "3줄 요약 ③ 문구, 완성된 주가 없을 때의 부제, 메신저용 글의 줄 구분 처리를 명세에 맞추고 CSV 테스트 이름을 정정했습니다.",
-      "started_at": "2026-12-09T23:39:28+0900"
+      "started_at": "2026-12-09T23:39:28+0900",
+      "completed_at": "2026-12-09T23:46:22+0900"
     },
     {
       "step": 1,

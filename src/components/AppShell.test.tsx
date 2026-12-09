@@ -40,6 +40,15 @@ it('사이드바와 샘플 배너를 표시하고 페이지 내용을 main에 �
   expect(within(screen.getByRole('main')).getByRole('heading', { name: '페이지 내용' })).toBeInTheDocument();
 });
 
+it('화면 폭에 따라 메뉴와 본문 배치 및 본문 여백을 바꾼다', () => {
+  const { container } = render(<AppShell>페이지 내용</AppShell>);
+  const main = screen.getByRole('main');
+
+  expect(container.firstElementChild).toHaveClass('flex', 'flex-col', 'md:flex-row');
+  expect(main.parentElement).toHaveClass('min-w-0', 'flex-1');
+  expect(main).toHaveClass('mx-auto', 'max-w-6xl', 'px-4', 'py-4', 'md:px-6', 'md:py-6');
+});
+
 it('두 알림 띠를 샘플 배너보다 앞에 표시한다', () => {
   vi.mocked(useData).mockReturnValue({ ...sampleData, loadError: true, storageError: true });
   render(<AppShell>페이지 내용</AppShell>);

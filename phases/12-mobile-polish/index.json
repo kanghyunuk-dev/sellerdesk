@@ -21,7 +21,9 @@
     {
       "step": 2,
       "name": "mobile-nav",
-      "status": "pending"
+      "status": "completed",
+      "summary": "768px 미만에서 주 메뉴를 가로 스크롤하는 상단 메뉴로 전환하고, 키보드 포커스와 본문 여백을 모바일에 맞췄습니다.",
+      "started_at": "2026-12-09T23:53:32+0900"
     },
     {
       "step": 3,

@@ -8,6 +8,8 @@ export type ChangeTone = 'positive' | 'negative' | 'neutral';
 export interface ChangeArrow {
   text: string;
   tone: ChangeTone;
+  direction: 'increase' | 'decrease' | null;
+  magnitude: string;
 }
 
 const integerFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -80,15 +82,17 @@ export function formatChangeArrow(
 ): ChangeArrow | null {
   if (!isFiniteNumber(change)) return null;
 
-  const magnitude = formatPercent(Math.abs(change));
-  const text = points ? `${magnitude}p` : magnitude;
-  if (magnitude === zeroPercent) return { text, tone: 'neutral' };
+  const percent = formatPercent(Math.abs(change));
+  const magnitude = points ? `${percent}p` : percent;
+  if (percent === zeroPercent) return { text: magnitude, tone: 'neutral', direction: null, magnitude };
 
   const increased = change > 0;
   const improved = invert ? !increased : increased;
   return {
-    text: `${increased ? '▲' : '▼'} ${text}`,
+    text: `${increased ? '▲' : '▼'} ${magnitude}`,
     tone: improved ? 'positive' : 'negative',
+    direction: increased ? 'increase' : 'decrease',
+    magnitude,
   };
 }
 

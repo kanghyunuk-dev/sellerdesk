@@ -63,8 +63,19 @@ it('전주 대비 증감과 종류별 결정 건수를 순서대로 표시한다
   }} />);
 
   expect(screen.getByText('전주 대비')).toBeInTheDocument();
-  expect(screen.getByText('▲ 12.3%')).toHaveClass('text-emerald-700');
-  expect(screen.getByText('▼ 4.5%')).toHaveClass('text-red-600');
+  for (const [magnitude, symbol, direction, color] of [
+    ['12.3%', '▲', '증가', 'text-emerald-700'],
+    ['4.5%', '▼', '감소', 'text-red-600'],
+  ]) {
+    const comparison = screen.getByText(magnitude, { selector: 'p' });
+    const arrow = within(comparison).getByText(symbol);
+    const spokenDirection = within(comparison).getByText(direction);
+    expect(comparison).toHaveClass(color);
+    expect(arrow).toHaveAttribute('aria-hidden', 'true');
+    expect(spokenDirection).toHaveClass('sr-only');
+    expect(comparison.textContent?.replace(spokenDirection.textContent ?? '', '')).toBe(`${symbol} ${magnitude}`);
+    expect(comparison.textContent?.replace(arrow.textContent ?? '', '')).toBe(`${direction} ${magnitude}`);
+  }
   expect(screen.getByText('3건')).toBeInTheDocument();
 
   const items = screen.getAllByRole('listitem');
@@ -84,6 +95,7 @@ it('증감이 0.0%로 반올림되면 화살표 없이 중립색으로 표시한
   expect(values).toHaveLength(2);
   for (const value of values) {
     expect(value).toHaveClass('text-neutral-500');
+    expect(value.textContent).toBe('0.0%');
   }
   expect(screen.queryByText(/▲|▼|-0\.0%/)).not.toBeInTheDocument();
 });

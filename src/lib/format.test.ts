@@ -84,15 +84,15 @@ describe('숫자 표시', () => {
 
 describe('증감 화살표 표시', () => {
   it.each([
-    [0.123, undefined, { text: '▲ 12.3%', tone: 'positive' }],
-    [-0.045, undefined, { text: '▼ 4.5%', tone: 'negative' }],
-    [0.42, { invert: true }, { text: '▲ 42.0%', tone: 'negative' }],
-    [-0.1, { invert: true }, { text: '▼ 10.0%', tone: 'positive' }],
-    [0.0004, undefined, { text: '0.0%', tone: 'neutral' }],
-    [-0.0004, undefined, { text: '0.0%', tone: 'neutral' }],
-    [0, { invert: true }, { text: '0.0%', tone: 'neutral' }],
-    [0.009, { points: true }, { text: '▲ 0.9%p', tone: 'positive' }],
-    [-0.0004, { points: true }, { text: '0.0%p', tone: 'neutral' }],
+    [0.123, undefined, { text: '▲ 12.3%', tone: 'positive', direction: 'increase', magnitude: '12.3%' }],
+    [-0.045, undefined, { text: '▼ 4.5%', tone: 'negative', direction: 'decrease', magnitude: '4.5%' }],
+    [0.42, { invert: true }, { text: '▲ 42.0%', tone: 'negative', direction: 'increase', magnitude: '42.0%' }],
+    [-0.1, { invert: true }, { text: '▼ 10.0%', tone: 'positive', direction: 'decrease', magnitude: '10.0%' }],
+    [0.0004, undefined, { text: '0.0%', tone: 'neutral', direction: null, magnitude: '0.0%' }],
+    [-0.0004, undefined, { text: '0.0%', tone: 'neutral', direction: null, magnitude: '0.0%' }],
+    [0, { invert: true }, { text: '0.0%', tone: 'neutral', direction: null, magnitude: '0.0%' }],
+    [0.009, { points: true }, { text: '▲ 0.9%p', tone: 'positive', direction: 'increase', magnitude: '0.9%p' }],
+    [-0.0004, { points: true }, { text: '0.0%p', tone: 'neutral', direction: null, magnitude: '0.0%p' }],
   ] as const)('증감 %s와 옵션 %j에 맞는 표시를 반환한다', (change, options, expected) => {
     expect(formatChangeArrow(change, options)).toEqual(expected);
   });

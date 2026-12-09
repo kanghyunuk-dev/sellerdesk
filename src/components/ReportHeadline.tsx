@@ -25,13 +25,21 @@ export function ReportHeadline({ report }: { report: WeeklyReport }): JSX.Elemen
           <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
             {performance.map(({ label, change, amount }) => {
               const comparison = showChange ? formatChangeArrow(change) : null;
-              const value = comparison?.text ?? formatKrw(amount);
-              const amountColor = value === DASH ? 'text-neutral-400' : 'text-neutral-900';
+              const amountText = formatKrw(amount);
+              const amountColor = amountText === DASH ? 'text-neutral-400' : 'text-neutral-900';
               const color = comparison ? CHANGE_TONE_CLASSES[comparison.tone] : amountColor;
               return (
                 <div key={label}>
                   <p className="text-xs text-neutral-500">{label}</p>
-                  <p className={`text-2xl font-semibold tabular-nums ${color}`}>{value}</p>
+                  <p className={`text-2xl font-semibold tabular-nums ${color}`}>
+                    {comparison?.direction && (
+                      <>
+                        <span aria-hidden="true">{comparison.direction === 'increase' ? '▲ ' : '▼ '}</span>
+                        <span className="sr-only">{comparison.direction === 'increase' ? '증가 ' : '감소 '}</span>
+                      </>
+                    )}
+                    {comparison?.magnitude ?? amountText}
+                  </p>
                 </div>
               );
             })}

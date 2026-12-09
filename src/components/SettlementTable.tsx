@@ -1,7 +1,7 @@
 'use client';
 
 import type { JSX } from 'react';
-import { DASH, formatUsd } from '@/lib/format';
+import { formatUsd } from '@/lib/format';
 import type { SettlementSummaryRow } from '@/types';
 
 const headingClass = 'whitespace-nowrap px-3 py-2 font-medium';
@@ -9,10 +9,9 @@ const numericHeadingClass = `${headingClass} text-right`;
 const cellClass = 'whitespace-nowrap border-t border-neutral-100 px-3 py-2';
 
 function UsdCell({ amount }: { amount: number }) {
-  const value = formatUsd(amount);
   return (
-    <td className={`${cellClass} text-right tabular-nums${value === DASH ? ' text-neutral-400' : ''}`}>
-      {value}
+    <td className={`${cellClass} text-right tabular-nums`}>
+      {formatUsd(amount)}
     </td>
   );
 }

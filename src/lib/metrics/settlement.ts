@@ -11,7 +11,8 @@ const AMOUNT_FIELDS = {
 } as const;
 
 function roundUsd(amountUsd: number): number {
-  return Math.round(amountUsd * 100) / 100;
+  const roundedUsd = Math.round(amountUsd * 100) / 100;
+  return roundedUsd === 0 ? 0 : roundedUsd;
 }
 
 export function computeSettlementSummary(lines: readonly SettlementLine[]): SettlementSummaryRow[] {

@@ -73,6 +73,25 @@ describe('computeSettlementSummary', () => {
     ]);
   });
 
+  it('판매, 수수료, 환불이 상쇄되는 정산의 합계를 양의 0으로 반환한다', () => {
+    const postedDate = '2026-11-07';
+    const [row] = computeSettlementSummary([
+      line('ST-1', postedDate, 'sales', 0.3),
+      line('ST-1', postedDate, 'referral_fee', -0.1),
+      line('ST-1', postedDate, 'refund', -0.2),
+    ]);
+
+    expect(Object.is(row.total_usd, -0)).toBe(false);
+    expect(row.total_usd).toBe(0);
+  });
+
+  it('센트 단위로 반올림하면 0이 되는 환불액을 양의 0으로 반환한다', () => {
+    const [row] = computeSettlementSummary([line('ST-1', '2026-11-07', 'refund', -0.004)]);
+
+    expect(Object.is(row.refund_usd, -0)).toBe(false);
+    expect(row.refund_usd).toBe(0);
+  });
+
   it('정산에 없는 항목은 0으로 채운다', () => {
     const lines = [line('__proto__', '2026-11-07', 'refund', -2.5)];
 

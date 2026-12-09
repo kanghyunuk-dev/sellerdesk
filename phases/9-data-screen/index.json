@@ -23,7 +23,8 @@
       "name": "coverage-table",
       "status": "completed",
       "summary": "6종의 행 수와 기간을 보여 주고 빈 양식과 샘플 CSV를 내려받는 보유 데이터 현황 표를 구현하고 검증했습니다.",
-      "started_at": "2026-12-09T18:24:19+0900"
+      "started_at": "2026-12-09T18:24:19+0900",
+      "completed_at": "2026-12-09T18:27:57+0900"
     },
     {
       "step": 3,

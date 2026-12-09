@@ -41,7 +41,9 @@ it('샘플의 설정, 품절 위험 SKU 1개와 쿠팡 미납 1행을 표시한�
 
   expect(screen.getByRole('heading', { name: '재고·발주', level: 1 })).toBeInTheDocument();
   expect(screen.getByText('기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교')).toBeInTheDocument();
-  expect(screen.getByText('안전재고 14일 · 목표 보유일 60일 기준입니다. 설정은 데이터 화면에서 바꿉니다.')).toBeInTheDocument();
+  const settingsLink = screen.getByRole('link', { name: '데이터 화면' });
+  expect(settingsLink).toHaveAttribute('href', '/data');
+  expect(settingsLink.closest('p')?.textContent).toBe('안전재고 14일 · 목표 보유일 60일 기준입니다. 설정은 데이터 화면에서 바꿉니다.');
   expect(screen.getByRole('heading', { name: '발주 추천' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: '쿠팡 미납' })).toBeInTheDocument();
 

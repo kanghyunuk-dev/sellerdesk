@@ -45,7 +45,9 @@
     {
       "step": 5,
       "name": "data-links",
-      "status": "pending"
+      "status": "completed",
+      "summary": "샘플 배너·빈 상태·재고 설정 안내에 데이터 화면 링크를, 개요에 주간 리포트 링크를 추가하고 검증했습니다.",
+      "started_at": "2026-12-09T18:38:31+0900"
     },
     {
       "step": 6,

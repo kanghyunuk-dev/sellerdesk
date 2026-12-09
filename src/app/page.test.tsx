@@ -37,6 +37,7 @@ it('샘플 KPI 4개, 3줄 요약과 확인 필요 링크 3건을 표시한다', 
   render(<Home />);
 
   expect(screen.getByRole('heading', { name: '개요', level: 1 })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '주간 리포트 →' })).toHaveAttribute('href', '/report');
   expect(screen.getByText('기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교')).toBeInTheDocument();
   for (const [label, value] of [
     ['매출', formatKrw(current.revenue_krw)],
@@ -55,8 +56,9 @@ it('샘플 KPI 4개, 3줄 요약과 확인 필요 링크 3건을 표시한다', 
   expect(screen.getByRole('heading', { name: '확인 필요' })).toBeInTheDocument();
   expect(screen.getByText('3')).toBeInTheDocument();
   const links = screen.getAllByRole('link');
-  expect(links).toHaveLength(3);
+  expect(links).toHaveLength(4);
   expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    '/report',
     '/inventory#sku-OF-LAM20',
     '/sku#sku-AR-PST48',
     '/inventory#po-PO-2026-11-25-PE-GRIP',
@@ -93,6 +95,8 @@ it('리포트가 없으면 빈 상태와 데이터 경고를 표시한다', () =
 
   expect(screen.getByRole('heading', { name: '완성된 주가 없습니다' })).toBeInTheDocument();
   expect(screen.getByText('월요일부터 일요일까지 판매·광고 데이터가 있는 주가 있어야 계산합니다.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '데이터 화면으로 →' })).toHaveAttribute('href', '/data');
+  expect(screen.getByRole('link', { name: '주간 리포트 →' })).toHaveAttribute('href', '/report');
   expect(screen.getByText(warning)).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: '매출' })).not.toBeInTheDocument();
 });

@@ -4,6 +4,7 @@ import { poRowId, skuRowId } from './anchor';
 import { coverageOf } from './coverage';
 import { compareDates, inRange, lastCompleteWeek, previousWeek } from './period';
 import { compareText, computeOverdue, computeReorder, findSkusMissingFromInventory } from './reorder';
+import { computeSettlementSummary } from './settlement';
 import { computeChange, computeKpis, computeSkuRows, findMissingCostFields } from './sku';
 import { reportHeadline, summaryLines } from './summary';
 import { computeTrend } from './trend';
@@ -177,6 +178,6 @@ export function computeDashboard(ds: Dataset, settings: Settings): DashboardMode
       coupang_po: coverageOf('coupang_po', ds.coupang_po),
     },
     trend: report === null ? [] : computeTrend(ds, report.week, settings.fx_krw_per_usd),
-    settlement: [],
+    settlement: computeSettlementSummary(ds.amazon_settlement),
   };
 }

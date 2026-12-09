@@ -13,10 +13,9 @@
     {
       "step": 1,
       "name": "settlement-lib",
-      "status": "error",
+      "status": "completed",
       "started_at": "2026-12-09T19:56:27+0900",
-      "error_message": "[3회 시도 후 실패] Step did not update status",
-      "failed_at": "2026-12-09T19:58:03+0900"
+      "summary": "정산 ID별 달러 금액과 기간을 집계해 완성된 주와 관계없이 대시보드 모델에 연결했습니다."
     },
     {
       "step": 2,

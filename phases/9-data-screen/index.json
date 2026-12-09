@@ -1,0 +1,49 @@
+{
+  "project": "SellerDesk",
+  "phase": "9-data-screen",
+  "steps": [
+    {
+      "step": 0,
+      "name": "data-provider",
+      "status": "completed",
+      "summary": "DataProvider에 저장 데이터 불러오기, CSV 업로드, 설정 변경, 초기화와 오류 상태를 추가하고 테스트로 검증했습니다.",
+      "started_at": "2026-12-09T18:13:50+0900"
+    },
+    {
+      "step": 1,
+      "name": "upload-panel",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "coverage-table",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "settings-reset",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "data-page",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "data-links",
+      "status": "pending"
+    },
+    {
+      "step": 6,
+      "name": "app-notices",
+      "status": "pending"
+    },
+    {
+      "step": 7,
+      "name": "error-recovery",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-12-09T18:13:50+0900"
+}

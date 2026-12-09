@@ -19,6 +19,11 @@ const sampleData: DataContextValue = {
   dataset,
   settings: DEFAULT_SETTINGS,
   model,
+  upload: async () => [],
+  updateSettings: () => null,
+  reset: async () => {},
+  storageError: false,
+  loadError: false,
 };
 
 beforeEach(() => {

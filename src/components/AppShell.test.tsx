@@ -17,6 +17,11 @@ it('사이드바와 샘플 배너를 표시하고 페이지 내용을 main에 �
     dataset: null,
     settings: DEFAULT_SETTINGS,
     model: null,
+    upload: async () => [],
+    updateSettings: () => null,
+    reset: async () => {},
+    storageError: false,
+    loadError: false,
   });
   vi.mocked(usePathname).mockReturnValue('/');
 

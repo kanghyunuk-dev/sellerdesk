@@ -14,7 +14,18 @@ vi.mock('@/components/DataProvider');
 
 const dataset = generateSample();
 const model = computeDashboard(dataset, DEFAULT_SETTINGS);
-const sampleData: DataContextValue = { ready: true, mode: 'sample', dataset, settings: DEFAULT_SETTINGS, model };
+const sampleData: DataContextValue = {
+  ready: true,
+  mode: 'sample',
+  dataset,
+  settings: DEFAULT_SETTINGS,
+  model,
+  upload: async () => [],
+  updateSettings: () => null,
+  reset: async () => {},
+  storageError: false,
+  loadError: false,
+};
 const loadingData: DataContextValue = { ...sampleData, ready: false, dataset: null, model: null };
 
 beforeEach(() => {

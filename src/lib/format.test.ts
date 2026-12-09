@@ -7,6 +7,7 @@ import {
   formatDecimal1,
   formatInt,
   formatKrw,
+  formatManwon,
   formatPercent,
   formatPointChange,
   formatShortDate,
@@ -24,6 +25,12 @@ describe('숫자 표시', () => {
     [formatKrw, -1_234, '-1,234원'],
     [formatKrw, 1_234.6, '1,235원'],
     [formatKrw, 0, '0원'],
+    [formatManwon, 20_000_000, '2,000만'],
+    [formatManwon, 24_825_330, '2,483만'],
+    [formatManwon, -5_000_000, '-500만'],
+    [formatManwon, -15_000, '-2만'],
+    [formatManwon, -1_000, '0'],
+    [formatManwon, 0, '0'],
     [formatUsd, 1_234.5, '$1,234.50'],
     [formatUsd, -12.3, '-$12.30'],
     [formatPercent, 0.3104, '31.0%'],
@@ -60,6 +67,7 @@ describe('숫자 표시', () => {
 
   describe.each([
     formatKrw,
+    formatManwon,
     formatUsd,
     formatPercent,
     formatDays,

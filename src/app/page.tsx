@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ActionList } from '@/components/ActionList';
 import { Card } from '@/components/Card';
@@ -11,13 +12,18 @@ import { TERM_TIPS } from '@/components/TermTooltip';
 import { WarningBox } from '@/components/WarningBox';
 import { formatKrw, formatPercent } from '@/lib/format';
 
+const TrendChart = dynamic(
+  () => import('@/components/TrendChart').then((module) => module.TrendChart),
+  { ssr: false, loading: () => <div className="h-[240px]" /> },
+);
+
 export default function Home() {
   const { ready, model } = useData();
   if (!ready || model === null) {
     return <p role="status" className="text-sm text-neutral-500">불러오는 중…</p>;
   }
 
-  const { actions, report, summary, warnings } = model;
+  const { actions, report, summary, trend, warnings } = model;
   const actionCard = (
     <Card title="확인 필요" count={actions.length}>
       <ActionList items={actions} />
@@ -87,6 +93,11 @@ export default function Home() {
             </Card>
             {actionCard}
           </div>
+          {trend.length > 0 && (
+            <Card title="주별 매출·순이익">
+              <TrendChart points={trend} />
+            </Card>
+          )}
         </>
       )}
     </div>

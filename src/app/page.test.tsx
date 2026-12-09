@@ -7,9 +7,12 @@ import { formatKrw, formatPercent } from '@/lib/format';
 import { computeDashboard } from '@/lib/metrics/dashboard';
 import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
 import { generateSample } from '@/lib/sample/generate';
+import type { TrendPoint } from '@/types';
 import Home from './page';
 
 vi.mock('@/components/DataProvider');
+const trendChart = vi.hoisted(() => vi.fn<({ points }: { points: TrendPoint[] }) => null>(() => null));
+vi.mock('next/dynamic', () => ({ default: () => trendChart }));
 
 const dataset = generateSample();
 const model = computeDashboard(dataset, DEFAULT_SETTINGS);
@@ -28,6 +31,7 @@ const sampleData: DataContextValue = {
 
 beforeEach(() => {
   vi.mocked(useData).mockReturnValue(sampleData);
+  trendChart.mockClear();
 });
 
 it('샘플 KPI 4개, 3줄 요약과 확인 필요 링크 3건을 표시한다', () => {
@@ -80,6 +84,27 @@ it('같은 요약 문구가 반복되어도 키 경고 없이 모두 표시한�
   }
 });
 
+it('3줄 요약과 확인 필요 아래에 추세 카드를 표시하고 모델의 추세를 넘긴다', () => {
+  render(<Home />);
+
+  const headings = screen.getAllByRole('heading', { level: 2 });
+  expect(headings.slice(-3)).toEqual([
+    screen.getByRole('heading', { name: '3줄 요약' }),
+    screen.getByRole('heading', { name: '확인 필요' }),
+    screen.getByRole('heading', { name: '주별 매출·순이익' }),
+  ]);
+  expect(trendChart.mock.calls[0]?.[0].points).toBe(model.trend);
+});
+
+it('리포트가 있어도 추세에 표시할 주가 없으면 카드를 표시하지 않는다', () => {
+  vi.mocked(useData).mockReturnValue({ ...sampleData, model: { ...model, trend: [] } });
+  render(<Home />);
+
+  expect(screen.getByRole('heading', { name: '매출' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '주별 매출·순이익' })).not.toBeInTheDocument();
+  expect(trendChart).not.toHaveBeenCalled();
+});
+
 it('준비되기 전에는 불러오는 중이라고 표시한다', () => {
   vi.mocked(useData).mockReturnValue({ ...sampleData, ready: false, dataset: null, model: null });
   render(<Home />);
@@ -90,7 +115,7 @@ it('준비되기 전에는 불러오는 중이라고 표시한다', () => {
 
 it('리포트가 없으면 빈 상태와 데이터 경고를 표시한다', () => {
   const warning = '마진 계산에는 상품 마스터가 필요합니다';
-  vi.mocked(useData).mockReturnValue({ ...sampleData, model: { ...model, report: null, warnings: [warning] } });
+  vi.mocked(useData).mockReturnValue({ ...sampleData, model: { ...model, report: null, trend: [], warnings: [warning] } });
   render(<Home />);
 
   expect(screen.getByRole('heading', { name: '완성된 주가 없습니다' })).toBeInTheDocument();
@@ -99,6 +124,7 @@ it('리포트가 없으면 빈 상태와 데이터 경고를 표시한다', () =
   expect(screen.getByRole('link', { name: '주간 리포트 →' })).toHaveAttribute('href', '/report');
   expect(screen.getByText(warning)).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: '매출' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '주별 매출·순이익' })).not.toBeInTheDocument();
 });
 
 it('리포트가 없어도 확인 필요 카드에 개수와 근거 링크를 표시한다', () => {

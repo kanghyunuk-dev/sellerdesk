@@ -56,7 +56,7 @@ export default function Home() {
         </>
       ) : (
         <>
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <KpiCard
               label="매출"
               value={formatKrw(report.current.revenue_krw)}
@@ -85,7 +85,7 @@ export default function Home() {
               invert
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Card title="3줄 요약">
               <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed tabular-nums text-neutral-700">
                 {summary.map((line, index) => <li key={`${index}:${line}`}>{line}</li>)}

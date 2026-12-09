@@ -20,6 +20,14 @@ it('제목, 부제와 작업 버튼을 표시한다', () => {
   expect(screen.getByRole('button', { name: '엑셀 다운로드' })).toBeInTheDocument();
 });
 
+it('좁은 화면에서 자리가 부족하면 작업 버튼을 아래 줄에 배치한다', () => {
+  const { container } = render(
+    <PageHeader title="주간 리포트" subtitle={period} actions={<button type="button">엑셀 다운로드</button>} />,
+  );
+
+  expect(container.querySelector('header')).toHaveClass('flex-wrap', 'md:flex-nowrap');
+});
+
 it('숫자 0을 작업 영역 안에 표시한다', () => {
   render(<PageHeader title="주간 리포트" actions={0} />);
 

@@ -52,6 +52,13 @@ it('설정 칸 3개에 라벨, 기본값과 도움말을 표시한다', () => {
   expect(screen.queryByText(sampleNotice)).not.toBeInTheDocument();
 });
 
+it('좁은 화면에서 설정 칸을 1열로 배치한다', () => {
+  render(<SettingsForm />);
+
+  const grid = screen.getByRole('textbox', { name: '환율($1당)' }).closest('.grid');
+  expect(grid).toHaveClass('grid-cols-1', 'md:grid-cols-3');
+});
+
 it('입력 중에는 반영하지 않고 Enter에서 환율을 한 번 반영한다', async () => {
   const user = userEvent.setup();
   render(<SettingsForm />);

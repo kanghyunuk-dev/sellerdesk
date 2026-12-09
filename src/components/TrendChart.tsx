@@ -23,6 +23,7 @@ export function TrendChart({ points }: { points: TrendPoint[] }): JSX.Element {
           <Legend
             verticalAlign="top"
             align="left"
+            wrapperStyle={{ paddingBottom: 12 }}
             formatter={(name) => <span className="text-xs text-neutral-700">{name}</span>}
           />
           <Tooltip

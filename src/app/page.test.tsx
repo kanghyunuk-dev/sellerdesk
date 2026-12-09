@@ -69,6 +69,17 @@ it('샘플 KPI 4개, 3줄 요약과 확인 필요 링크 3건을 표시한다', 
   ]);
 });
 
+it('좁은 화면에서 KPI는 2열, 3줄 요약과 확인 필요는 1열로 배치한다', () => {
+  render(<Home />);
+
+  const kpiGrid = screen.getByRole('heading', { name: '매출' }).closest('section')?.parentElement;
+  const summaryGrid = screen.getByRole('heading', { name: '3줄 요약' }).closest('section')?.parentElement;
+
+  expect(kpiGrid).toHaveClass('grid-cols-2', 'md:grid-cols-4');
+  expect(summaryGrid).toHaveClass('grid-cols-1', 'md:grid-cols-2');
+  expect(screen.getByRole('heading', { name: '확인 필요' }).closest('section')?.parentElement).toBe(summaryGrid);
+});
+
 it('같은 요약 문구가 반복되어도 키 경고 없이 모두 표시한다', () => {
   const line = '발주가 필요한 SKU가 없습니다';
   vi.mocked(useData).mockReturnValue({ ...sampleData, model: { ...model, summary: [line, line, '광고 손실이 없습니다'] } });

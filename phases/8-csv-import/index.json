@@ -7,7 +7,8 @@
       "name": "import-schema",
       "status": "completed",
       "summary": "표준 CSV 6종의 컬럼 정의와 셀 값 변환·검증 함수, 단위 테스트를 추가했습니다.",
-      "started_at": "2026-12-09T17:14:56+0900"
+      "started_at": "2026-12-09T17:14:56+0900",
+      "completed_at": "2026-12-09T17:19:27+0900"
     },
     {
       "step": 1,

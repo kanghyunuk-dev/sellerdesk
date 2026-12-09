@@ -1,0 +1,29 @@
+{
+  "project": "SellerDesk",
+  "phase": "11-messenger-import",
+  "steps": [
+    {
+      "step": 0,
+      "name": "markdown-lib",
+      "status": "completed",
+      "summary": "주간 리포트를 메신저용 텍스트로 변환하는 toMarkdown과 형식·경계 조건 테스트를 추가했습니다.",
+      "started_at": "2026-12-09T22:55:09+0900"
+    },
+    {
+      "step": 1,
+      "name": "messenger-card",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "euc-kr",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "duplicate-sku",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-12-09T22:55:09+0900"
+}

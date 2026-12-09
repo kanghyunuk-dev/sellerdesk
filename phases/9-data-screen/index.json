@@ -29,7 +29,9 @@
     {
       "step": 3,
       "name": "settings-reset",
-      "status": "pending"
+      "status": "completed",
+      "summary": "설정 3칸의 반영과 오류 표시, 내 데이터 지우기 확인과 포커스 이동을 구현하고 테스트로 검증했습니다.",
+      "started_at": "2026-12-09T18:27:57+0900"
     },
     {
       "step": 4,

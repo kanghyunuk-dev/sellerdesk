@@ -31,6 +31,12 @@ export function formatKrw(v: number | null | undefined): string {
   return isFiniteNumber(v) ? `${integerFormatter.format(v)}원` : DASH;
 }
 
+export function formatManwon(v: number | null | undefined): string {
+  if (!isFiniteNumber(v)) return DASH;
+  const manwon = integerFormatter.format(v / 10_000);
+  return manwon === '0' || manwon === '-0' ? '0' : `${manwon}만`;
+}
+
 export function formatUsd(v: number | null | undefined): string {
   return isFiniteNumber(v) ? usdFormatter.format(v) : DASH;
 }

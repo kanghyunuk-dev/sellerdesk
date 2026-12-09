@@ -5,7 +5,7 @@ import type { JSX } from 'react';
 import type { DecisionItem } from '@/types';
 import { Badge } from './Badge';
 
-const decisionBadges = {
+export const decisionBadges = {
   reorder: { label: '발주', tone: 'warning' },
   ad_cut: { label: '광고 축소', tone: 'negative' },
   overdue: { label: '쿠팡 미납', tone: 'negative' },

@@ -47,7 +47,8 @@
     },
     {
       "dir": "9-data-screen",
-      "status": "pending"
+      "status": "completed",
+      "completed_at": "2026-12-09T19:10:48+0900"
     }
   ]
 }

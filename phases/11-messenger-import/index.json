@@ -13,7 +13,9 @@
     {
       "step": 1,
       "name": "messenger-card",
-      "status": "pending"
+      "status": "completed",
+      "summary": "주간 리포트의 읽기 전용 메신저용 글 카드와 복사 결과 안내를 추가했습니다.",
+      "started_at": "2026-12-09T23:10:04+0900"
     },
     {
       "step": 2,

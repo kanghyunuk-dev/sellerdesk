@@ -29,14 +29,14 @@ beforeEach(() => {
   vi.mocked(useData).mockReturnValue(sampleData);
 });
 
-it('샘플 리포트의 결론부터 SKU 상세까지 순서대로 표시한다', () => {
+it('샘플 리포트의 결론부터 메신저용 글까지 순서대로 표시한다', () => {
   render(<ReportPage />);
 
   expect(screen.getByRole('heading', { name: '주간 리포트', level: 1 })).toBeInTheDocument();
   expect(screen.getByText('기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '엑셀 다운로드' })).toBeInTheDocument();
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
-    '결론', '① 3줄 요약', '② 결정할 일', '③ KPI (전주 대비)', '④ SKU 상세',
+    '결론', '① 3줄 요약', '② 결정할 일', '③ KPI (전주 대비)', '④ SKU 상세', '메신저용 글',
   ]);
 
   const headline = within(screen.getByRole('heading', { name: '결론' }).closest('section')!);
@@ -65,6 +65,10 @@ it('샘플 리포트의 결론부터 SKU 상세까지 순서대로 표시한다'
   const [, body] = within(details).getAllByRole('rowgroup');
   expect(within(body).getAllByRole('row')).toHaveLength(12);
   expect(within(details).getByText('합계')).toBeInTheDocument();
+
+  const messenger = screen.getByRole('heading', { name: '메신저용 글' }).closest('section')!;
+  const textbox = within(messenger).getByRole<HTMLTextAreaElement>('textbox', { name: '메신저용 글' });
+  expect(textbox.value.split('\n')[0]).toBe(model.report!.headline);
 });
 
 it('준비되기 전에는 로딩 문구를 표시한다', () => {
@@ -75,7 +79,7 @@ it('준비되기 전에는 로딩 문구를 표시한다', () => {
   expect(screen.queryByRole('button', { name: '엑셀 다운로드' })).not.toBeInTheDocument();
 });
 
-it('리포트가 없으면 빈 상태와 데이터 경고를 표시하고 엑셀 버튼을 숨긴다', () => {
+it('리포트가 없으면 빈 상태와 데이터 경고만 표시한다', () => {
   const warning = '마진 계산에는 상품 마스터가 필요합니다';
   vi.mocked(useData).mockReturnValue({ ...sampleData, model: { ...model, report: null, warnings: [warning] } });
   render(<ReportPage />);
@@ -86,4 +90,5 @@ it('리포트가 없으면 빈 상태와 데이터 경고를 표시하고 엑셀
   expect(screen.getByText(warning)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '엑셀 다운로드' })).not.toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '메신저용 글' })).not.toBeInTheDocument();
 });

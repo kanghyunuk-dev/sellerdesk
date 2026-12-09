@@ -7,11 +7,13 @@ import { DecisionList } from '@/components/DecisionList';
 import { EmptyState } from '@/components/EmptyState';
 import { ExcelDownloadButton } from '@/components/ExcelDownloadButton';
 import { KpiCompareTable } from '@/components/KpiCompareTable';
+import { MessengerText } from '@/components/MessengerText';
 import { PageHeader, periodSubtitle } from '@/components/PageHeader';
 import { ReportHeadline } from '@/components/ReportHeadline';
 import { SkuTable } from '@/components/SkuTable';
 import { WarningBox } from '@/components/WarningBox';
 import { decisionItems } from '@/lib/report/decisions';
+import { toMarkdown } from '@/lib/report/markdown';
 
 export default function ReportPage() {
   const { ready, model } = useData();
@@ -55,6 +57,9 @@ export default function ReportPage() {
           </Card>
           <Card title="④ SKU 상세">
             <SkuTable rows={report.sku_rows} totals={report.current} />
+          </Card>
+          <Card title="메신저용 글">
+            <MessengerText text={toMarkdown(report, warnings)} />
           </Card>
         </>
       )}

@@ -171,7 +171,7 @@ describe('DataProvider', () => {
       read.resolve(bytes);
       expect(await upload).toEqual([
         { file_name: 'products.csv', kind: 'products', rows: products, errors: [], file_error: null },
-        { file_name: 'unreadable.csv', kind: null, rows: [], errors: [], file_error: FILE_ERRORS.notCsv },
+        { file_name: 'unreadable.csv', kind: null, rows: [], errors: [], file_error: FILE_ERRORS.readFailed },
       ]);
     });
 
@@ -198,7 +198,7 @@ describe('DataProvider', () => {
     expect(save).toHaveBeenLastCalledWith(dataset, higherFx);
   });
 
-  it('업로드 저장에 실패해도 내 데이터를 유지하고 저장 오류를 표시한다', async () => {
+  it('업로드 저장에 실패해도 내 데이터를 유지하고 다시 저장하면 저장 오류를 지운다', async () => {
     vi.mocked(save).mockResolvedValueOnce(false);
     const { result } = await renderReadyProvider();
 
@@ -207,6 +207,12 @@ describe('DataProvider', () => {
     });
 
     expect(result.current).toMatchObject({ mode: 'user', dataset: { ...emptyDataset(), products }, storageError: true });
+
+    await act(async () => {
+      await result.current.upload([csvFile('amazon_sales', sales)]);
+    });
+
+    expect(result.current.storageError).toBe(false);
   });
 
   it('저장 데이터를 읽지 못한 뒤 정상 업로드하면 읽기 오류를 지운다', async () => {
@@ -259,7 +265,7 @@ describe('DataProvider', () => {
     expect(save).toHaveBeenCalledExactlyOnceWith(sample, higherFx);
   });
 
-  it('설정 저장 실패를 알리고, 다시 저장하면 읽기 오류를 지운다', async () => {
+  it('설정 저장 실패를 알리고, 다시 저장하면 저장 오류와 읽기 오류를 지운다', async () => {
     vi.mocked(load).mockResolvedValue({ status: 'invalid' });
     vi.mocked(save).mockResolvedValueOnce(false);
     const { result } = await renderReadyProvider();
@@ -274,10 +280,10 @@ describe('DataProvider', () => {
       result.current.updateSettings(DEFAULT_SETTINGS);
     });
 
-    expect(result.current).toMatchObject({ storageError: true, loadError: false });
+    expect(result.current).toMatchObject({ storageError: false, loadError: false });
   });
 
-  it('저장 데이터가 지워진 뒤 기본 설정과 샘플로 돌아가고 저장 오류는 유지한다', async () => {
+  it('저장 데이터가 지워진 뒤 기본 설정과 샘플로 돌아가고 저장 오류를 지운다', async () => {
     vi.mocked(load).mockResolvedValue({ status: 'invalid' });
     vi.mocked(save).mockResolvedValueOnce(false);
     const deletion = Promise.withResolvers<void>();
@@ -293,7 +299,7 @@ describe('DataProvider', () => {
       reset = result.current.reset();
     });
     expect(clear).toHaveBeenCalledTimes(1);
-    expect(result.current).toMatchObject({ mode: 'user', loadError: true });
+    expect(result.current).toMatchObject({ mode: 'user', loadError: true, storageError: true });
 
     await act(async () => {
       deletion.resolve();
@@ -306,7 +312,7 @@ describe('DataProvider', () => {
       dataset: sample,
       model: { base_date: '2026-11-29' },
       loadError: false,
-      storageError: true,
+      storageError: false,
     });
     expect(save).toHaveBeenCalledExactlyOnceWith(emptyDataset(), higherFx);
   });

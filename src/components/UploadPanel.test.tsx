@@ -102,6 +102,44 @@ it('선택한 두 파일을 함께 올리고 반영 결과를 파일 순서대�
   expect(screen.queryByText(productsWarning)).not.toBeInTheDocument();
 });
 
+it.each([
+  { when: '포커스가 비어 있으면', keepFocus: false },
+  { when: '다른 입력에 포커스가 있으면', keepFocus: true },
+])('내 데이터를 지우면 결과를 지우고 $when 알맞은 위치에 포커스를 둔다', async ({ keepFocus }) => {
+  const user = userEvent.setup();
+  const view = <><UploadPanel /><input aria-label="다른 입력" /></>;
+  const { container, rerender } = render(view);
+  const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+  await user.upload(input, new File([''], salesResult.file_name));
+  expect(screen.getByText('1개 파일을 반영했습니다 · 기준일 2026-11-29')).toBeInTheDocument();
+  expect(screen.getByRole('article')).toBeInTheDocument();
+
+  const otherInput = screen.getByRole('textbox', { name: '다른 입력' });
+  otherInput.focus();
+  if (!keepFocus) otherInput.blur();
+  expect(keepFocus ? otherInput : document.body).toHaveFocus();
+  vi.mocked(useData).mockReturnValue({ ...data, mode: 'sample' });
+  rerender(<><UploadPanel /><input aria-label="다른 입력" /></>);
+
+  expect(screen.queryByText(/파일을 반영했습니다/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  expect(keepFocus ? otherInput : screen.getByRole('button', { name: '파일 선택' })).toHaveFocus();
+});
+
+it('샘플에서 내 데이터로 바뀌어도 첫 업로드의 요약과 결과 카드를 유지한다', async () => {
+  const user = userEvent.setup();
+  vi.mocked(useData).mockReturnValue({ ...data, mode: 'sample' });
+  const { container, rerender } = render(<UploadPanel />);
+  const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+  await user.upload(input, new File([''], salesResult.file_name));
+
+  vi.mocked(useData).mockReturnValue(data);
+  rerender(<UploadPanel />);
+
+  expect(screen.getByRole('status')).toHaveTextContent('1개 파일을 반영했습니다 · 기준일 2026-11-29');
+  expect(within(screen.getByRole('article')).getByText('반영됨')).toBeInTheDocument();
+});
+
 it('모두 반영에 실패하면 사유와 재시도 안내를, 열 이름이 다른 카드에는 빈 양식 안내도 표시한다', async () => {
   const user = userEvent.setup({ applyAccept: false });
   const excel = new File([''], '판매.xlsx');

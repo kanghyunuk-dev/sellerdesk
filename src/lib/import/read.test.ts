@@ -40,6 +40,10 @@ function fileFailure(file_error: string, file_name = salesResult.file_name): Imp
   return { file_name, kind: null, rows: [], errors: [], file_error };
 }
 
+it('브라우저가 파일을 읽지 못하면 다시 올리도록 안내한다', () => {
+  expect(FILE_ERRORS.readFailed).toBe('파일을 읽지 못했습니다. 다시 올려 주세요');
+});
+
 describe('importFile', () => {
   it('아마존 판매 2행을 변환하고 원본 파일명을 유지한다', () => {
     expect(read(salesCsv)).toEqual(salesResult);

@@ -51,7 +51,7 @@ async function readFile(file: File): Promise<ImportResult> {
     const bytes = new Uint8Array(await file.arrayBuffer());
     return importFile({ name: file.name, bytes });
   } catch {
-    return { file_name: file.name, kind: null, rows: [], errors: [], file_error: FILE_ERRORS.notCsv };
+    return { file_name: file.name, kind: null, rows: [], errors: [], file_error: FILE_ERRORS.readFailed };
   }
 }
 
@@ -110,7 +110,7 @@ export function DataProvider({ children }: { children: ReactNode }): JSX.Element
     const nextDataset = applyImport(mode === 'sample' ? null : dataset, results);
     updateState({ mode: 'user', dataset: nextDataset, loadError: false });
     const saved = await save(nextDataset, settings);
-    if (!saved) setStorageError(true);
+    setStorageError(!saved);
 
     return results;
   }, [updateState]);
@@ -123,9 +123,8 @@ export function DataProvider({ children }: { children: ReactNode }): JSX.Element
     const { mode, dataset } = currentState.current;
     if (mode === 'user' && dataset !== null && pendingReset.current === null) {
       void save(dataset, next).then((saved) => {
-        if (!saved) {
-          setStorageError(true);
-        } else if (currentState.current.loadError) {
+        setStorageError(!saved);
+        if (saved && currentState.current.loadError) {
           updateState({ loadError: false });
         }
       });
@@ -136,6 +135,7 @@ export function DataProvider({ children }: { children: ReactNode }): JSX.Element
   const reset = useCallback((): Promise<void> => {
     pendingReset.current ??= clear().then(() => {
       updateState(sampleState());
+      setStorageError(false);
       pendingReset.current = null;
     });
     return pendingReset.current;

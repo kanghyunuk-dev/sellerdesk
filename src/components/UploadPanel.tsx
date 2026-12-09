@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type ChangeEvent, type DragEvent, type JSX } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type JSX } from 'react';
 import { Badge } from '@/components/Badge';
 import { useData } from '@/components/DataProvider';
 import { DASH, formatInt } from '@/lib/format';
@@ -53,13 +53,32 @@ function UploadResultCard({ result }: { result: ImportResult }): JSX.Element {
 }
 
 export function UploadPanel(): JSX.Element {
-  const { upload, dataset, model } = useData();
+  const { upload, dataset, model, mode } = useData();
+  const fileButtonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const uploading = useRef(false);
   const [isDragging, setDragging] = useState(false);
   const [isReading, setReading] = useState(false);
   const [results, setResults] = useState<ImportResult[] | null>(null);
+  const [previousMode, setPreviousMode] = useState(mode);
+  const [resetCount, setResetCount] = useState(0);
+
+  if (mode !== previousMode) {
+    setPreviousMode(mode);
+    if (mode === 'sample') {
+      setResults(null);
+      setResetCount(resetCount + 1);
+    }
+  }
+
+  useEffect(() => {
+    const { activeElement, body } = document;
+    if (resetCount > 0 && (activeElement === body || activeElement === null)) {
+      fileButtonRef.current?.focus();
+    }
+  }, [resetCount]);
+
   const appliedCount = results?.filter(({ file_error }) => file_error === null).length ?? 0;
 
   async function readFiles(files: File[]) {
@@ -114,6 +133,7 @@ export function UploadPanel(): JSX.Element {
         </div>
         <button
           type="button"
+          ref={fileButtonRef}
           className="mt-3 rounded-md bg-blue-700 px-3 py-1.5 text-sm text-white hover:bg-blue-800 disabled:bg-neutral-300"
           onClick={() => inputRef.current?.click()}
           disabled={isReading}

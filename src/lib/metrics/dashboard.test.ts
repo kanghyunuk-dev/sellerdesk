@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatKrw, formatWeek } from '@/lib/format';
-import { generateSample } from '@/lib/sample/generate';
+import { generateSample, SAMPLE_END_DATE } from '@/lib/sample/generate';
 import type { AmazonAd, AmazonSale, CoupangPO, Dataset, InventorySnapshot, Product } from '@/types';
 import { computeDashboard } from './dashboard';
 import { DEFAULT_SETTINGS } from './settings';
@@ -70,6 +70,45 @@ describe('computeDashboard', () => {
     expect(trend.at(-1)).toEqual({ week_start: week.start, revenue_krw, profit_krw });
   });
 
+  it('샘플 정산을 최신 종료일부터 보여 주고 각 합계를 센트 단위로 계산한다', () => {
+    const { settlement } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
+
+    expect(settlement).not.toHaveLength(0);
+    expect(settlement[0]?.end).toBe(SAMPLE_END_DATE);
+    for (const { sales_usd, fees_usd, refund_usd, other_usd, total_usd } of settlement) {
+      expect(total_usd).toBe(Math.round((sales_usd + fees_usd + refund_usd + other_usd) * 100) / 100);
+    }
+  });
+
+  it('정산 파일만 있어도 기준일 없는 대시보드에 정산을 요약한다', () => {
+    const model = computeDashboard(dataset({
+      amazon_settlement: [
+        { settlement_id: 'S-1', posted_date: '2026-11-03', sku, amount_type: 'sales', amount_usd: 45.5 },
+        { settlement_id: 'S-1', posted_date: '2026-11-10', sku: null, amount_type: 'refund', amount_usd: -5.5 },
+      ],
+    }), DEFAULT_SETTINGS);
+
+    expect(model).toMatchObject({ base_date: null, week: null, report: null });
+    expect(model.settlement).toEqual([
+      {
+        settlement_id: 'S-1', start: '2026-11-03', end: '2026-11-10',
+        sales_usd: 45.5, fees_usd: 0, refund_usd: -5.5, other_usd: 0, total_usd: 40,
+      },
+    ]);
+  });
+
+  it('샘플 정산 파일을 빼도 리포트 KPI와 SKU 성과, 경고가 같다', () => {
+    const sample = generateSample();
+    const withSettlement = computeDashboard(sample, DEFAULT_SETTINGS);
+    const withoutSettlement = computeDashboard({ ...sample, amazon_settlement: [] }, DEFAULT_SETTINGS);
+
+    expect(withSettlement.report).not.toBeNull();
+    expect(withoutSettlement.report?.current).toEqual(withSettlement.report?.current);
+    expect(withoutSettlement.sku_rows).toEqual(withSettlement.sku_rows);
+    expect(withoutSettlement.warnings).toEqual(withSettlement.warnings);
+    expect(withoutSettlement.settlement).toEqual([]);
+  });
+
   it.each([
     { saleDate: '2026-11-28', adDate: week.end },
     { saleDate: week.end, adDate: '2026-11-28' },
@@ -83,7 +122,13 @@ describe('computeDashboard', () => {
       coupang_po: [order('PO-1', { expected_date: '2026-12-03' })],
     }), DEFAULT_SETTINGS);
 
-    expect(model).toMatchObject({ base_date: week.end, week, trend: [], settlement: [] });
+    expect(model).toMatchObject({ base_date: week.end, week, trend: [] });
+    expect(model.settlement).toEqual([
+      {
+        settlement_id: 'S-1', start: '2026-12-02', end: '2026-12-02',
+        sales_usd: 100, fees_usd: 0, refund_usd: 0, other_usd: 0, total_usd: 100,
+      },
+    ]);
     expect(model.report).toMatchObject({ week, prev_week: prevWeek, previous: null, change: null });
     expect(model.sku_rows).toEqual(model.report?.sku_rows);
     expect(model.summary).toEqual([

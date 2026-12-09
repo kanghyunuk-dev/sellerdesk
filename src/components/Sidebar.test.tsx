@@ -60,6 +60,39 @@ describe('Sidebar', () => {
     expect(screen.getByText('환율 $1 = 1,400원')).toBeInTheDocument();
   });
 
+  it('한 개의 주 메뉴를 모바일에서 가로로 스크롤할 수 있게 배치한다', () => {
+    render(<Sidebar />);
+
+    const aside = screen.getByRole('complementary');
+    const menu = screen.getByRole('navigation', { name: '주 메뉴' });
+
+    expect(aside).toHaveClass('w-full', 'border-b', 'border-neutral-200', 'bg-white', 'md:w-56', 'md:border-b-0', 'md:border-r');
+    expect(screen.getAllByRole('navigation')).toEqual([menu]);
+    expect(screen.getAllByRole('link')).toEqual(within(menu).getAllByRole('link'));
+    expect(screen.getAllByRole('link')).toHaveLength(5);
+    expect(within(menu).getByRole('list')).toHaveClass('flex', 'snap-x', 'overflow-x-auto', 'md:block', 'md:snap-none');
+
+    for (const item of within(menu).getAllByRole('listitem')) {
+      expect(item).toHaveClass('shrink-0', 'whitespace-nowrap');
+      expect(within(item).getByRole('link')).toHaveClass('focus-visible:snap-end');
+    }
+
+    const overviewLink = within(menu).getByRole('link', { name: /개요/ });
+    expect(within(overviewLink).getByText('확인 필요')).toHaveClass('sr-only');
+  });
+
+  it('모바일에서는 제품명만 남기고 부제와 데이터 상태 영역을 숨긴다', () => {
+    render(<Sidebar />);
+
+    expect(screen.getByText('SellerDesk')).toBeVisible();
+    expect(screen.getByText('셀러 운영 대시보드')).toHaveClass('hidden', 'md:block');
+
+    const dataStatus = screen.getByText('샘플 데이터').parentElement!;
+    expect(dataStatus).toHaveClass('hidden', 'md:block');
+    expect(within(dataStatus).getByText('기준일 2026-11-29')).toBeInTheDocument();
+    expect(within(dataStatus).getByText('환율 $1 = 1,400원')).toBeInTheDocument();
+  });
+
   it('루트 경로 밖에서는 개요 메뉴를 비활성으로 표시한다', () => {
     vi.mocked(usePathname).mockReturnValue('/other');
     render(<Sidebar />);

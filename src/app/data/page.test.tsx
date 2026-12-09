@@ -52,7 +52,10 @@ it('샘플 모드에서 제목, 업로드 안내, 보유 데이터 현황, 설�
   expect(upload.compareDocumentPosition(coverage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(coverage.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-  expect(screen.getByText('기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교')).toBeInTheDocument();
+  expect(screen.getByText(
+    (_, element) => element?.textContent === '기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교',
+    { selector: 'header p' },
+  )).toBeInTheDocument();
   const products = within(screen.getByRole('table')).getByRole('row', { name: /상품 마스터/ });
   expect(within(products).getByRole('cell', { name: '12' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '내 데이터 지우기' })).not.toBeInTheDocument();

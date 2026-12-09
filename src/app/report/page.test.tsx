@@ -33,7 +33,10 @@ it('샘플 리포트의 결론부터 메신저용 글까지 순서대로 표시�
   render(<ReportPage />);
 
   expect(screen.getByRole('heading', { name: '주간 리포트', level: 1 })).toBeInTheDocument();
-  expect(screen.getByText('기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교')).toBeInTheDocument();
+  expect(screen.getByText(
+    (_, element) => element?.textContent === '기준일 2026-11-29 · 직전 완성 주 2026-11-23 ~ 2026-11-29 · 전주 11/16~11/22와 비교',
+    { selector: 'header p' },
+  )).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '엑셀 다운로드' })).toBeInTheDocument();
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
     '결론', '① 3줄 요약', '② 결정할 일', '③ KPI (전주 대비)', '④ SKU 상세', '메신저용 글',
@@ -41,8 +44,10 @@ it('샘플 리포트의 결론부터 메신저용 글까지 순서대로 표시�
 
   const headline = within(screen.getByRole('heading', { name: '결론' }).closest('section')!);
   expect(headline.getByText('전주 대비')).toBeInTheDocument();
-  expect(headline.getByText('▲ 23.3%')).toHaveClass('text-emerald-700');
-  expect(headline.getByText('▲ 26.4%')).toBeInTheDocument();
+  const revenueChange = headline.getByText('23.3%', { selector: 'p' });
+  expect(revenueChange).toHaveClass('text-emerald-700');
+  expect(revenueChange).toHaveTextContent(/^▲ 증가 23\.3%$/);
+  expect(headline.getByText('26.4%', { selector: 'p' })).toHaveTextContent(/^▲ 증가 26\.4%$/);
   expect(headline.getByText('3건')).toBeInTheDocument();
   expect(headline.getByText('발주 1')).toBeInTheDocument();
   expect(headline.getByText('광고 축소 1')).toBeInTheDocument();

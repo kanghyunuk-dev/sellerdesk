@@ -21,20 +21,30 @@ interface KpiCardProps {
 }
 
 export function KpiCard({ label, tip, value, change, previousMissing, invert = false, kind }: KpiCardProps) {
-  const changeArrow = formatChangeArrow(change, { invert, points: kind === 'pp' });
-  let changeText = previousMissing ? '전주 데이터 없음' : DASH;
-  let changeColor = previousMissing ? 'text-neutral-500' : 'text-neutral-400';
-
-  if (!previousMissing && changeArrow !== null) {
-    changeText = `${changeArrow.text} 전주 대비`;
-    changeColor = CHANGE_TONE_CLASSES[changeArrow.tone];
-  }
+  const changeArrow = previousMissing ? null : formatChangeArrow(change, { invert, points: kind === 'pp' });
+  const fallbackText = previousMissing ? '전주 데이터 없음' : DASH;
+  const fallbackColor = previousMissing ? 'text-neutral-500' : 'text-neutral-400';
+  const changeColor = changeArrow ? CHANGE_TONE_CLASSES[changeArrow.tone] : fallbackColor;
 
   const valueColor = value === DASH ? 'text-neutral-400' : 'text-neutral-900';
   return (
     <Card title={tip ? <TermTooltip tip={tip}>{label}</TermTooltip> : label}>
-      <p className={`text-2xl font-semibold tabular-nums ${valueColor}`}>{value}</p>
-      <p className={`mt-1 text-xs tabular-nums ${changeColor}`}>{changeText}</p>
+      <p className={`text-lg font-semibold tabular-nums [overflow-wrap:anywhere] max-md:tracking-tighter md:text-2xl ${valueColor}`}>
+        {value}
+      </p>
+      <p className={`mt-1 text-xs tabular-nums ${changeColor}`}>
+        {changeArrow ? (
+          <>
+            {changeArrow.direction && (
+              <>
+                <span aria-hidden="true">{changeArrow.direction === 'increase' ? '▲ ' : '▼ '}</span>
+                <span className="sr-only">{changeArrow.direction === 'increase' ? '증가 ' : '감소 '}</span>
+              </>
+            )}
+            {changeArrow.magnitude} 전주 대비
+          </>
+        ) : fallbackText}
+      </p>
     </Card>
   );
 }

@@ -10,7 +10,9 @@ const decisionLabels: Record<DecisionKind, string> = {
 };
 
 function singleLine(text: string): string {
-  return text.replace(/\s+/g, (whitespace) => /[\r\n]/.test(whitespace) ? ' ' : whitespace);
+  return text
+    .replace(/[\s\u0085]+/g, (whitespace) => /[\r\n\u0085\u2028\u2029\v\f]/.test(whitespace) ? ' ' : whitespace)
+    .trim();
 }
 
 export function toMarkdown(report: WeeklyReport, warnings: readonly string[], comment?: string): string {
@@ -21,8 +23,9 @@ export function toMarkdown(report: WeeklyReport, warnings: readonly string[], co
     : [
       `[결정할 일 ${formatInt(items.length)}건]`,
       ...items.map(({ kind, name, sku, text }) => {
-        const product = name === null ? sku : `${name}(${sku})`;
-        return singleLine(`- ${decisionLabels[kind]} · ${product}: ${text}`);
+        const cleanSku = singleLine(sku);
+        const product = name === null ? cleanSku : `${singleLine(name)}(${cleanSku})`;
+        return `- ${decisionLabels[kind]} · ${product}: ${singleLine(text)}`;
       }),
     ];
 
@@ -42,7 +45,7 @@ export function toMarkdown(report: WeeklyReport, warnings: readonly string[], co
     `SellerDesk 주간 리포트 · ${formatWeek(week)}`,
     '',
     '[3줄 요약]',
-    ...summaryLines(report).map((line) => singleLine(`- ${line}`)),
+    ...summaryLines(report).map((line) => `- ${singleLine(line)}`),
     '',
     ...decisions,
     '',
@@ -54,7 +57,7 @@ export function toMarkdown(report: WeeklyReport, warnings: readonly string[], co
     lines.push('', '[AI 코멘트 (AI 생성 · 수치는 위 목록 기준)]', trimmedComment);
   }
   if (warnings.length > 0) {
-    lines.push('', '[확인이 필요한 데이터]', ...warnings.map((warning) => singleLine(`- ${warning}`)));
+    lines.push('', '[확인이 필요한 데이터]', ...warnings.map((warning) => `- ${singleLine(warning)}`));
   }
 
   return lines.join('\n').replace(/\r\n?/g, '\n').replace(/\n+$/, '');

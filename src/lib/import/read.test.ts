@@ -84,6 +84,23 @@ describe('importFile', () => {
     });
   });
 
+  it('UTF-8 상품 마스터에서 잘못된 바이트만 대체 문자로 읽는다', () => {
+    const nameBytes = [0xec, 0x83, 0x81, 0xed, 0x92, 0x88];
+    const bytes = new Uint8Array([
+      ...encoder.encode('sku,name\r\n007,'), ...nameBytes,
+      ...encoder.encode('\r\n008,'), ...nameBytes, 0xff,
+    ]);
+
+    expect(importFile({ name: salesResult.file_name, bytes })).toEqual({
+      ...salesResult,
+      kind: 'products',
+      rows: [
+        { ...product, name: '상품' },
+        { ...product, sku: '008', name: '상품�' },
+      ],
+    });
+  });
+
   it('헤더의 공백과 대문자를 정리하고 없는 선택 컬럼을 null로 읽는다', () => {
     expect(read(' SKU , Name \n007,코팅 시트', '상품.csv')).toEqual({
       file_name: '상품.csv',

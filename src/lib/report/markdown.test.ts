@@ -53,6 +53,24 @@ describe('toMarkdown', () => {
       .toBe(`- 발주 · ${item.sku}: ${item.text}`);
   });
 
+  it('결론과 상품명 안의 줄바꿈을 공백으로 바꿔 목록 형식을 유지한다', () => {
+    const reorder = [{ ...report.reorder[0], name: '코팅\n시트' }];
+    const multilineReport = { ...report, headline: '성과. \r\n  결정.', reorder };
+    const [item] = decisionItems(multilineReport);
+    const lines = toMarkdown(multilineReport, []).split('\n');
+
+    expect(lines).toContain(`- 발주 · 코팅 시트(${item.sku}): ${item.text}`);
+    expect(lines.filter((line) => line && !line.startsWith('- ') && !line.startsWith('[')))
+      .toEqual(['성과. 결정.', 'SellerDesk 주간 리포트 · 11/23~11/29']);
+  });
+
+  it('결정 항목의 SKU와 세부 문구 안의 줄바꿈을 정리하고 기호는 유지한다', () => {
+    const overdue = [{ ...report.overdue[0], sku: 'A#\r B|', name: '**상품**', po_id: 'PO\n 01' }];
+    const result = toMarkdown({ ...report, overdue }, []);
+
+    expect(result).toMatch(/^- 쿠팡 미납 · \*\*상품\*\*\(A# B\|\): PO 01 미입고 /m);
+  });
+
   it('전주 데이터가 없으면 KPI 네 줄의 증감 자리에 같은 안내를 표시한다', () => {
     const result = toMarkdown({ ...report, previous: null, change: null }, []);
     const [, ...kpiLines] = result.split('\n\n')[3].split('\n');
@@ -78,6 +96,11 @@ describe('toMarkdown', () => {
 
     expect(toMarkdown(report, warnings).split('\n\n').at(-1))
       .toBe(`[확인이 필요한 데이터]\n- ${warnings[0]}\n- ${warnings[1]}`);
+  });
+
+  it('경고 안의 줄바꿈을 공백으로 바꾼다', () => {
+    expect(toMarkdown(report, ['A\r\nB']).split('\n\n').at(-1))
+      .toBe('[확인이 필요한 데이터]\n- A B');
   });
 
   it('앞뒤 공백을 지운 AI 코멘트를 KPI 뒤와 경고 앞에 담는다', () => {

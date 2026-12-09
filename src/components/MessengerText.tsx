@@ -1,16 +1,22 @@
 'use client';
 
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useLayoutEffect, useRef, useState, type JSX } from 'react';
 
 export function MessengerText({ text }: { text: string }): JSX.Element {
   const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [previousText, setPreviousText] = useState(text);
   const resetTimer = useRef<number>(undefined);
   const copyAttempt = useRef(0);
 
-  useEffect(() => () => {
+  if (text !== previousText) {
+    setPreviousText(text);
+    setStatus('idle');
+  }
+
+  useLayoutEffect(() => () => {
     copyAttempt.current += 1;
     window.clearTimeout(resetTimer.current);
-  }, []);
+  }, [text]);
 
   async function copy() {
     const attempt = ++copyAttempt.current;

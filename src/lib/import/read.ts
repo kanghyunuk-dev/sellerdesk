@@ -40,18 +40,24 @@ function detectKind(headerIndexes: ReadonlyMap<string, number>): FileKind | null
   return bestKind;
 }
 
+function decodeCsv(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    try {
+      return new TextDecoder('euc-kr', { fatal: true }).decode(bytes);
+    } catch {
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+  }
+}
+
 export function importFile({ name, bytes }: { name: string; bytes: Uint8Array }): ImportResult {
   try {
     if (!name.toLowerCase().endsWith('.csv')) return fileFailure(name, FILE_ERRORS.notCsv);
     if (bytes.length > MAX_FILE_BYTES) return fileFailure(name, FILE_ERRORS.tooLarge);
 
-    let decoded: string;
-    try {
-      decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    } catch {
-      decoded = new TextDecoder('euc-kr').decode(bytes);
-    }
-    const text = decoded.replace(/^\uFEFF/, '');
+    const text = decodeCsv(bytes).replace(/^\uFEFF/, '');
     const { data, errors: parseErrors } = Papa.parse<string[]>(text, {
       header: false,
       delimiter: ',',

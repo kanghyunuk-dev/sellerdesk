@@ -97,6 +97,39 @@ it('복사 실패 후 다시 눌러 성공하면 실패 안내를 지운다', as
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
+it('복사 실패 후 글이 바뀌면 실패 안내를 지운다', async () => {
+  setClipboard({ writeText: vi.fn().mockRejectedValue(new Error('복사 거부')) });
+  const { rerender } = render(<MessengerText text={reportText} />);
+
+  await clickCopy();
+  expect(screen.getByRole('alert')).toHaveTextContent(failureMessage);
+
+  rerender(<MessengerText text="새 주간 리포트" />);
+
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '복사' })).toBeEnabled();
+});
+
+it('글이 바뀌면 복사 성공 타이머를 정리하고 진행 중이던 복사의 결과를 무시한다', async () => {
+  vi.useFakeTimers();
+  const pendingCopy = Promise.withResolvers<void>();
+  const writeText = vi.fn().mockResolvedValueOnce(undefined).mockReturnValueOnce(pendingCopy.promise);
+  setClipboard({ writeText });
+  const { rerender } = render(<MessengerText text={reportText} />);
+
+  await clickCopy();
+  expect(vi.getTimerCount()).toBe(1);
+  await clickCopy('복사했습니다');
+
+  rerender(<MessengerText text="새 주간 리포트" />);
+  expect(screen.getByRole('button', { name: '복사' })).toBeEnabled();
+  expect(vi.getTimerCount()).toBe(0);
+
+  await act(async () => pendingCopy.resolve());
+  expect(screen.getByRole('button', { name: '복사' })).toBeEnabled();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it('먼저 시작한 복사가 뒤늦게 실패해도 마지막 복사의 성공 표시를 유지한다', async () => {
   vi.useFakeTimers();
   const firstCopy = Promise.withResolvers<void>();

@@ -83,22 +83,32 @@
 - AI 코멘트 안의 기호(`#`, `**`)와 빈 줄은 `cleanComment`가 지운다. 그래서 절 사이에만 빈 줄이 있고 기호 없는 형식이 유지된다.
 
 ## AI 코멘트 (5순위)
-주간 리포트에서 버튼을 눌렀을 때만 만든다. 표의 숫자는 코드가 계산한다. AI는 화면의 목록을 되풀이하지 않고, 이번 주 실적이 왜 그렇게 나왔는지 해석한 뒤 먼저 할 일의 순서와 이유를 근거 값과 함께 쓴다. 근거 값은 코드가 만든 표시 글을 그대로 옮겨 쓰고, 입력에 없는 숫자는 라우트가 막는다.
+주간 리포트에서 버튼을 눌렀을 때만 만든다. 표의 숫자는 코드가 계산한다. AI는 화면의 목록을 되풀이하지 않고, 이번 주 실적이 왜 그렇게 나왔는지 해석한 뒤 할 일마다 지금 급한 이유를 쓴다. 할 일의 순서·SKU·할 일 이름·수량은 코드가 정하고(아래 "할 일 줄"), 근거 값은 코드가 만든 표시 글을 그대로 옮겨 쓴다. 입력에 없는 숫자와 할 일 줄이 어긋난 응답은 라우트가 막는다. 말투는 존댓말 평서문("~습니다", `docs/UX_GUIDE.md`)이고 한 문장에 한 가지 내용만 쓴다.
 
 ### AI 입력 (`toAiInput(report, trend)`)
 키는 영어이고 값은 모두 화면 표기 글(`lib/format`)이다. 계산할 수 없는 값은 `—`다.
 - `week`, `prev_week`: `formatWeek`(`11/23~11/29`).
 - `kpis`: 6행을 이 순서로 둔다. 매출, 아마존 매출, 쿠팡 매출, 순이익, 마진율, 광고비. 각 `{ label, current, previous, change }`. `label`은 앞의 한글 이름 그대로다. `current`·`previous`는 `formatKrw`(마진율은 `formatPercent`)다. 전주 데이터가 없으면(`report.previous === null`) `previous`·`change`는 `—`다. `change`는 아래 "증감 글"이다(매출·순이익·광고비는 `report.change`의 비율, 마진율은 `margin_pp`, 아마존·쿠팡 매출은 같은 식으로 계산한 비율).
-- `trend`: 추세(`model.trend`)의 마지막 6주를 오래된 주부터. 각 `{ week, revenue, profit }`. `week`는 `formatWeek({ start: week_start, end: addDays(week_start, 6) })`, 나머지는 `formatKrw`다.
+- `trend`: 추세(`model.trend`)의 마지막 6주를 오래된 주부터. 각 `{ week, revenue, amazon_revenue, coupang_revenue, profit }`. `week`는 `formatWeek({ start: week_start, end: addDays(week_start, 6) })`, 나머지는 `formatKrw`(`revenue_krw`, `amazon_revenue_krw`, `coupang_revenue_krw`, `profit_krw`)다. 이유: 쿠팡 매출은 쿠팡 물류센터에 입고된 주에만 잡혀 입고 간격대로 오르내린다(샘플은 2주마다). 채널을 나누지 않으면 AI가 입고 주를 "쿠팡 매출이 새로 발생해 성장했다"로 잘못 읽는다(2026-12-10 시험).
 - `movers`: 전주보다 순이익이 많이 바뀐 SKU 최대 5개. 전주 데이터가 없으면 빈 목록이다.
   - 이번 주 `report.sku_rows`와 전주 `report.prev_sku_rows`의 SKU를 합친다. 한쪽에 행이 없으면 그쪽의 매출·순이익·광고비는 0으로 보고, 마진율·ACoS·손익분기 ACoS는 `—`로 둔다.
   - 행이 있는 쪽의 `profit_krw`가 `null`이면 뺀다. 순이익 차이(이번 주 − 전주)가 0이어도 뺀다.
   - 순이익 차이의 절댓값이 큰 순서, 같으면 SKU 코드 순서(`compareText`)다.
-  - 각 `{ sku, profit_change, revenue, prev_revenue, revenue_change, profit, prev_profit, margin, prev_margin, amazon_revenue, coupang_revenue, ad_spend, prev_ad_spend, acos, break_even_acos }`. 금액(원)은 `formatKrw`, 비율은 `formatPercent`, 광고비는 `formatUsd`다. `profit_change`는 금액 증감 글, `revenue_change`는 비율 증감 글이다. `amazon_revenue`·`coupang_revenue`·`acos`·`break_even_acos`는 이번 주 값이다.
-- `reorder`: `report.reorder` 순서로 앞 5개. 각 `{ sku, status, available, inbound, daily_demand, days_of_cover, lead_time, threshold, suggested_qty, moq }`. `status`는 `stockout` → `품절`, `risk` → `품절 위험`. 개수는 `formatInt`, `daily_demand`는 `formatDecimal1`, 일수(`days_of_cover`, `lead_time_days`, `threshold_days`)는 `formatDays`다.
-- `ad_loss`: `report.ad_loss` 순서로 앞 5개. 각 `{ sku, acos, break_even_acos, ad_spend, ad_sales, revenue, profit, margin }`. `ad_spend`·`ad_sales`는 `formatUsd(ad_spend_usd·ad_sales_usd)`, `revenue`·`profit`은 `formatKrw`, 비율은 `formatPercent`다.
-- `overdue`: `report.overdue` 순서로 앞 5개. 각 `{ sku, expected_date, confirmed_qty, received_qty, shortfall_qty, days_overdue }`. `expected_date`는 `YYYY-MM-DD` 그대로, 개수는 `formatInt`, `days_overdue`는 `formatDays`다.
+  - 각 `{ sku, profit_change, revenue, prev_revenue, revenue_change, profit, prev_profit, margin, prev_margin, amazon_revenue, coupang_revenue, ad_spend, prev_ad_spend, acos, break_even_acos, amazon_profit_change, coupang_profit_change }`. 금액(원)은 `formatKrw`, 비율은 `formatPercent`, 광고비는 `formatUsd`다. `profit_change`는 금액 증감 글, `revenue_change`는 비율 증감 글이다. `amazon_revenue`·`coupang_revenue`·`acos`·`break_even_acos`는 이번 주 값이다.
+  - `amazon_profit_change`·`coupang_profit_change`: 채널별 순이익(`amazon_profit_krw`·`coupang_profit_krw`)의 금액 증감 글. 한쪽에 행이 없으면 그쪽 값은 0이고, 행이 있는데 그 값이 `null`이면 `—`다. 이유: 순이익 변화가 쿠팡 입고 때문인지 아마존에서 실제로 달라진 것인지 AI가 구분하게 한다.
+- `actions`: 이번 주 할 일 최대 3개. `report.reorder`, `report.ad_loss`, `report.overdue`를 이 순서로 이어 붙인 뒤 앞 3개다. 결정할 일·확인 필요와 같은 순서다(품절 > 품절 위험 > 광고 손실 > 쿠팡 미납). 각 항목은 `kind`에 따라 아래 키만 가진다. 이유: AI에게 순서를 맡기면 매번 달랐고, 4개를 주면 4줄을 쓰거나 문장을 끝맺지 않았다(2026-12-10 시험).
+  - `kind: '발주'`: `{ kind, sku, status, available, inbound, daily_demand, days_of_cover, lead_time, suggested_qty, stockout_outlook }`. `status`는 `stockout` → `품절`, `risk` → `품절 위험`. 개수는 `formatInt`, `daily_demand`는 `formatDecimal1`, 일수(`days_of_cover`, `lead_time_days`)는 `formatDays`다. 발주 기준 일수와 최소 발주량은 넣지 않는다. 이유: AI가 "리드타임 40일보다 발주 기준 일수 54일이 부족한"처럼 뜻을 섞어 썼다.
+  - `stockout_outlook`(품절 전망): `days_of_cover`나 `lead_time_days`가 `null`이면 `—`. 아니면 `소진 = floor(days_of_cover)`로 두고, `소진 < lead_time_days`이면 `오늘 발주해도 약 ${formatInt(lead_time_days − 소진)}일 품절`, 아니면 `오늘 발주하면 품절 전 입고`. 화면의 소진 예상(`formatDays`는 내림)과 같은 값으로 빼서 `9일`·`40일`과 `약 31일`이 맞게 한다. 예: 샘플 `OF-LAM20`은 `오늘 발주해도 약 31일 품절`. 이유: 일수만 주면 AI가 "지금 발주하지 않으면 품절", "발주해서 품절을 예방"처럼 뜻을 바꿔 읽었다.
+  - `kind: '광고 축소'`: `{ kind, sku, acos, break_even_acos, ad_spend, prev_ad_spend, ad_loss, revenue_change, margin }`. `ad_spend`는 `formatUsd(ad_spend_usd)`, `prev_ad_spend`는 전주 같은 SKU 행(`prev_sku_rows`)의 `formatUsd(ad_spend_usd)`(행이 없으면 `$0.00`), 비율은 `formatPercent`다. `revenue_change`는 `movers`와 같은 방식의 매출 비율 증감 글이다(전주 행이 없으면 전주 매출 0이라 `—`).
+  - `ad_loss`(광고 손실): 광고 매출에서 이번 주에 잃은 금액 = 광고비 − 광고 매출 × 손익분기 ACoS. 원으로는 `ad_spend_krw × (1 − break_even_acos ÷ acos)`이고, `acos`가 `null`(광고 매출 0)이면 `ad_spend_krw` 전액, `break_even_acos`가 `null`이면 `—`다. `formatKrw`로 쓴다. 환율을 다시 곱하지 않고 `ad_spend_krw`에서 구한다. 예: 샘플 `AR-PST48`은 `236,462원`.
+  - `kind: '쿠팡 미납'`: `{ kind, sku, expected_date, confirmed_qty, received_qty, shortfall_qty, days_overdue }`. `expected_date`는 `formatShortDate`(`11/25`), 개수는 `formatInt`, `days_overdue`는 `formatDays`다. 이유: 화면과 같은 날짜 표기로 보내야 AI가 날짜를 바꿔 쓰다 숫자 확인에 걸리지 않는다.
 - 상품명, 경고, 원본 행은 넣지 않는다. 서버로 가는 사용자 값은 SKU 코드뿐이다.
+
+값 모양(라우트 검증): 라우트는 `sku`, `label`, `kind`, `status` 밖의 값 글을 30자 이하이면서 아래 모양 중 하나일 때만 받는다. `toAiInput`이 만드는 값은 모두 이 모양이다. 이유: 공개 라우트라 값 칸에 지시문을 넣어 무료 한도로 Gemini를 쓰게 할 수 있다. 화면 표기 글은 숫자와 단위뿐이다.
+- 글 그대로: `—`, `변화 없음`, `1일 미만`, `오늘 발주하면 품절 전 입고`, `오늘 발주해도 약 <수>일 품절`
+- 날짜 `M/D`, 주 `M/D~M/D`
+- 수: `-`(선택), `$`(선택), 쉼표 천 단위 숫자(소수 선택), 단위 `원`·`%p`·`%`·`일` 중 하나(선택), 그 뒤 ` 증가`·` 감소`·` 상승`·` 하락` 중 하나(선택). 예: `24,825,330원`, `-548,253원`, `$467.84`, `16.2`, `65.0%`, `0.9%p 상승`, `734,768원 증가`
+- 정규식: `^(—|변화 없음|1일 미만|오늘 발주하면 품절 전 입고|오늘 발주해도 약 \d{1,3}(,\d{3})*일 품절|\d{1,2}/\d{1,2}(~\d{1,2}/\d{1,2})?|-?\$?\d{1,3}(,\d{3})*(\.\d+)?(원|%p|%|일)?( (증가|감소|상승|하락))?)$`
 
 증감 글:
 - 비율: (이번 주 − 전주) ÷ |전주|. 전주가 0이거나 어느 쪽이든 `null`이면 `—`. `formatPercent(|비율|)`가 `0.0%`이면 `변화 없음`, 늘면 `23.3% 증가`, 줄면 `0.1% 감소`.
@@ -107,23 +117,56 @@
 - 이유: AI가 부호와 "감소"를 겹쳐 쓰지 않고(`-441,588원 감소`), 글을 그대로 옮겨도 문장이 되게 한다.
 
 ### AI에게 주는 지시 (`services/gemini`)
-- 시스템 지시에 다음을 적는다.
-  - 역할: 아마존 미국·쿠팡 로켓배송 셀러 운영팀의 주간 리포트에 붙는 AI 코멘트를 쓴다. 화면에는 이미 KPI 표, 3줄 요약, 결정할 일 목록(발주·광고 축소·쿠팡 미납)이 있다. 그 목록을 다시 나열하지 말고, 화면만으로는 보이지 않는 해석과 우선순위를 쓴다.
-  - 입력: JSON이고 값은 모두 화면에 보이는 그대로의 글이다. `—`는 계산할 수 없는 값이다. `kpis`는 이번 주·전주·증감, `trend`는 최근 주별 매출·순이익(오래된 주부터), `movers`는 전주보다 순이익이 많이 바뀐 SKU, `reorder`·`ad_loss`·`overdue`는 결정할 일(발주가 필요한 품절·품절 위험, 광고 손실, 쿠팡 미납)이다.
-  - 쓸 것: 첫 문단 2~3문장으로 이번 주 실적이 왜 이렇게 나왔는지 해석한다. 채널별 매출, `movers`, `trend`를 이어서 어느 채널과 어느 SKU가 변화를 만들었는지 밝힌다. 이어서 `1. `, `2. `, `3. `으로 시작하는 줄 2~3개에 이번 주에 먼저 할 일을 급한 순서대로 쓴다. 각 줄에는 무엇을 할지와 그 이유를 근거 값과 함께 한두 문장으로 쓰고, 왜 그 순서인지(품절까지 남은 날과 리드타임, 손실 규모 등)가 드러나게 한다. 할 일이 없으면 번호 줄을 쓰지 않는다.
-  - 숫자: 입력에 있는 글을 글자 그대로 옮겨 쓴다(쉼표, 단위, `%p`, `$`, "증가"·"감소" 포함). 값끼리 더하거나 빼거나 비율을 새로 계산하지 않고, 반올림하거나 단위를 바꾸지 않는다. 입력에 없는 숫자(개수를 센 수 포함)는 쓰지 않는다.
-  - 이름: 입력의 영어 키 이름(`acos`, `days_of_cover`, `movers` 등)을 글에 쓰지 않고 우리말로 부른다. `acos` ACoS, `break_even_acos` 손익분기 ACoS, `ad_spend` 광고비, `ad_sales` 광고 매출, `available` 가용 재고, `inbound` 입고 예정, `daily_demand` 하루 판매량, `days_of_cover` 소진 예상, `lead_time` 리드타임, `threshold` 발주 기준 일수, `suggested_qty` 제안 발주량, `moq` 최소 발주량, `expected_date` 입고 예정일, `confirmed_qty` 확정 수량, `received_qty` 입고 수량, `shortfall_qty` 부족 수량, `days_overdue` 지연 일수, `revenue` 매출, `profit` 순이익, `margin` 마진율. `movers`·`kpis`·`trend` 같은 묶음 이름도 쓰지 않는다. 이유: 2026-12-10 확인에서 이름표가 없으면 `days_of_cover가 9일`처럼 키 이름을 그대로 썼다.
-  - 쓰지 말 것: SKU는 코드로만 부른다. 입력에 없는 SKU나 사실(계절, 시장, 경쟁사, 고객 반응 등)을 추측해 쓰지 않는다. 제목·굵게·글머리표 같은 마크다운, 인사말, 맺음말을 쓰지 않는다(번호 줄의 `1. `만 쓴다). 전체 8줄 이하.
-- 사용자 메시지는 `JSON.stringify(input)` 하나다.
-- 이유: 화면에 있는 목록을 문장으로 되풀이하면 쓸모가 없다. AI만 할 수 있는 일은 여러 숫자를 이어 원인과 순서를 설명하는 것이다. 근거 값은 코드가 만든 글을 옮겨 쓰게 하고, 아래 "숫자 확인"으로 입력에 없는 숫자를 막는다.
+- 시스템 지시는 아래 원문 그대로다(`SYSTEM_INSTRUCTION`). 사용자 메시지는 `JSON.stringify(input)` 하나다.
+
+```text
+아마존 미국·쿠팡 로켓배송 셀러 운영팀이 매주 보는 리포트에 붙는 AI 코멘트를 쓴다.
+화면에는 이미 KPI 표, 3줄 요약, 결정할 일 목록이 있다. 표의 숫자를 다시 나열하지 말고, 화면만 봐서는 알기 어려운 해석과 할 일이 급한 이유를 쓴다.
+
+입력은 JSON이고 값은 모두 화면에 보이는 그대로의 글이다. "—"는 계산할 수 없는 값이다.
+- kpis: 이번 주·전주 값과 증감.
+- trend: 최근 주별 매출(아마존·쿠팡 나눠서)과 순이익, 오래된 주부터.
+- movers: 전주보다 순이익이 많이 바뀐 SKU 몇 개(전체 SKU가 아니다). amazon_profit_change와 coupang_profit_change는 그 변화가 어느 채널에서 왔는지 보여 준다.
+- actions: 이번 주에 가장 급한 할 일(최대 3개). 이미 급한 순서로 정렬되어 있다. kind는 발주, 광고 축소, 쿠팡 미납이다. stockout_outlook은 프로그램이 계산한 품절 전망이다. ad_loss는 광고 매출에서 이번 주에 잃은 금액이다.
+
+쓸 내용:
+1. 해석 2~3문장. 결론부터 쓴다.
+- 먼저 trend의 채널별 매출을 보고 이번 주 변화가 되풀이되는 흐름인지 판단한다. 쿠팡 매출은 쿠팡 물류센터에 입고된 주에만 잡혀서, 입고 간격에 따라 매출이 오르내린다. 되풀이되는 흐름이면 그렇다고 쓰고, 새로 생긴 매출이나 성장·급감처럼 쓰지 않는다.
+- 다음으로 movers에서 이번 주에만 달라진 점을 찾는다. 쿠팡 입고 때문에만 바뀐 SKU는 코드를 나열하지 말고 "여러 상품"처럼 묶어 말한다. 해석 부분에 쓰는 SKU 코드는 2개 이하로 한다. 아마존 쪽에서 크게 달라진 SKU가 있으면, 입력에서 원인이 보일 때만(예: 매출은 그대로인데 광고비가 늘었다) 그 값과 함께 쓴다.
+2. 번호 줄. actions를 주어진 순서대로 "1. ", "2. ", "3. "으로 시작하는 줄에 하나씩 쓴다. actions 개수만큼만 쓰고 순서를 바꾸지 않는다.
+- 프로그램이 번호 뒤에 SKU와 할 일(예: "<SKU> <수량>개 발주 —")을 붙인다. 그러므로 번호 다음에는 SKU 코드, 주어("상품은"), 할 일을 쓰지 말고 이 일이 지금 급한 이유만 쓴다.
+- 이유는 "~니다."로 끝나는 완전한 문장 한두 개로 쓰고, 근거 값은 한두 개만 쓴다. 명사나 숫자로 끝내지 않는다. 예: "1. 오늘 발주해도 약 ○일 품절이 예상됩니다." 발주는 stockout_outlook을 그대로 옮겨 쓴다("오늘 발주하면 품절 전 입고"이면 "오늘 발주하면 품절 전에 입고됩니다."). 광고 축소는 ad_loss와 ACoS를 쓴다. 쿠팡 미납은 부족 수량과 지연 일수를 쓴다.
+- actions가 비면 번호 줄을 쓰지 않는다.
+
+말투와 문장:
+- 존댓말로 쓴다. 모든 문장은 "~했습니다.", "~입니다.", "~예상됩니다."처럼 "니다."로 끝낸다.
+- 한 문장에는 한 가지 내용만 담고 짧게 쓴다. "~했고", "~하며", "~하므로"로 여러 내용을 길게 잇지 않는다.
+
+정확성:
+- 숫자는 입력에 있는 글을 글자 그대로 옮겨 쓴다(쉼표, 단위, %p, $, "약", "증가"·"감소" 포함). 값끼리 더하거나 빼거나 비율을 새로 계산하지 않고, 반올림하거나 단위를 바꾸지 않는다. 입력에 없는 숫자(개수를 센 수 포함)는 쓰지 않는다.
+- 금액이나 수량을 "5백만 원대"처럼 줄이거나 어림해 쓰지 않는다.
+- 입력에서 확인할 수 없는 원인, 사실, 할 일(계절, 시장, 경쟁사, 고객 반응, 담당자나 센터에 문의하기 등)을 쓰지 않는다.
+- stockout_outlook이 "오늘 발주해도 … 품절"이면, 발주로 품절을 막거나 예방할 수 있다고 쓰지 않는다.
+- "모든", "모두", "전부"처럼 입력 전체를 단정하는 말을 쓰지 않는다.
+- 입력의 영어 키 이름을 글에 쓰지 않는다. 우리말로 부른다: acos는 ACoS, break_even_acos는 손익분기 ACoS, ad_spend는 광고비, prev_ad_spend는 전주 광고비, ad_loss는 광고 손실, available은 가용 재고, inbound는 입고 예정, daily_demand는 하루 판매량, days_of_cover는 소진 예상, lead_time은 리드타임, suggested_qty는 제안 발주량, expected_date는 입고 예정일, confirmed_qty는 확정 수량, received_qty는 입고 수량, shortfall_qty는 부족 수량, days_overdue는 지연 일수, revenue는 매출, revenue_change는 매출 증감, amazon_revenue는 아마존 매출, coupang_revenue는 쿠팡 매출, profit은 순이익, margin은 마진율. movers, kpis, trend, actions, stockout_outlook 같은 이름도 쓰지 않는다.
+- SKU는 코드로만 부르고 앞뒤에 "SKU"를 붙이지 않는다.
+- 제목, 굵게, 글머리표 같은 마크다운과 인사말, 맺음말을 쓰지 않는다. 번호 줄의 "1. "만 쓴다.
+- 전체 6줄 이하로 쓴다.
+```
+
+- 이유: 화면에 있는 목록을 문장으로 되풀이하면 쓸모가 없다. AI만 할 수 있는 일은 여러 숫자를 이어 원인을 설명하는 것이다. 근거 값은 코드가 만든 글을 옮겨 쓰게 하고, 아래 "숫자 확인"과 "할 일 줄"로 막는다.
+- 2026-12-10 시험(`gemini-3.5-flash-lite`, 샘플 주·쿠팡 입고가 없는 주·품절 SKU를 더한 주): 이 지시로 해석은 쿠팡 격주 흐름을 짚었고, 할 일 줄은 16번 모두 순서·SKU가 맞고 "니다."로 끝났다. 남은 실패는 금액을 "5백만 원대"로 어림한 것(숫자 확인에서 막힘)과 해석 문장의 낱말 실수("격주"를 "격년")였다. 예시는 실제 SKU·숫자 대신 `<SKU>`·`○`로 둔다. 이유: AI가 예시 숫자를 베껴 쓰지 않게 한다.
 
 ### 응답 정리 (`cleanComment(text)`)
 라우트가 응답하기 전에, 그리고 `toMarkdown`이 메신저용 글에 넣기 전에 같은 함수로 정리한다.
 1. 줄 구분 문자(CRLF, CR, LF, U+0085·U+2028·U+2029, `\v`, `\f`)를 LF로 바꾼다.
 2. 줄마다 앞뒤 공백을 지운다. 맨 앞의 `#`(여러 개)와 그 뒤 공백을 지운다. 맨 앞의 `* `·`• `는 `- `로 바꾼다. 줄 안의 `**`·`__`·`` ` ``는 지운다. 번호 줄의 `1. `은 그대로 둔다.
-3. 빈 줄을 모두 뺀다(문단 사이의 빈 줄 포함). 남은 줄은 LF로 잇는다.
-4. 결과가 빈 글이면 라우트는 실패(502)로 본다.
+3. 번호 줄(`1. `·`1) `처럼 숫자와 `.`·`)`, 공백으로 시작하는 줄)이 아닌 줄은 `다.` 뒤의 공백에서 나눠 한 문장을 한 줄로 만든다. 번호 줄은 나누지 않는다(할 일 한 줄에 이유가 두 문장일 수 있다). 이유: 해석 문장이 한 줄로 이어지면 읽기 어렵다(2026-12-10 사용자 확인).
+4. 빈 줄을 모두 뺀다(문단 사이의 빈 줄 포함). 남은 줄은 LF로 잇는다.
+5. 결과가 빈 글이면 라우트는 실패(502)로 본다.
+- 같은 글을 다시 정리해도 결과가 같다(메신저용 글·엑셀이 저장된 코멘트를 다시 정리한다).
 - 예: `## 요약\n\n**OF-LAM20**을 먼저 발주하세요.\n\n* AR-PST48 광고 축소` → `요약\nOF-LAM20을 먼저 발주하세요.\n- AR-PST48 광고 축소`
+- 예: `매출이 줄었습니다. 쿠팡 입고가 없는 주입니다.\n1. 오늘 발주해도 약 31일 품절이 예상됩니다. 리드타임이 40일입니다.` → `매출이 줄었습니다.\n쿠팡 입고가 없는 주입니다.\n1. 오늘 발주해도 약 31일 품절이 예상됩니다. 리드타임이 40일입니다.`
 
 ### 숫자 확인 (`findUnknownNumbers(comment, input)`)
 라우트가 `cleanComment` 다음에 확인한다. 입력에 없는 숫자가 하나라도 있으면 실패(502)로 보고, 서버 로그에 `unknown_number`와 그 숫자(앞 10개)를 남긴다.
@@ -133,6 +176,20 @@
 4. 허용 목록에 없는 숫자를 나온 순서대로 중복 없이 돌려준다.
 - 예: 입력에 `24,825,330원`, `23.3% 증가`가 있으면 `매출이 23.3% 증가한 24,825,330원` → `[]`, `매출이 25% 늘었다` → `["25"]`.
 - 한계: 입력에 있는 숫자를 다른 자리에 잘못 옮긴 것은 잡지 못한다. 그래서 "수치는 위 표 기준"을 함께 보여 준다.
+
+### 할 일 줄 (`actionLinesMatch(comment, input)`, `withActionHeads(comment, actions)`)
+라우트가 숫자 확인 다음에 확인하고, 통과하면 머리를 붙여 응답한다. 번호 줄은 숫자와 `.`·`)`, 공백으로 시작하는 줄(`1. `, `1) `)이다.
+- `actionLinesMatch(comment, input): boolean`: 다음을 모두 만족하면 `true`.
+  1. 번호 줄 수가 `input.actions.length`와 같다(할 일이 없으면 번호 줄도 없다).
+  2. 번호 줄은 코멘트 끝에 모여 있다. 첫 번호 줄 뒤에 번호 줄이 아닌 줄이 없다.
+  3. k번째 번호 줄 안의 SKU(입력의 모든 SKU를 아래 "상품명 붙이기"의 "SKU로 보는 곳" 규칙으로 찾은 것)가 모두 `actions[k].sku`다. SKU가 없는 줄은 괜찮다.
+  - `false`면 라우트는 502로 보고 서버 로그에 `action_mismatch`를 남긴다. 이유: 2026-12-10 시험에서 순서를 정해 줘도 AI가 1번 줄에 바로 앞 문단의 비슷한 SKU(`OF-LAM20` 자리에 `OF-LAM100`)를 썼다(6번 중 3번). 숫자 확인으로는 잡히지 않는다.
+- `withActionHeads(comment, actions): string`: k번째 번호 줄을 `${k+1}. ${머리} — ${이유}`로 바꾼다.
+  - 머리: 발주 `<sku> <suggested_qty>개 발주`(`suggested_qty`가 `—`이면 `<sku> 발주`), 광고 축소 `<sku> 광고 축소`, 쿠팡 미납 `<sku> 쿠팡 입고 일정 확인`.
+  - 이유: 번호를 뗀 줄. 맨 앞이 그 줄의 SKU이고 뒤에 조사(`은`·`는`·`이`·`가`·`의`)가 붙거나 바로 공백이면, 그 SKU·조사와 뒤 공백을 지운다(머리와 겹치지 않게).
+  - 번호 줄이 아닌 줄은 그대로 둔다. 번호는 1부터 다시 매긴다.
+  - 예: actions `[{ kind: '발주', sku: 'OF-LAM20', suggested_qty: '1,468', … }]`, 줄 `1. OF-LAM20은 오늘 발주해도 약 31일 품절이 예상됩니다.` → `1. OF-LAM20 1,468개 발주 — 오늘 발주해도 약 31일 품절이 예상됩니다.`
+- 이유: 할 일 이름과 수량은 결정할 일과 같은 사실이라 AI가 다시 쓸 까닭이 없다. 코드가 쓰면 SKU를 헷갈리거나 "센터에 문의하세요" 같은 할 일을 지어낼 수 없다. AI는 지금 급한 이유만 쓴다. 머리를 코드가 쓰자 시험 16번 모두 순서·SKU가 맞았다.
 
 ### 상품명 붙이기 (`productNames(report)`, `withProductNames(comment, names)`)
 상품명은 서버로 보내지 않는다. 브라우저가 라우트의 응답을 받은 뒤, 코멘트를 저장하기 전에 붙인다.

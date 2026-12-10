@@ -1,12 +1,14 @@
 import {
-  DASH, formatChangeArrow, formatDays, formatDecimal1, formatInt, formatKrw, formatPercent, formatUsd, formatWeek,
+  DASH, formatChangeArrow, formatDays, formatDecimal1, formatInt, formatKrw,
+  formatPercent, formatShortDate, formatUsd, formatWeek,
 } from '@/lib/format';
 import { addDays } from '@/lib/metrics/period';
 import { compareText } from '@/lib/metrics/reorder';
 import { changeRate } from '@/lib/metrics/sku';
-import type { AiInput, TrendPoint, WeeklyReport } from '@/types';
+import type { AiAction, AiInput, ReorderRow, SkuRow, TrendPoint, WeeklyReport } from '@/types';
 
-const MAX_AI_ITEMS = 5;
+const MAX_AI_MOVERS = 5;
+const MAX_AI_ACTIONS = 3;
 const MAX_TREND_WEEKS = 6;
 
 function percentChange(change: number | null | undefined, points = false): string {
@@ -23,6 +25,10 @@ function krwChange(changeKrw: number): string {
   if (magnitude === DASH) return DASH;
   if (magnitude === '0원') return '변화 없음';
   return `${magnitude} ${changeKrw > 0 ? '증가' : '감소'}`;
+}
+
+function channelProfitChange(currentKrw: number | null = 0, previousKrw: number | null = 0): string {
+  return currentKrw === null || previousKrw === null ? DASH : krwChange(currentKrw - previousKrw);
 }
 
 function moneyKpi(
@@ -54,11 +60,10 @@ function kpiRows(report: WeeklyReport): AiInput['kpis'] {
   ];
 }
 
-function moversOf(report: WeeklyReport): AiInput['movers'] {
+function moversOf(report: WeeklyReport, previousBySku: ReadonlyMap<string, SkuRow>): AiInput['movers'] {
   if (report.previous === null) return [];
 
   const currentBySku = new Map(report.sku_rows.map((row) => [row.sku, row]));
-  const previousBySku = new Map(report.prev_sku_rows.map((row) => [row.sku, row]));
   const skus = new Set([...currentBySku.keys(), ...previousBySku.keys()]);
   const movers = [];
   for (const sku of skus) {
@@ -73,7 +78,7 @@ function moversOf(report: WeeklyReport): AiInput['movers'] {
 
   return movers
     .sort((a, b) => Math.abs(b.profitChangeKrw) - Math.abs(a.profitChangeKrw) || compareText(a.sku, b.sku))
-    .slice(0, MAX_AI_ITEMS)
+    .slice(0, MAX_AI_MOVERS)
     .map(({ sku, current, previous, profitKrw, previousProfitKrw, profitChangeKrw }) => {
       const revenueKrw = current?.revenue_krw ?? 0;
       const previousRevenueKrw = previous?.revenue_krw ?? 0;
@@ -94,22 +99,35 @@ function moversOf(report: WeeklyReport): AiInput['movers'] {
         prev_ad_spend: formatUsd(previous?.ad_spend_usd ?? 0),
         acos: formatPercent(current?.acos),
         break_even_acos: formatPercent(current?.break_even_acos),
+        amazon_profit_change: channelProfitChange(current?.amazon_profit_krw, previous?.amazon_profit_krw),
+        coupang_profit_change: channelProfitChange(current?.coupang_profit_krw, previous?.coupang_profit_krw),
       };
     });
 }
 
-export function toAiInput(report: WeeklyReport, trend: TrendPoint[]): AiInput {
-  return {
-    week: formatWeek(report.week),
-    prev_week: formatWeek(report.prev_week),
-    kpis: kpiRows(report),
-    trend: trend.slice(-MAX_TREND_WEEKS).map((point) => ({
-      week: formatWeek({ start: point.week_start, end: addDays(point.week_start, 6) }),
-      revenue: formatKrw(point.revenue_krw),
-      profit: formatKrw(point.profit_krw),
-    })),
-    movers: moversOf(report),
-    reorder: report.reorder.slice(0, MAX_AI_ITEMS).map((row) => ({
+function stockoutOutlook({ days_of_cover: daysOfCover, lead_time_days: leadTime }: ReorderRow): string {
+  if (daysOfCover === null || leadTime === null) return DASH;
+
+  const cover = Math.floor(daysOfCover);
+  return cover < leadTime
+    ? `오늘 발주해도 약 ${formatInt(leadTime - cover)}일 품절`
+    : '오늘 발주하면 품절 전 입고';
+}
+
+function adLossKrw({ ad_spend_krw: spendKrw, acos, break_even_acos: breakEvenAcos }: SkuRow): number | null {
+  if (acos === null) return spendKrw;
+  if (breakEvenAcos === null || acos === 0) return null;
+  return spendKrw * (1 - breakEvenAcos / acos);
+}
+
+function actionsOf(report: WeeklyReport, previousBySku: ReadonlyMap<string, SkuRow>): AiAction[] {
+  const reorder = report.reorder.slice(0, MAX_AI_ACTIONS);
+  const adLoss = report.ad_loss.slice(0, MAX_AI_ACTIONS - reorder.length);
+  const overdue = report.overdue.slice(0, MAX_AI_ACTIONS - reorder.length - adLoss.length);
+
+  return [
+    ...reorder.map<AiAction>((row) => ({
+      kind: '발주',
       sku: row.sku,
       status: row.status === 'stockout' ? '품절' : '품절 위험',
       available: formatInt(row.available),
@@ -117,28 +135,51 @@ export function toAiInput(report: WeeklyReport, trend: TrendPoint[]): AiInput {
       daily_demand: formatDecimal1(row.daily_demand),
       days_of_cover: formatDays(row.days_of_cover),
       lead_time: formatDays(row.lead_time_days),
-      threshold: formatDays(row.threshold_days),
       suggested_qty: formatInt(row.suggested_qty),
-      moq: formatInt(row.moq),
+      stockout_outlook: stockoutOutlook(row),
     })),
-    ad_loss: report.ad_loss.slice(0, MAX_AI_ITEMS).map((row) => ({
+    ...adLoss.map<AiAction>((row) => {
+      const previous = previousBySku.get(row.sku);
+      return {
+        kind: '광고 축소',
+        sku: row.sku,
+        acos: formatPercent(row.acos),
+        break_even_acos: formatPercent(row.break_even_acos),
+        ad_spend: formatUsd(row.ad_spend_usd),
+        prev_ad_spend: formatUsd(previous?.ad_spend_usd ?? 0),
+        ad_loss: formatKrw(adLossKrw(row)),
+        revenue_change: percentChange(changeRate(row.revenue_krw, previous?.revenue_krw ?? 0)),
+        margin: formatPercent(row.margin),
+      };
+    }),
+    ...overdue.map<AiAction>((row) => ({
+      kind: '쿠팡 미납',
       sku: row.sku,
-      acos: formatPercent(row.acos),
-      break_even_acos: formatPercent(row.break_even_acos),
-      ad_spend: formatUsd(row.ad_spend_usd),
-      ad_sales: formatUsd(row.ad_sales_usd),
-      revenue: formatKrw(row.revenue_krw),
-      profit: formatKrw(row.profit_krw),
-      margin: formatPercent(row.margin),
-    })),
-    overdue: report.overdue.slice(0, MAX_AI_ITEMS).map((row) => ({
-      sku: row.sku,
-      expected_date: row.expected_date,
+      expected_date: formatShortDate(row.expected_date),
       confirmed_qty: formatInt(row.confirmed_qty),
       received_qty: formatInt(row.received_qty),
       shortfall_qty: formatInt(row.shortfall_qty),
       days_overdue: formatDays(row.days_overdue),
     })),
+  ];
+}
+
+export function toAiInput(report: WeeklyReport, trend: TrendPoint[]): AiInput {
+  const previousBySku = new Map(report.prev_sku_rows.map((row) => [row.sku, row]));
+
+  return {
+    week: formatWeek(report.week),
+    prev_week: formatWeek(report.prev_week),
+    kpis: kpiRows(report),
+    trend: trend.slice(-MAX_TREND_WEEKS).map((point) => ({
+      week: formatWeek({ start: point.week_start, end: addDays(point.week_start, 6) }),
+      revenue: formatKrw(point.revenue_krw),
+      amazon_revenue: formatKrw(point.amazon_revenue_krw),
+      coupang_revenue: formatKrw(point.coupang_revenue_krw),
+      profit: formatKrw(point.profit_krw),
+    })),
+    movers: moversOf(report, previousBySku),
+    actions: actionsOf(report, previousBySku),
   };
 }
 

@@ -67,6 +67,7 @@ describe('summarize', () => {
         httpOptions: { timeout: options.timeoutMs },
       },
     });
+    expect(generateContent.mock.calls[0][0].contents).toContain('"stockout_outlook":"오늘 발주해도 약 31일 품절"');
   });
 
   it('응답 글의 공백과 줄바꿈을 그대로 돌려준다', async () => {

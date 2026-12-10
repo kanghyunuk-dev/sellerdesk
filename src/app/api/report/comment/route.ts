@@ -6,7 +6,8 @@ import type { AiInput } from '@/types';
 export const maxDuration = 30;
 
 const MAX_BODY_BYTES = 16 * 1024;
-const MAX_AI_ITEMS = 5;
+const MAX_AI_MOVERS = 5;
+const MAX_AI_ACTIONS = 3;
 const LOG_LINE_BREAKS = /[\r\n\u0085\u2028\u2029\v\f]+/g;
 const valueText = z.string().max(30);
 const sku = z.string().min(1).max(100);
@@ -19,7 +20,13 @@ const aiInputSchema: z.ZodType<AiInput> = z.object({
   week: valueText,
   prev_week: valueText,
   kpis: z.tuple([kpi('매출'), kpi('아마존 매출'), kpi('쿠팡 매출'), kpi('순이익'), kpi('마진율'), kpi('광고비')]),
-  trend: z.array(z.object({ week: valueText, revenue: valueText, profit: valueText }).strict()).max(6),
+  trend: z.array(z.object({
+    week: valueText,
+    revenue: valueText,
+    amazon_revenue: valueText,
+    coupang_revenue: valueText,
+    profit: valueText,
+  }).strict()).max(6),
   movers: z.array(z.object({
     sku,
     profit_change: valueText,
@@ -36,37 +43,43 @@ const aiInputSchema: z.ZodType<AiInput> = z.object({
     prev_ad_spend: valueText,
     acos: valueText,
     break_even_acos: valueText,
-  }).strict()).max(MAX_AI_ITEMS),
-  reorder: z.array(z.object({
-    sku,
-    status: z.enum(['품절', '품절 위험']),
-    available: valueText,
-    inbound: valueText,
-    daily_demand: valueText,
-    days_of_cover: valueText,
-    lead_time: valueText,
-    threshold: valueText,
-    suggested_qty: valueText,
-    moq: valueText,
-  }).strict()).max(MAX_AI_ITEMS),
-  ad_loss: z.array(z.object({
-    sku,
-    acos: valueText,
-    break_even_acos: valueText,
-    ad_spend: valueText,
-    ad_sales: valueText,
-    revenue: valueText,
-    profit: valueText,
-    margin: valueText,
-  }).strict()).max(MAX_AI_ITEMS),
-  overdue: z.array(z.object({
-    sku,
-    expected_date: valueText,
-    confirmed_qty: valueText,
-    received_qty: valueText,
-    shortfall_qty: valueText,
-    days_overdue: valueText,
-  }).strict()).max(MAX_AI_ITEMS),
+    amazon_profit_change: valueText,
+    coupang_profit_change: valueText,
+  }).strict()).max(MAX_AI_MOVERS),
+  actions: z.array(z.discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('발주'),
+      sku,
+      status: z.enum(['품절', '품절 위험']),
+      available: valueText,
+      inbound: valueText,
+      daily_demand: valueText,
+      days_of_cover: valueText,
+      lead_time: valueText,
+      suggested_qty: valueText,
+      stockout_outlook: valueText,
+    }).strict(),
+    z.object({
+      kind: z.literal('광고 축소'),
+      sku,
+      acos: valueText,
+      break_even_acos: valueText,
+      ad_spend: valueText,
+      prev_ad_spend: valueText,
+      ad_loss: valueText,
+      revenue_change: valueText,
+      margin: valueText,
+    }).strict(),
+    z.object({
+      kind: z.literal('쿠팡 미납'),
+      sku,
+      expected_date: valueText,
+      confirmed_qty: valueText,
+      received_qty: valueText,
+      shortfall_qty: valueText,
+      days_overdue: valueText,
+    }).strict(),
+  ])).max(MAX_AI_ACTIONS),
 }).strict();
 
 function summarizeErrorDetails(error: unknown, sensitiveValues: readonly string[]): (string | number)[] {

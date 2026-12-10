@@ -75,7 +75,10 @@ it('집계 수치와 SKU를 보내고 여러 줄 코멘트의 SKU 뒤에 상품�
     signal: timeout.mock.results[0].value,
   });
   const input = JSON.parse(String(fetchComment.mock.calls[0][1]?.body));
-  expect(input.trend.at(-1)).toMatchObject({ week: '11/23~11/29', revenue: '24,825,330원' });
+  expect(input.trend.at(-1)).toMatchObject({
+    week: '11/23~11/29', revenue: '24,825,330원', amazon_revenue: '20,116,530원', coupang_revenue: '4,708,800원',
+  });
+  expect(input.actions.map(({ kind }: { kind: string }) => kind)).toEqual(['발주', '광고 축소', '쿠팡 미납']);
   expect(fetchComment.mock.calls[0][1]?.body).not.toContain('코팅 시트');
 
   const comment = '원인 해석.\n1. OF-LAM20은 발주한다.';

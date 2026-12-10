@@ -13,7 +13,9 @@
     {
       "step": 1,
       "name": "ai-input-v3",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-10T23:04:07+0900",
+      "summary": "AI 입력에 채널별 매출과 순이익 증감, 품절 전망과 광고 손실액을 담은 우선순위 할 일 최대 3개를 추가하고 라우트 검증을 맞췄습니다."
     },
     {
       "step": 2,

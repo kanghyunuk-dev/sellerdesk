@@ -14,7 +14,7 @@ import { DataProvider, useData } from './DataProvider';
 vi.mock('@/lib/store', () => ({ load: vi.fn(), save: vi.fn(), clear: vi.fn() }));
 
 const fetchComment = vi.fn<typeof fetch>();
-const { report: sampleReport } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
+const { report: sampleReport, trend: sampleTrend } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
 if (sampleReport === null) throw new Error('샘플 리포트가 필요합니다');
 
 beforeEach(() => {
@@ -37,7 +37,7 @@ function SampleCard() {
       <button type="button" onClick={() => updateSettings({ ...settings, fx_krw_per_usd: 2_000 })}>
         환율 변경
       </button>
-      <AiCommentCard report={model.report} />
+      <AiCommentCard report={model.report} trend={model.trend} />
     </>
   );
 }
@@ -71,9 +71,11 @@ it('집계 수치와 SKU를 보내고 응답의 여러 줄 코멘트를 표시�
   expect(fetchComment).toHaveBeenCalledExactlyOnceWith('/api/report/comment', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(toAiInput(sampleReport)),
+    body: JSON.stringify(toAiInput(sampleReport, sampleTrend)),
     signal: timeout.mock.results[0].value,
   });
+  const input = JSON.parse(String(fetchComment.mock.calls[0][1]?.body));
+  expect(input.trend.at(-1)).toMatchObject({ week: '11/23~11/29', revenue: '24,825,330원' });
   expect(fetchComment.mock.calls[0][1]?.body).not.toContain('코팅 시트');
 
   const comment = '첫 줄\n둘째 줄';

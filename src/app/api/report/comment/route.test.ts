@@ -9,10 +9,10 @@ import { maxDuration, POST } from './route';
 vi.mock('server-only', () => ({}));
 vi.mock('@/services/gemini', () => ({ summarize: vi.fn() }));
 
-const { report } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
+const { report, trend } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
 if (report === null) throw new Error('샘플 데이터에 주간 리포트가 필요합니다');
 
-const input = toAiInput(report);
+const input = toAiInput(report, trend);
 const sampleBody = JSON.stringify(input);
 const multibyteBody = JSON.stringify({ ...input, reorder: [{ ...input.reorder[0], sku: '가'.repeat(100) }] });
 const bodyAtLimit = multibyteBody + ' '.repeat(16 * 1024 - new TextEncoder().encode(multibyteBody).length);
@@ -71,21 +71,21 @@ describe('POST /api/report/comment', () => {
     });
   });
 
-  it('전주 데이터와 일부 계산값이 null인 입력도 받는다', async () => {
-    const nullableInput = {
-      ...input,
-      current: { ...input.current, profit_krw: null, margin: null },
+  it('전주 데이터와 일부 계산값이 없어 —로 표시한 입력도 받는다', async () => {
+    const partialInput = toAiInput({
+      ...report,
+      current: { ...report.current, profit_krw: null, margin: null },
       previous: null,
       change: null,
-      reorder: [{ ...input.reorder[0], days_of_cover: null, lead_time_days: null, suggested_qty: null }],
-      ad_loss: [{ ...input.ad_loss[0], acos: null, break_even_acos: null }],
-    };
+      reorder: [{ ...report.reorder[0], status: 'stockout', lead_time_days: null, suggested_qty: null }],
+      ad_loss: [{ ...report.ad_loss[0], acos: null, break_even_acos: null }],
+    }, trend);
     mockSummarize.mockResolvedValue('코멘트');
 
-    const response = await POST(request(JSON.stringify(nullableInput)));
+    const response = await POST(request(JSON.stringify(partialInput)));
 
     expect(response.status).toBe(200);
-    expect(mockSummarize).toHaveBeenCalledExactlyOnceWith(nullableInput, expect.any(Object));
+    expect(mockSummarize).toHaveBeenCalledExactlyOnceWith(partialInput, expect.any(Object));
   });
 
   it('본문이 JSON이 아니면 400을 돌려준다', async () => {
@@ -108,33 +108,38 @@ describe('POST /api/report/comment', () => {
 
   it.each([
     ['최상위에 정의되지 않은 키', { extra: true }],
-    ['week에 정의되지 않은 키', { week: { ...input.week, extra: true } }],
-    ['current에 정의되지 않은 키', { current: { ...input.current, extra: true } }],
-    ['previous에 정의되지 않은 키', { previous: { ...input.previous, extra: true } }],
-    ['change에 정의되지 않은 키', { change: { ...input.change, extra: true } }],
+    ['kpis 행에 정의되지 않은 키', { kpis: [{ ...input.kpis[0], extra: true }, ...input.kpis.slice(1)] }],
+    ['trend 행에 정의되지 않은 키', { trend: [{ ...input.trend[0], extra: true }] }],
+    ['movers 행에 상품명', { movers: [{ ...input.movers[0], name: '가상 상품' }] }],
     ['reorder 행에 상품명', { reorder: [{ ...input.reorder[0], name: '가상 상품' }] }],
     ['ad_loss 행에 상품명', { ad_loss: [{ ...input.ad_loss[0], name: '가상 상품' }] }],
     ['overdue 행에 상품명', { overdue: [{ ...input.overdue[0], name: '가상 상품' }] }],
-    ['잘못된 시작일 형식', { week: { ...input.week, start: '2026/11/23' } }],
-    ['잘못된 종료일 형식', { week: { ...input.week, end: '2026-11-9' } }],
+    ['객체형 주 날짜', { week: report.week }],
+    ['kpis 5행', { kpis: input.kpis.slice(0, 5) }],
+    ['kpis 7행', { kpis: [...input.kpis, input.kpis[0]] }],
+    ['kpis 순서 변경', { kpis: [input.kpis[1], input.kpis[0], ...input.kpis.slice(2)] }],
+    ['잘못된 kpis 라벨', { kpis: [{ ...input.kpis[0], label: '총매출' }, ...input.kpis.slice(1)] }],
+    ['trend 7개', { trend: [...input.trend, input.trend[0]] }],
     ['빈 SKU', { reorder: [{ ...input.reorder[0], sku: '' }] }],
     ['101자 SKU', { reorder: [{ ...input.reorder[0], sku: 'A'.repeat(101) }] }],
-    ['필수 숫자에 null', { current: { ...input.current, revenue_krw: null } }],
-    ['필수 숫자에 문자열', { current: { ...input.current, revenue_krw: '100' } }],
+    ['31자 값', { kpis: [{ ...input.kpis[0], current: '가'.repeat(31) }, ...input.kpis.slice(1)] }],
+    ['null 값', { reorder: [{ ...input.reorder[0], days_of_cover: null }] }],
+    ['숫자 값', { overdue: [{ ...input.overdue[0], shortfall_qty: 120 }] }],
+    ['잘못된 재고 상태', { reorder: [{ ...input.reorder[0], status: '정상' }] }],
   ])('%s 값이 들어오면 400을 돌려준다', async (_reason, fields) => {
     await expectInvalidInput(JSON.stringify({ ...input, ...fields }));
   });
 
-  it.each(['reorder', 'ad_loss', 'overdue'] as const)(
-    '%s 목록이 11개면 400을 돌려준다',
+  it.each(['movers', 'reorder', 'ad_loss', 'overdue'] as const)(
+    '%s 목록이 6개면 400을 돌려준다',
     async (list) => {
-      const rows = Array.from({ length: 11 }, () => input[list][0]);
+      const rows = Array.from({ length: 6 }, () => input[list][0]);
       await expectInvalidInput(JSON.stringify({ ...input, [list]: rows }));
     },
   );
 
   it('JSON 해석 후 유한하지 않은 수를 400으로 거부한다', async () => {
-    const body = JSON.stringify({ ...input, current: { ...input.current, revenue_krw: 'overflow' } });
+    const body = JSON.stringify({ ...input, kpis: [{ ...input.kpis[0], current: 'overflow' }, ...input.kpis.slice(1)] });
 
     await expectInvalidInput(body.replace('"overflow"', '1e400'));
   });

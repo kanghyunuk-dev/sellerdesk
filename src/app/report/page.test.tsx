@@ -94,7 +94,8 @@ it('생성한 AI 코멘트를 메신저용 글에 함께 표시한다', async ()
   const comment = '발주를 먼저 검토하세요.\n광고 효율도 확인하세요.';
   vi.mocked(useData).mockReset();
   vi.mocked(load).mockResolvedValue({ status: 'empty' });
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ comment })));
+  const fetchComment = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ comment }));
+  vi.stubGlobal('fetch', fetchComment);
   render(<DataProvider><ReportPage /></DataProvider>);
 
   const generateButton = await screen.findByRole('button', { name: 'AI 코멘트 생성' });
@@ -103,6 +104,9 @@ it('생성한 AI 코멘트를 메신저용 글에 함께 표시한다', async ()
 
   await user.click(generateButton);
 
+  const input = JSON.parse(String(fetchComment.mock.calls[0][1]?.body));
+  expect(input.trend).toHaveLength(6);
+  expect(input.trend.at(-1).week).toBe('11/23~11/29');
   expect(await screen.findByText('AI 생성 · 수치는 위 표 기준')).toBeInTheDocument();
   expect(textbox.value).toContain(`[AI 코멘트 (AI 생성 · 수치는 위 목록 기준)]\n${comment}`);
 });

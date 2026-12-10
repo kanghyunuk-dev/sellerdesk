@@ -23,10 +23,10 @@ vi.mock('@google/genai', () => ({
   },
 }));
 
-const { report } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
+const { report, trend } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
 if (report === null) throw new Error('샘플 데이터에 주간 리포트가 필요합니다');
 
-const input = toAiInput(report);
+const input = toAiInput(report, trend);
 const options = { apiKey: 'test-key', model: 'test-model', timeoutMs: 1_500 };
 
 describe('summarize', () => {

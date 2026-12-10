@@ -226,21 +226,60 @@ export interface DashboardModel {
 }
 
 export interface AiInput {
-  week: DateRange;
-  current: Kpis;
-  previous: Kpis | null;
-  change: KpiChange | null;
+  week: string;
+  prev_week: string;
+  kpis: {
+    label: '매출' | '아마존 매출' | '쿠팡 매출' | '순이익' | '마진율' | '광고비';
+    current: string;
+    previous: string;
+    change: string;
+  }[];
+  trend: { week: string; revenue: string; profit: string }[];
+  movers: {
+    sku: string;
+    profit_change: string;
+    revenue: string;
+    prev_revenue: string;
+    revenue_change: string;
+    profit: string;
+    prev_profit: string;
+    margin: string;
+    prev_margin: string;
+    amazon_revenue: string;
+    coupang_revenue: string;
+    ad_spend: string;
+    prev_ad_spend: string;
+    acos: string;
+    break_even_acos: string;
+  }[];
   reorder: {
     sku: string;
-    days_of_cover: number | null;
-    lead_time_days: number | null;
-    suggested_qty: number | null;
+    status: '품절' | '품절 위험';
+    available: string;
+    inbound: string;
+    daily_demand: string;
+    days_of_cover: string;
+    lead_time: string;
+    threshold: string;
+    suggested_qty: string;
+    moq: string;
   }[];
   ad_loss: {
     sku: string;
-    acos: number | null;
-    break_even_acos: number | null;
-    ad_spend_usd: number;
+    acos: string;
+    break_even_acos: string;
+    ad_spend: string;
+    ad_sales: string;
+    revenue: string;
+    profit: string;
+    margin: string;
   }[];
-  overdue: { sku: string; shortfall_qty: number; days_overdue: number }[];
+  overdue: {
+    sku: string;
+    expected_date: string;
+    confirmed_qty: string;
+    received_qty: string;
+    shortfall_qty: string;
+    days_overdue: string;
+  }[];
 }

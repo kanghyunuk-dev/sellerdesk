@@ -13,7 +13,9 @@
     {
       "step": 1,
       "name": "ai-input-v2",
-      "status": "pending"
+      "status": "completed",
+      "summary": "채널별 KPI·최근 추세·순이익 변화 SKU·결정 근거를 화면 표기 글로 보내도록 AI 요청과 라우트 검증을 갱신했습니다.",
+      "started_at": "2026-12-10T21:17:42+0900"
     },
     {
       "step": 2,

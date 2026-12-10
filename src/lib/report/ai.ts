@@ -3,15 +3,11 @@ import {
 } from '@/lib/format';
 import { addDays } from '@/lib/metrics/period';
 import { compareText } from '@/lib/metrics/reorder';
+import { changeRate } from '@/lib/metrics/sku';
 import type { AiInput, TrendPoint, WeeklyReport } from '@/types';
 
 const MAX_AI_ITEMS = 5;
 const MAX_TREND_WEEKS = 6;
-
-function changeRate(current: number, previous: number | null | undefined): number | null {
-  if (previous === null || previous === undefined || previous === 0) return null;
-  return (current - previous) / Math.abs(previous);
-}
 
 function percentChange(change: number | null | undefined, points = false): string {
   const formatted = formatChangeArrow(change, { points });
@@ -44,9 +40,9 @@ function kpiRows(report: WeeklyReport): AiInput['kpis'] {
   return [
     moneyKpi('매출', current.revenue_krw, previous?.revenue_krw, change?.revenue_krw),
     moneyKpi('아마존 매출', current.amazon_revenue_krw, previous?.amazon_revenue_krw,
-      changeRate(current.amazon_revenue_krw, previous?.amazon_revenue_krw)),
+      changeRate(current.amazon_revenue_krw, previous?.amazon_revenue_krw ?? null)),
     moneyKpi('쿠팡 매출', current.coupang_revenue_krw, previous?.coupang_revenue_krw,
-      changeRate(current.coupang_revenue_krw, previous?.coupang_revenue_krw)),
+      changeRate(current.coupang_revenue_krw, previous?.coupang_revenue_krw ?? null)),
     moneyKpi('순이익', current.profit_krw, previous?.profit_krw, change?.profit_krw),
     {
       label: '마진율',
@@ -158,6 +154,34 @@ export function cleanComment(text: string): string {
     .join('\n');
 }
 
+function findSkuMatches(comment: string, skus: Iterable<string>): { sku: string; start: number; end: number }[] {
+  const matches: { sku: string; start: number; end: number }[] = [];
+  for (const sku of [...skus].sort((a, b) => b.length - a.length)) {
+    if (sku === '') continue;
+    const startsWithDigit = /^\d/.test(sku);
+    const isNumericSku = /^\d+$/.test(sku);
+
+    for (let start = comment.indexOf(sku); start !== -1; start = comment.indexOf(sku, start + 1)) {
+      const end = start + sku.length;
+      const before = comment.charAt(start - 1);
+      const after = comment.charAt(end);
+      if (/[A-Za-z0-9_$-]/.test(before) || /[A-Za-z0-9_(-]/.test(after)) continue;
+      if (startsWithDigit && (before === ',' || before === '.')) continue;
+
+      // 천 단위 숫자, 소수, 슬래시로 표시한 날짜의 일부는 그대로 둔다.
+      if (isNumericSku) {
+        const numberOrDateContinues = /^(?:,\d{3}|[./]\d)/.test(comment.slice(end));
+        const followsDateSlash = before === '/' && /\d/.test(comment.charAt(start - 2));
+        if (numberOrDateContinues || followsDateSlash) continue;
+      }
+
+      if (matches.some((match) => start < match.end && match.start < end)) continue;
+      matches.push({ sku, start, end });
+    }
+  }
+  return matches.sort((a, b) => a.start - b.start);
+}
+
 export function findUnknownNumbers(comment: string, input: AiInput): string[] {
   const numberPattern = /\d+(?:,\d{3})*(?:\.\d+)?/g;
   const skus = new Set<string>();
@@ -175,11 +199,14 @@ export function findUnknownNumbers(comment: string, input: AiInput): string[] {
   }
 
   collect(input);
-  let text = comment;
-  for (const sku of [...skus].sort((a, b) => b.length - a.length)) {
-    text = text.replaceAll(sku, '');
+  let text = '';
+  let offset = 0;
+  for (const { start, end } of findSkuMatches(comment, skus)) {
+    text += `${comment.slice(offset, start)} `;
+    offset = end;
   }
-  const numbers = text.replace(/^\d+\. /gm, '').match(numberPattern) ?? [];
+  text += comment.slice(offset);
+  const numbers = text.replace(/^\d+[.)] /gm, '').match(numberPattern) ?? [];
   return [...new Set(numbers.filter((number) => !allowed.has(number)))];
 }
 
@@ -198,27 +225,15 @@ export function productNames(report: WeeklyReport): Map<string, string> {
 }
 
 export function withProductNames(comment: string, names: Map<string, string>): string {
-  const matches: { start: number; end: number; name: string | null }[] = [];
-  for (const [sku, name] of [...names].sort(([a], [b]) => b.length - a.length)) {
-    if (sku === '') continue;
-    let nameToInsert: string | null = name;
-    for (let start = comment.indexOf(sku); start !== -1; start = comment.indexOf(sku, start + 1)) {
-      const end = start + sku.length;
-      if (/[A-Za-z0-9_.,$-]/.test(comment.charAt(start - 1)) || /[A-Za-z0-9_(-]/.test(comment.charAt(end))) continue;
-      if (matches.some((match) => start < match.end && match.start < end)) continue;
-
-      // 이름을 이미 붙인 SKU도 겹침을 확인할 수 있도록 자리를 기록한다.
-      matches.push({ start, end, name: nameToInsert });
-      nameToInsert = null;
-    }
-  }
-
+  const remainingNames = new Map(names);
   let result = '';
   let offset = 0;
-  for (const { end, name } of matches.sort((a, b) => a.end - b.end)) {
-    if (name === null) continue;
+  for (const { sku, end } of findSkuMatches(comment, names.keys())) {
+    const name = remainingNames.get(sku);
+    if (name === undefined) continue;
     result += `${comment.slice(offset, end)}(${name})`;
     offset = end;
+    remainingNames.delete(sku);
   }
   return result + comment.slice(offset);
 }

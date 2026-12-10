@@ -196,6 +196,35 @@ describe('findUnknownNumbers', () => {
       .toEqual(['3']);
   });
 
+  it('괄호형 목록 번호도 줄 맨 앞에서만 뺀다', () => {
+    const withoutTrend = { ...input, trend: [] };
+
+    expect(findUnknownNumbers('발주를 검토합니다.\n1) 미납을 확인합니다.', withoutTrend)).toEqual([]);
+    expect(findUnknownNumbers('본문에 있는 1) 항목', withoutTrend)).toEqual(['1']);
+  });
+
+  it('숫자 SKU와 천 단위 쉼표가 있는 금액을 구분한다', () => {
+    const withNumericSku = {
+      ...input,
+      reorder: [{ ...input.reorder[0], sku: '100' }],
+      trend: [{ week: '11/23~11/29', revenue: '100,000원', profit: '—' }],
+    };
+
+    expect(findUnknownNumbers('100은 매출 100,000원이다', withNumericSku)).toEqual([]);
+    expect(findUnknownNumbers('100은 매출 100,123원이다', withNumericSku)).toEqual(['100,123']);
+  });
+
+  it('숫자 SKU와 주 날짜를 구분하고 SKU로 시작하는 다른 숫자를 확인한다', () => {
+    const withNumericSku = {
+      ...input,
+      week: '12/1~12/7',
+      reorder: [{ ...input.reorder[0], sku: '12' }],
+    };
+
+    expect(findUnknownNumbers('12/1~12/7 주에 12의 매출이 늘었다', withNumericSku)).toEqual([]);
+    expect(findUnknownNumbers('12는 125개 팔렸다', withNumericSku)).toEqual(['125']);
+  });
+
   it('긴 SKU부터 모든 출현을 지우고 SKU의 숫자를 허용 목록에 넣지 않는다', () => {
     const withOverlappingSkus = {
       ...input,
@@ -267,8 +296,18 @@ describe('withProductNames', () => {
     ['007은 1,007원, A007, 007-B, OF-LAM100', '007(숫자 코드)은 1,007원, A007, 007-B, OF-LAM100'],
     ['1,007원, $007, A007, _007, .007, 007-B, 007_A, 007Z, 007은',
       '1,007원, $007, A007, _007, .007, 007-B, 007_A, 007Z, 007(숫자 코드)은'],
+    ['1,007원과 0.007', '1,007원과 0.007'],
   ])('금액과 다른 코드 안의 SKU를 건너뛴다 (%s)', (comment, expected) => {
     const codes = new Map([['007', '숫자 코드'], ['OF-LAM10', '코팅 시트 10매']]);
+
+    expect(withProductNames(comment, codes)).toBe(expected);
+  });
+
+  it.each([
+    ['A-01,B-02 광고를 줄인다', 'A-01(첫 상품),B-02(둘째 상품) 광고를 줄인다'],
+    ['합계는 감소.B-02는', '합계는 감소.B-02(둘째 상품)는'],
+  ])('쉼표나 마침표 바로 뒤의 영문 SKU에 이름을 붙인다 (%s)', (comment, expected) => {
+    const codes = new Map([['A-01', '첫 상품'], ['B-02', '둘째 상품']]);
 
     expect(withProductNames(comment, codes)).toBe(expected);
   });

@@ -181,7 +181,7 @@ export function computeKpis(rows: SkuRow[]): Kpis {
   };
 }
 
-function changeRate(current: number | null, previous: number | null): number | null {
+export function changeRate(current: number | null, previous: number | null): number | null {
   if (current === null || previous === null) return null;
   return divide(current - previous, Math.abs(previous));
 }

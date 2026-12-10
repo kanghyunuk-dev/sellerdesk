@@ -15,6 +15,7 @@ reorder, ad_loss, overdue는 결정할 일이다(발주가 필요한 품절·품
 
 규칙:
 - 숫자는 입력에 있는 글을 글자 그대로 옮겨 쓴다(쉼표, 단위, %p, $, "증가"·"감소" 포함). 값끼리 더하거나 빼거나 비율을 새로 계산하지 않고, 반올림하거나 단위를 바꾸지 않는다. 입력에 없는 숫자(개수를 센 수 포함)는 쓰지 않는다.
+- 입력의 영어 키 이름(acos, days_of_cover, movers 등)을 글에 쓰지 않는다. 우리말로 부른다: acos는 ACoS, break_even_acos는 손익분기 ACoS, ad_spend는 광고비, ad_sales는 광고 매출, available은 가용 재고, inbound는 입고 예정, daily_demand는 하루 판매량, days_of_cover는 소진 예상, lead_time은 리드타임, threshold는 발주 기준 일수, suggested_qty는 제안 발주량, moq는 최소 발주량, expected_date는 입고 예정일, confirmed_qty는 확정 수량, received_qty는 입고 수량, shortfall_qty는 부족 수량, days_overdue는 지연 일수, revenue는 매출, profit은 순이익, margin은 마진율. movers, kpis, trend 같은 묶음 이름도 쓰지 않는다.
 - SKU는 코드로만 부른다. 입력에 없는 SKU나 사실(계절, 시장, 경쟁사, 고객 반응 등)을 추측해 쓰지 않는다.
 - 제목, 굵게, 글머리표 같은 마크다운과 인사말, 맺음말을 쓰지 않는다. 번호 줄의 "1. "만 쓴다.
 - 전체 8줄 이하로 쓴다.`;

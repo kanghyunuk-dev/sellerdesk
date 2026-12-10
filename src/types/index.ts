@@ -205,6 +205,8 @@ export interface DecisionItem {
 export interface TrendPoint {
   week_start: string;
   revenue_krw: number;
+  amazon_revenue_krw: number;
+  coupang_revenue_krw: number;
   profit_krw: number | null;
 }
 

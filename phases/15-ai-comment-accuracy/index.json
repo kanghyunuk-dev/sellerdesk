@@ -1,0 +1,29 @@
+{
+  "project": "SellerDesk",
+  "phase": "15-ai-comment-accuracy",
+  "steps": [
+    {
+      "step": 0,
+      "name": "trend-channels",
+      "status": "completed",
+      "started_at": "2026-12-10T23:00:34+0900",
+      "summary": "주별 추세에 KPI의 아마존·쿠팡 매출을 추가하고 샘플 주별 채널 매출과 합계를 검증했습니다."
+    },
+    {
+      "step": 1,
+      "name": "ai-input-v3",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "comment-lines",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "route-prompt-v3",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-12-10T23:00:34+0900"
+}

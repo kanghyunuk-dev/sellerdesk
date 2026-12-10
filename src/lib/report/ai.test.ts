@@ -143,7 +143,7 @@ describe('toAiInput', () => {
       change: { revenue_krw: 0.0004, profit_krw: null, margin_pp: -0.009, ad_spend_krw: -0.0004 },
       sku_rows: [{ ...report.sku_rows[0], sku: 'A', profit_krw: 0.6 }],
       prev_sku_rows: [{ ...report.sku_rows[0], sku: 'A', profit_krw: 1 }],
-    }, [{ week_start: '2026-11-23', revenue_krw: 0, profit_krw: null }]);
+    }, [{ week_start: '2026-11-23', revenue_krw: 0, amazon_revenue_krw: 0, coupang_revenue_krw: 0, profit_krw: null }]);
 
     expect(input.kpis.map(({ change }) => change)).toEqual([
       '변화 없음', '0.1% 감소', '—', '—', '0.9%p 하락', '변화 없음',

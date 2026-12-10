@@ -277,6 +277,25 @@ describe('actionLinesMatch', () => {
     expect(actionLinesMatch([interpretation, ...lines].join('\n'), input)).toBe(true);
   });
 
+  it('품절 전망의 일수를 다른 SKU로 세지 않는다', () => {
+    const withNumericSku = {
+      ...input,
+      movers: [{ ...input.movers[0], sku: '31' }],
+      actions: input.actions.slice(0, 1),
+    };
+
+    expect(actionLinesMatch('1. 오늘 발주해도 약 31일 품절이 예상됩니다.', withNumericSku)).toBe(true);
+  });
+
+  it.each(['1. OF-LAM20', '1. OF-LAM20:', '1. OF-LAM20을  ', '1.   '])(
+    '이유가 비어 있는 번호 줄은 실패한다 (%s)',
+    (line) => {
+      const comment = [interpretation, line, ...actionLines.slice(1)].join('\n');
+
+      expect(actionLinesMatch(comment, input)).toBe(false);
+    },
+  );
+
   it.each([
     [2, actionLines.slice(0, 2)],
     [4, [...actionLines, '4. 입고를 확인합니다.']],
@@ -352,6 +371,14 @@ describe('withActionHeads', () => {
       .toBe('1. OF-LAM20 발주 — 품절이 예상됩니다.');
   });
 
+  it.each([
+    ['OF-LAM20을 오늘 발주해야 합니다.', '오늘 발주해야 합니다.'],
+    ['OF-LAM20: 오늘 발주해도 약 31일 품절이 예상됩니다.', '오늘 발주해도 약 31일 품절이 예상됩니다.'],
+    ['OF-LAM20이번 주에 품절됩니다.', 'OF-LAM20이번 주에 품절됩니다.'],
+  ])('맨 앞 SKU 뒤가 조사나 기호로 시작할 때 그 다음 글자도 확인한다 (%s)', (text, reason) => {
+    expect(withActionHeads(`1. ${text}`, actions.slice(0, 1))).toBe(`1. OF-LAM20 1,468개 발주 — ${reason}`);
+  });
+
   it('다른 코드의 일부인 SKU와 연결할 할 일이 없는 번호 줄은 그대로 둔다', () => {
     const comment = '1. OF-LAM200은 품절이 예상됩니다.\n8) 광고를 확인합니다.';
 
@@ -405,6 +432,17 @@ describe('findUnknownNumbers', () => {
 
     expect(findUnknownNumbers('12/1~12/7 주에 12의 매출이 늘었다', withNumericSku)).toEqual([]);
     expect(findUnknownNumbers('12는 125개 팔렸다', withNumericSku)).toEqual(['125']);
+  });
+
+  it('단위가 붙은 숫자는 같은 SKU가 있어도 입력 값과 비교한다', () => {
+    const withNumericSkus = {
+      ...input,
+      movers: ['31', '47'].map((sku) => ({ ...input.movers[0], sku })),
+      actions: [reorder],
+    };
+
+    expect(findUnknownNumbers('약 31일 품절', withNumericSkus)).toEqual([]);
+    expect(findUnknownNumbers('약 47일 품절', withNumericSkus)).toEqual(['47']);
   });
 
   it('긴 SKU부터 모든 출현을 지우고 SKU의 숫자를 허용 목록에 넣지 않는다', () => {
@@ -466,6 +504,18 @@ describe('withProductNames', () => {
   it('SKU의 첫 자리에만 이름을 붙이고 나머지 글을 유지한다', () => {
     expect(withProductNames('OF-LAM20은 9일 후 소진됩니다.\n1. OF-LAM20 발주를 검토합니다.', names))
       .toBe('OF-LAM20(코팅 시트 20매)은 9일 후 소진됩니다.\n1. OF-LAM20 발주를 검토합니다.');
+  });
+
+  it('숫자 뒤에 단위가 붙으면 건너뛰고 조사가 붙으면 상품명을 더한다', () => {
+    const codes = new Map([['31', '가'], ['36', '나'], ['5', '다']]);
+    const quantities = '약 31일 품절, 36개 부족, 5% 증가';
+
+    expect(withProductNames(quantities, codes)).toBe(quantities);
+    expect(withProductNames('31은 재고가 없습니다.', codes)).toBe('31(가)은 재고가 없습니다.');
+  });
+
+  it('숫자로 시작하는 영문 SKU 뒤에 단위 글자가 와도 상품명을 붙인다', () => {
+    expect(withProductNames('3M-TAPE일 때 확인합니다.', new Map([['3M-TAPE', '라']]))).toBe('3M-TAPE(라)일 때 확인합니다.');
   });
 
   it.each([

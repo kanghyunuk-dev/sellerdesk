@@ -26,7 +26,7 @@ src/
 | `src/lib/**`는 react·next를 import하지 않는다 | ESLint `no-restricted-imports` |
 | 계산은 `lib`의 순수 함수에서만 한다. 페이지·컴포넌트는 `useData().model`을 그리기만 해서 화면마다 숫자가 어긋나지 않게 한다 | AGENTS.md |
 | `src/services/**`는 `import 'server-only'`로 시작하고 `src/app/api/**`에서만 import한다 | 클라이언트에서 import하면 빌드 실패 |
-| API 키는 서버 환경변수(`GEMINI_API_KEY`, `GEMINI_MODEL`)에만 둔다. `NEXT_PUBLIC_`를 붙이지 않고, 요청 시점에 읽어서 키가 없어도 build와 test가 통과한다 | AGENTS.md |
+| API 키는 서버 환경변수(`GEMINI_API_KEY`, `GEMINI_MODEL`)에만 둔다. `NEXT_PUBLIC_`를 붙이지 않고, 요청 시점에 읽어서 키가 없어도 build와 test가 통과한다. 로컬은 `.env.local`(커밋 안 함), 배포는 Vercel 환경변수(Production·Preview). 저장소 루트의 `.env.example`에 두 이름을 빈 값으로 둔다 | AGENTS.md |
 | React 상태는 `DataProvider` 하나, 브라우저 저장은 `lib/store.ts` 하나 | 폴더 구조 |
 | 데이터가 브라우저에 있으므로 페이지와 화면 컴포넌트는 `'use client'`. `layout.tsx`만 서버 컴포넌트로 `DataProvider`를 감싼다 | — |
 
@@ -48,18 +48,18 @@ src/
 - `KpiChange { revenue_krw; profit_krw; margin_pp; ad_spend_krw }`(전주 대비, 각 `number | null`)
 - `WeeklyReport { week; prev_week; headline; current: Kpis; previous: Kpis | null; change: KpiChange | null; reorder: ReorderRow[]; ad_loss: SkuRow[]; overdue: OverdueRow[]; sku_rows: SkuRow[] }`
 - `DashboardModel { base_date: string | null; week: DateRange | null; report: WeeklyReport | null; summary: string[]; trend: { week_start; revenue_krw; profit_krw }[]; sku_rows; settlement; reorder; overdue; actions; warnings: string[]; coverage: Record<FileKind, { rows; start; end }> }`
-- `AiInput { week; current; previous; reorder: { sku; days_of_cover; lead_time_days; suggested_qty }[]; ad_loss: { sku; acos; break_even_acos; ad_spend_usd }[]; overdue: { sku; shortfall_qty; days_overdue }[] }` (목록은 각 최대 10개, 상품명 없음)
+- `AiInput { week; current; previous; change; reorder: { sku; days_of_cover; lead_time_days; suggested_qty }[]; ad_loss: { sku; acos; break_even_acos; ad_spend_usd }[]; overdue: { sku; shortfall_qty; days_overdue }[] }` (목록은 각 최대 10개, 상품명 없음)
 
 ## 모듈 경계
 모듈 사이의 약속만 정한다. 내부 헬퍼는 테스트를 쓰면서 정한다.
 - **lib/import**: `importFile(file: { name: string; bytes: Uint8Array }): ImportResult`, `applyImport(base: Dataset | null, results: ImportResult[]): Dataset`. 예외를 던지지 않는다. 양식 정의(`FILE_KINDS` 양식 표 순서, `FILE_KIND_LABELS` 한글명, 종류별 컬럼)도 여기 둔다.
 - **lib/metrics**: `computeDashboard(ds: Dataset, settings: Settings): DashboardModel` — **화면이 부르는 유일한 계산 진입점**. 0으로 나누면 `null`. 근거 행 id(`skuRowId(sku)`, `poRowId(poId)`)도 여기서 만든다. `href`와 표의 행 `id`가 같은 함수를 쓴다. 그 밖에 `coverageOf(kind, rows)`(종류별 행 수·기간. 보유 데이터 현황과 업로드 결과 카드가 같이 쓴다), `DEFAULT_SETTINGS`, `validateSettings(s): string | null`(범위 밖이면 사유).
-- **lib/report**: `decisionItems(report): DecisionItem[]`(리포트 화면과 엑셀이 같이 쓴다), `toWorkbook(report, warnings, comment?): Promise<ArrayBuffer>`, `toMarkdown(report, warnings, comment?): string`(메신저용 글, 형식은 DATA_SPEC "메신저용 글"), `toAiInput(report): AiInput`
+- **lib/report**: `decisionItems(report): DecisionItem[]`(리포트 화면과 엑셀이 같이 쓴다), `toWorkbook(report, warnings, comment?): Promise<ArrayBuffer>`, `toMarkdown(report, warnings, comment?): string`(메신저용 글, 형식은 DATA_SPEC "메신저용 글"), `toAiInput(report): AiInput`, `cleanComment(text): string`(AI 응답 정리. 규칙은 DATA_SPEC "AI 코멘트")
 - **lib/sample**: `generateSample(): Dataset`(시드 고정), `templateCsv(kind): string`, `toCsv(kind, rows): string`
 - **lib/store**: `load(): Promise<LoadResult>`, `save(dataset, settings): Promise<boolean>`, `clear(): Promise<void>`. 레코드 `{ v: 1, dataset, settings }`. `load()`는 저장된 값이 없거나 읽기에 실패하면 `{ status: 'empty' }`, 값은 있는데 `v`가 다르거나 모양(종류별 배열, 행의 필드와 값 타입, 설정 범위)이 틀리면 `{ status: 'invalid' }`, 맞으면 `{ status: 'ok', dataset, settings }`. 예외를 던지지 않는다.
 - **components/DataProvider**: `useData() → { ready, mode: 'sample'|'user', dataset, settings, model, upload(files: File[]): Promise<ImportResult[]>, updateSettings(s): string | null, reset(): Promise<void>, storageError: boolean, loadError: boolean, aiComment, setAiComment }`. `loadError`는 `load()`가 `invalid`였고 아직 다시 저장하지 않은 상태다. `aiComment`·`setAiComment`는 5순위에 더한다.
-- **services/gemini**: `summarize(input: AiInput, opts: { apiKey; model; timeoutMs }): Promise<string>`
-- **route** `POST /api/report/comment`: 본문 `AiInput` → zod `.strict()` 검증 실패 시 400 `{ error: 'invalid_input' }` / 키 없음·AI 실패·15초 초과 시 502 `{ error: 'ai_unavailable' }`(상세 없음) / 성공 시 200 `{ comment }`.
+- **services/gemini**: `summarize(input: AiInput, opts: { apiKey; model; timeoutMs }): Promise<string>`. 시스템 지시는 DATA_SPEC "AI에게 주는 지시". 응답 글이 없거나 시간을 넘기면 예외를 던진다(라우트가 502로 바꾼다)
+- **route** `POST /api/report/comment`: 본문 `AiInput` → zod `.strict()` 검증 실패 시 400 `{ error: 'invalid_input' }`(JSON이 아님, 정의에 없는 키(안쪽 객체 포함), 목록 11개 이상, `sku`가 1~100자가 아님, 날짜가 `YYYY-MM-DD`가 아님, 숫자가 유한값이 아님 포함) / `GEMINI_API_KEY`나 `GEMINI_MODEL`이 없으면 Gemini를 부르지 않고, AI 실패·15초 초과·`cleanComment` 결과가 빈 글이면 502 `{ error: 'ai_unavailable' }`(상세 없음. 원인은 서버 로그에만) / 성공 시 200 `{ comment }`(`cleanComment`를 거친 글).
 
 ## 데이터 흐름
 ```
@@ -69,13 +69,15 @@ src/
 업로드: File[] → importFile()×n → applyImport(샘플 모드면 null, 아니면 dataset) → save() → 결과 카드
 리포트: model.report → [엑셀 다운로드] toWorkbook(report, model.warnings)
                      → 메신저용 글 toMarkdown(report, model.warnings) → [복사] 클립보드
-                     → [AI 코멘트 생성] toAiInput → POST /api/report/comment → Gemini → aiComment
+                     → [AI 코멘트 생성] toAiInput → POST /api/report/comment → Gemini → cleanComment → aiComment
+                       (aiComment가 있으면 엑셀과 메신저용 글에 함께 넣는다)
 ```
 - 올린 원본 데이터는 서버로 보내지 않는다. 서버로 가는 것은 `toAiInput`의 집계 수치뿐이다.
 
 ## 상태 관리
 - 앱 상태는 `DataProvider` 하나에 둔다: 데이터, 설정, 계산 결과(`model`), AI 코멘트.
 - 데이터나 설정이 바뀌면 `computeDashboard`로 `model`을 다시 만들고, AI 코멘트는 지운다.
+- AI 코멘트 응답이 왔을 때 요청을 보낸 `report`가 지금의 `model.report`와 다르면(그사이 데이터나 설정이 바뀌면) 응답을 버린다. 만드는 중·실패 상태는 AI 코멘트 카드 안에만 둔다.
 - 저장에 실패하면 `storageError`로 알리고, 메모리의 데이터로 계속 쓴다. 다음 저장이 성공하거나 [내 데이터 지우기]로 샘플로 돌아가면 `storageError`를 내린다.
 
 ## 오류 처리
@@ -86,7 +88,7 @@ src/
 | 저장 실패 | `storageError`로 알림 띠. 메모리 데이터는 계속 사용. 다음 저장이 성공하거나 샘플로 돌아가면 띠를 내린다 |
 | 저장 데이터를 읽지 못함 | `load()`가 `invalid`. 샘플로 바꾸지 않고 빈 데이터(내 데이터 모드)로 시작해 안내한다. 다시 올리면 저장 레코드를 덮어쓰고, [내 데이터 지우기]를 누르면 샘플로 돌아간다 |
 | 예상 못 한 오류 | 페이지의 오류는 `app/error.tsx`, root layout(`DataProvider`·`AppShell`)의 오류는 `app/global-error.tsx`가 잡는다. 둘 다 [다시 시도], [저장 데이터 지우기](`clear()` 후 새로고침) |
-| AI | 15초 타임아웃, 실패 안내와 [다시 시도] |
+| AI | 서버는 15초 타임아웃(502), 브라우저는 20초가 지나면 요청을 끊는다. 실패 안내와 [다시 시도]. 실패해도 이전 코멘트와 3줄 요약은 그대로 |
 
 ## 테스트
 | 대상 | 방법 |
@@ -96,4 +98,4 @@ src/
 | 샘플 시나리오 | `computeDashboard(generateSample())`에 광고 손실·품절 위험·쿠팡 미납이 각 1건 이상 |
 | 메신저용 글 | 샘플 리포트로 첫 줄 = `headline`, 절 순서, 표·제목 기호·굵게(`#`, `**`, 세로 막대)가 없음을 확인. 결정할 일 0건, 전주 없음, 경고 없음, 코멘트 있음·공백만인 경우 |
 | 컴포넌트·Provider | 파일 맨 위 `// @vitest-environment jsdom`, Testing Library로 렌더링·빈 상태·상호작용 확인. `idb-keyval`은 mock |
-| 라우트·services | `vi.mock('server-only', () => ({}))`, `@/services/gemini`를 mock해 200·400·502 확인 |
+| 라우트·services | `vi.mock('server-only', () => ({}))`. 라우트는 `@/services/gemini`를 mock해 200·400·502 확인, services는 `@google/genai`를 mock해 모델·지시문·타임아웃 전달과 빈 응답 예외 확인. 실제 Gemini는 테스트에서 부르지 않는다(키 없이 CI 통과) |

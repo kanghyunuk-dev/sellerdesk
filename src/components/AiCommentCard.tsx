@@ -2,7 +2,7 @@
 
 import { useState, type JSX } from 'react';
 import { useData } from '@/components/DataProvider';
-import { toAiInput } from '@/lib/report/ai';
+import { productNames, toAiInput, withProductNames } from '@/lib/report/ai';
 import type { TrendPoint, WeeklyReport } from '@/types';
 
 export function AiCommentCard({ report, trend }: { report: WeeklyReport; trend: TrendPoint[] }): JSX.Element {
@@ -40,7 +40,7 @@ export function AiCommentCard({ report, trend }: { report: WeeklyReport; trend: 
 
     const commentText = typeof comment === 'string' && comment.trim() !== '' ? comment : null;
     if (commentText !== null) {
-      setAiComment(commentText, report);
+      setAiComment(withProductNames(commentText, productNames(report)), report);
     }
     setRequest((current) => current.report === report
       ? { report, status: commentText === null ? 'error' : 'idle' }

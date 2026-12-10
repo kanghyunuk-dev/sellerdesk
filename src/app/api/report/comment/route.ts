@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cleanComment, findUnknownNumbers } from '@/lib/report/ai';
+import { actionLinesMatch, cleanComment, findUnknownNumbers, withActionHeads } from '@/lib/report/ai';
 import { summarize } from '@/services/gemini';
 import type { AiInput } from '@/types';
 
@@ -9,7 +9,8 @@ const MAX_BODY_BYTES = 16 * 1024;
 const MAX_AI_MOVERS = 5;
 const MAX_AI_ACTIONS = 3;
 const LOG_LINE_BREAKS = /[\r\n\u0085\u2028\u2029\v\f]+/g;
-const valueText = z.string().max(30);
+const VALUE_SHAPE = /^(—|변화 없음|1일 미만|오늘 발주하면 품절 전 입고|오늘 발주해도 약 \d{1,3}(,\d{3})*일 품절|\d{1,2}\/\d{1,2}(~\d{1,2}\/\d{1,2})?|-?\$?\d{1,3}(,\d{3})*(\.\d+)?(원|%p|%|일)?( (증가|감소|상승|하락))?)$/;
+const valueText = z.string().max(30).regex(VALUE_SHAPE);
 const sku = z.string().min(1).max(100);
 
 function kpi(label: AiInput['kpis'][number]['label']) {
@@ -97,7 +98,7 @@ function summarizeErrorDetails(error: unknown, sensitiveValues: readonly string[
 }
 
 function aiUnavailable(
-  reason: 'missing_api_key' | 'missing_model' | 'summarize_failed' | 'empty_comment' | 'unknown_number',
+  reason: 'missing_api_key' | 'missing_model' | 'summarize_failed' | 'empty_comment' | 'unknown_number' | 'action_mismatch',
   details: (string | number)[] = [],
 ): Response {
   console.error('[ai-comment]', reason, ...details);
@@ -142,6 +143,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const unknownNumbers = findUnknownNumbers(comment, input.data);
   if (unknownNumbers.length > 0) return aiUnavailable('unknown_number', unknownNumbers.slice(0, 10));
+  if (!actionLinesMatch(comment, input.data)) return aiUnavailable('action_mismatch');
 
-  return Response.json({ comment });
+  return Response.json({ comment: withActionHeads(comment, input.data.actions) });
 }

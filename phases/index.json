@@ -72,7 +72,8 @@
     },
     {
       "dir": "14-ai-comment-quality",
-      "status": "pending"
+      "status": "completed",
+      "completed_at": "2026-12-10T21:41:40+0900"
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { DASH, formatChangeArrow, formatInt, formatKrw, formatPercent, formatWeek } from '@/lib/format';
 import { summaryLines } from '@/lib/metrics/summary';
 import type { DecisionKind, WeeklyReport } from '@/types';
+import { cleanComment } from './ai';
 import { decisionItems } from './decisions';
 
 const decisionLabels: Record<DecisionKind, string> = {
@@ -52,9 +53,9 @@ export function toMarkdown(report: WeeklyReport, warnings: readonly string[], co
     '[KPI (전주 대비)]',
     ...kpiLines,
   ];
-  const trimmedComment = comment?.trim();
-  if (trimmedComment) {
-    lines.push('', '[AI 코멘트 (AI 생성 · 수치는 위 목록 기준)]', trimmedComment);
+  const cleanedComment = cleanComment(comment ?? '');
+  if (cleanedComment) {
+    lines.push('', '[AI 코멘트 (AI 생성 · 수치는 위 목록 기준)]', cleanedComment);
   }
   if (warnings.length > 0) {
     lines.push('', '[확인이 필요한 데이터]', ...warnings.map((warning) => `- ${singleLine(warning)}`));

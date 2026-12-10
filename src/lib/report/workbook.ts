@@ -1,6 +1,7 @@
 import { formatChangeRate, formatPointChange, formatWeek } from '@/lib/format';
 import { summaryLines } from '@/lib/metrics/summary';
 import type { AdStatus, DecisionKind, WeeklyReport } from '@/types';
+import { cleanComment } from './ai';
 import { decisionItems } from './decisions';
 
 const KRW_FORMAT = '#,##0';
@@ -53,9 +54,10 @@ export async function toWorkbook(
     summary.addRow(['확인이 필요한 데이터']);
     warnings.forEach((warning, index) => summary.addRow([String(index + 1), warning]));
   }
-  if (comment) {
+  const cleanedComment = cleanComment(comment ?? '');
+  if (cleanedComment) {
     summary.addRow([]);
-    summary.addRow(['AI 코멘트 (AI 생성 · 수치는 표 기준)', comment]);
+    summary.addRow(['AI 코멘트 (AI 생성 · 수치는 표 기준)', cleanedComment]);
   }
 
   const decisions = workbook.addWorksheet('결정할 일');

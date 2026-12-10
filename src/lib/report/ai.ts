@@ -157,3 +157,68 @@ export function cleanComment(text: string): string {
     .filter((line) => line !== '')
     .join('\n');
 }
+
+export function findUnknownNumbers(comment: string, input: AiInput): string[] {
+  const numberPattern = /\d+(?:,\d{3})*(?:\.\d+)?/g;
+  const skus = new Set<string>();
+  const allowed = new Set<string>();
+
+  function collect(value: unknown): void {
+    if (typeof value === 'string') {
+      for (const number of value.match(numberPattern) ?? []) allowed.add(number);
+    } else if (value !== null && typeof value === 'object') {
+      for (const [key, field] of Object.entries(value)) {
+        if (key === 'sku' && typeof field === 'string') skus.add(field);
+        else collect(field);
+      }
+    }
+  }
+
+  collect(input);
+  let text = comment;
+  for (const sku of [...skus].sort((a, b) => b.length - a.length)) {
+    text = text.replaceAll(sku, '');
+  }
+  const numbers = text.replace(/^\d+\. /gm, '').match(numberPattern) ?? [];
+  return [...new Set(numbers.filter((number) => !allowed.has(number)))];
+}
+
+export function productNames(report: WeeklyReport): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const rows of [report.sku_rows, report.prev_sku_rows, report.reorder, report.ad_loss, report.overdue]) {
+    for (const { sku, name } of rows) {
+      if (name === null || names.has(sku)) continue;
+      const singleLine = name
+        .replace(/[\s\u0085]+/g, (whitespace) => /[\r\n\u0085\u2028\u2029\v\f]/.test(whitespace) ? ' ' : whitespace)
+        .trim();
+      if (singleLine !== '') names.set(sku, singleLine);
+    }
+  }
+  return names;
+}
+
+export function withProductNames(comment: string, names: Map<string, string>): string {
+  const matches: { start: number; end: number; name: string | null }[] = [];
+  for (const [sku, name] of [...names].sort(([a], [b]) => b.length - a.length)) {
+    if (sku === '') continue;
+    let nameToInsert: string | null = name;
+    for (let start = comment.indexOf(sku); start !== -1; start = comment.indexOf(sku, start + 1)) {
+      const end = start + sku.length;
+      if (/[A-Za-z0-9_.,$-]/.test(comment.charAt(start - 1)) || /[A-Za-z0-9_(-]/.test(comment.charAt(end))) continue;
+      if (matches.some((match) => start < match.end && match.start < end)) continue;
+
+      // 이름을 이미 붙인 SKU도 겹침을 확인할 수 있도록 자리를 기록한다.
+      matches.push({ start, end, name: nameToInsert });
+      nameToInsert = null;
+    }
+  }
+
+  let result = '';
+  let offset = 0;
+  for (const { end, name } of matches.sort((a, b) => a.end - b.end)) {
+    if (name === null) continue;
+    result += `${comment.slice(offset, end)}(${name})`;
+    offset = end;
+  }
+  return result + comment.slice(offset);
+}

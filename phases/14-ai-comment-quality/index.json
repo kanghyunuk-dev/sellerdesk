@@ -21,7 +21,9 @@
     {
       "step": 2,
       "name": "numbers-names",
-      "status": "pending"
+      "status": "completed",
+      "summary": "AI 코멘트의 입력에 없는 숫자를 찾고 SKU의 첫 등장에 상품명을 붙이는 순수 함수 세 개와 테스트를 추가했습니다.",
+      "started_at": "2026-12-10T21:25:33+0900"
     },
     {
       "step": 3,

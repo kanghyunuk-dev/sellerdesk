@@ -3,7 +3,7 @@ import { formatDays, formatDecimal1, formatInt, formatKrw, formatPercent, format
 import { computeDashboard } from '@/lib/metrics/dashboard';
 import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
 import { generateSample } from '@/lib/sample/generate';
-import { cleanComment, toAiInput } from './ai';
+import { cleanComment, findUnknownNumbers, productNames, toAiInput, withProductNames } from './ai';
 
 const { report, trend } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
 if (report === null) throw new Error('샘플 데이터에 주간 리포트가 필요합니다');
@@ -177,5 +177,118 @@ describe('cleanComment', () => {
 
   it.each(['SKU 2개의 광고를 확인하세요.', '- AR-PST48 광고 축소'])('%j를 그대로 둔다', (text) => {
     expect(cleanComment(text)).toBe(text);
+  });
+});
+
+describe('findUnknownNumbers', () => {
+  const input = toAiInput(report, trend);
+
+  it('입력과 같은 숫자는 허용하고 없는 숫자는 처음 나온 순서로 한 번씩 돌려준다', () => {
+    const revenueInput = { ...input, trend: [], movers: [], reorder: [], ad_loss: [], overdue: [] };
+
+    expect(findUnknownNumbers('매출이 23.3% 증가한 24,825,330원', revenueInput)).toEqual([]);
+    expect(findUnknownNumbers('매출이 25% 늘었다', revenueInput)).toEqual(['25']);
+    expect(findUnknownNumbers('99999원, 1468개, 99999원', input)).toEqual(['99999', '1468']);
+  });
+
+  it('줄 맨 앞의 목록 번호만 뺀다', () => {
+    expect(findUnknownNumbers('1. 발주합니다.\n2. 미납을 확인합니다. 본문에 있는 3. 항목', input))
+      .toEqual(['3']);
+  });
+
+  it('긴 SKU부터 모든 출현을 지우고 SKU의 숫자를 허용 목록에 넣지 않는다', () => {
+    const withOverlappingSkus = {
+      ...input,
+      reorder: [{ ...input.reorder[0], sku: 'OF-LAM20' }],
+      ad_loss: [{ ...input.ad_loss[0], sku: 'OF-LAM209876' }],
+    };
+
+    expect(findUnknownNumbers('OF-LAM20, OF-LAM209876, OF-LAM20', withOverlappingSkus)).toEqual([]);
+    expect(findUnknownNumbers('별도 수치 209876개', withOverlappingSkus)).toEqual(['209876']);
+  });
+
+  it('쉼표와 소수점을 유지하여 금액, 비율, 날짜에 쓰인 숫자를 비교한다', () => {
+    const withAdValues = {
+      ...input,
+      ad_loss: [{ ...input.ad_loss[0], ad_spend: '$467.84', acos: '65.0%' }],
+    };
+
+    expect(findUnknownNumbers('11/23~11/29: $467.84, 65.0%, 2026-11-25, 1,468개', withAdValues))
+      .toEqual([]);
+    expect(findUnknownNumbers('발주 수량 1468개', withAdValues)).toEqual(['1468']);
+  });
+
+  it('샘플 리포트에 있는 근거 값을 옮겨 쓴 코멘트를 허용한다', () => {
+    const comment = '쿠팡 매출이 늘어 전체 매출이 23.3% 증가한 24,825,330원입니다. OF-LAM100의 순이익은 734,768원 증가했습니다.\n'
+      + '1. OF-LAM20은 소진 예상 9일이 리드타임 40일보다 짧으므로 1,468개 발주를 먼저 검토합니다.';
+
+    expect(findUnknownNumbers(comment, input)).toEqual([]);
+  });
+});
+
+describe('productNames', () => {
+  it('리포트의 순서대로 처음 본 유효한 이름을 넣고 줄 구분 문자를 정리한다', () => {
+    const row = report.sku_rows[0];
+    const names = productNames({
+      ...report,
+      sku_rows: [
+        { ...row, sku: 'CURRENT', name: '  코팅 \t\r\n \t시트 \u0085 20매\u2028\u2029 \v\f ' },
+        { ...row, sku: 'MISSING', name: null },
+        { ...row, sku: 'BLANK', name: ' \t\u0085 ' },
+      ],
+      prev_sku_rows: [
+        { ...row, sku: 'CURRENT', name: '전주 이름' },
+        { ...row, sku: 'PREVIOUS', name: '전주 상품' },
+      ],
+      reorder: [{ ...report.reorder[0], sku: 'REORDER', name: '발주 상품' }],
+      ad_loss: [{ ...row, sku: 'AD', name: '  광고  상품  ' }],
+      overdue: [{ ...report.overdue[0], sku: 'OVERDUE', name: '미납 상품' }],
+    });
+
+    expect([...names]).toEqual([
+      ['CURRENT', '코팅 시트 20매'],
+      ['PREVIOUS', '전주 상품'],
+      ['REORDER', '발주 상품'],
+      ['AD', '광고  상품'],
+      ['OVERDUE', '미납 상품'],
+    ]);
+  });
+});
+
+describe('withProductNames', () => {
+  const names = new Map([['OF-LAM20', '코팅 시트 20매']]);
+
+  it('SKU의 첫 자리에만 이름을 붙이고 나머지 글을 유지한다', () => {
+    expect(withProductNames('OF-LAM20은 9일 후 소진됩니다.\n1. OF-LAM20 발주를 검토합니다.', names))
+      .toBe('OF-LAM20(코팅 시트 20매)은 9일 후 소진됩니다.\n1. OF-LAM20 발주를 검토합니다.');
+  });
+
+  it.each([
+    ['007은 1,007원, A007, 007-B, OF-LAM100', '007(숫자 코드)은 1,007원, A007, 007-B, OF-LAM100'],
+    ['1,007원, $007, A007, _007, .007, 007-B, 007_A, 007Z, 007은',
+      '1,007원, $007, A007, _007, .007, 007-B, 007_A, 007Z, 007(숫자 코드)은'],
+  ])('금액과 다른 코드 안의 SKU를 건너뛴다 (%s)', (comment, expected) => {
+    const codes = new Map([['007', '숫자 코드'], ['OF-LAM10', '코팅 시트 10매']]);
+
+    expect(withProductNames(comment, codes)).toBe(expected);
+  });
+
+  it('여는 괄호가 붙은 자리를 건너뛰고 다음 자리에 이름을 붙인다', () => {
+    expect(withProductNames('OF-LAM20(기존 이름)과 OF-LAM20은', names))
+      .toBe('OF-LAM20(기존 이름)과 OF-LAM20(코팅 시트 20매)은');
+  });
+
+  it('상품명 안의 SKU를 다시 찾지 않고 SKU의 특수 문자를 그대로 읽는다', () => {
+    const codes = new Map([['A[1]$', '007 상품'], ['007', '숫자 코드']]);
+
+    expect(withProductNames('A[1]$은 007보다 앞입니다. UNKNOWN은 유지합니다.', codes))
+      .toBe('A[1]$(007 상품)은 007(숫자 코드)보다 앞입니다. UNKNOWN은 유지합니다.');
+  });
+
+  it('자리가 겹치면 긴 SKU를 쓰고 짧은 SKU는 독립적으로 처음 나오는 자리에 붙인다', () => {
+    const codes = new Map([['AB/CD', '짧은 코드'], ['CD/EF/GH', '긴 코드']]);
+
+    expect(withProductNames('AB/CD/EF/GH, AB/CD/EF/GH, AB/CD', codes))
+      .toBe('AB/CD/EF/GH(긴 코드), AB/CD/EF/GH, AB/CD(짧은 코드)');
   });
 });

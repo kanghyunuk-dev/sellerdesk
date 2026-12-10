@@ -13,7 +13,9 @@
     {
       "step": 1,
       "name": "gemini-service",
-      "status": "pending"
+      "status": "completed",
+      "summary": "서버 전용 Gemini 코멘트 래퍼와 시간 제한·오류 처리 테스트, 빈 환경변수 예시를 추가했습니다.",
+      "started_at": "2026-12-10T18:52:33+0900"
     },
     {
       "step": 2,

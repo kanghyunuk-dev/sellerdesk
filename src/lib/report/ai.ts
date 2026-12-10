@@ -223,11 +223,12 @@ function findSkuMatches(comment: string, skus: Iterable<string>): { sku: string;
       if (/[A-Za-z0-9_$-]/.test(before) || /[A-Za-z0-9_(-]/.test(after)) continue;
       if (startsWithDigit && (before === ',' || before === '.')) continue;
 
-      // 천 단위 숫자, 소수, 슬래시로 표시한 날짜의 일부는 그대로 둔다.
+      // 천 단위 숫자, 소수, 슬래시로 표시한 날짜와 단위가 붙은 수치는 그대로 둔다.
       if (isNumericSku) {
         const numberOrDateContinues = /^(?:,\d{3}|[./]\d)/.test(comment.slice(end));
         const followsDateSlash = before === '/' && /\d/.test(comment.charAt(start - 2));
-        if (numberOrDateContinues || followsDateSlash) continue;
+        const hasUnit = /[원%일개주배건회명년월]/.test(after);
+        if (numberOrDateContinues || followsDateSlash || hasUnit) continue;
       }
 
       if (matches.some((match) => start < match.end && match.start < end)) continue;
@@ -277,7 +278,9 @@ export function actionLinesMatch(comment: string, input: AiInput): boolean {
 
     const action = input.actions[actionIndex];
     if (action === undefined) return false;
-    const matches = findSkuMatches(line.slice(prefix[0].length), skus);
+    const body = line.slice(prefix[0].length);
+    if (withoutLeadingSku(body, action.sku).trim() === '') return false;
+    const matches = findSkuMatches(body, skus);
     if (matches.some(({ sku }) => sku !== action.sku)) return false;
     actionIndex += 1;
   }
@@ -298,11 +301,10 @@ function actionHead(action: AiAction): string {
 }
 
 function withoutLeadingSku(reason: string, sku: string): string {
-  const [match] = findSkuMatches(reason, [sku]);
-  if (match?.start !== 0) return reason;
+  if (sku === '' || !reason.startsWith(sku)) return reason;
 
-  const afterSku = reason.slice(match.end);
-  const separator = /^(?:[은는이가의]\s*|\s+)/.exec(afterSku);
+  const afterSku = reason.slice(sku.length);
+  const separator = /^[은는이가을를의도에와과:,]?(?=\s|$)\s*/.exec(afterSku);
   return separator === null ? reason : afterSku.slice(separator[0].length);
 }
 

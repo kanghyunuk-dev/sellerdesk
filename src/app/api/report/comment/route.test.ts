@@ -59,17 +59,19 @@ describe('POST /api/report/comment', () => {
   });
 
   it('요청 시점의 환경변수와 15초 제한을 전달하고 정리한 코멘트를 돌려준다', async () => {
-    const analysis = `쿠팡 매출이 전주 ${input.kpis[2].previous}에서 ${input.kpis[2].current}으로 늘었습니다.`
-      + ` 전체 매출은 ${input.kpis[0].current}입니다.`;
+    const analysis = [
+      `쿠팡 매출이 전주 ${input.kpis[2].previous}에서 ${input.kpis[2].current}으로 늘었습니다.`,
+      `전체 매출은 ${input.kpis[0].current}입니다.`,
+    ];
     if (reorder?.kind !== '발주') throw new Error('샘플 리포트에 발주 할 일이 필요합니다');
     const { sku, days_of_cover, lead_time } = reorder;
     const action = `${sku}은 소진 예상 ${days_of_cover}이 리드타임 ${lead_time}보다 짧으므로 발주를 먼저 검토합니다.`;
-    mockSummarize.mockResolvedValue(`  **${analysis}**\r\n\r\n  1. ${action}  `);
+    mockSummarize.mockResolvedValue(`  **${analysis.join(' ')}**\r\n\r\n  1. ${action}  `);
 
     const response = await POST(request());
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toStrictEqual({ comment: `${analysis}\n1. ${action}` });
+    expect(await response.json()).toStrictEqual({ comment: [...analysis, `1. ${action}`].join('\n') });
     expect(mockSummarize).toHaveBeenCalledExactlyOnceWith(input, {
       apiKey: 'test-key',
       model: 'test-model',

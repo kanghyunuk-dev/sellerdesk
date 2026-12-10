@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { computeDashboard } from '@/lib/metrics/dashboard';
 import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
 import { generateSample } from '@/lib/sample/generate';
-import { cleanComment, findUnknownNumbers, productNames, toAiInput, withProductNames } from './ai';
+import {
+  actionLinesMatch, cleanComment, findUnknownNumbers, productNames, toAiInput, withActionHeads, withProductNames,
+} from './ai';
 
 const { report, trend } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
 if (report === null) throw new Error('샘플 데이터에 주간 리포트가 필요합니다');
@@ -227,6 +229,135 @@ describe('cleanComment', () => {
 
   it.each(['SKU 2개의 광고를 확인하세요.', '- AR-PST48 광고 축소'])('%j를 그대로 둔다', (text) => {
     expect(cleanComment(text)).toBe(text);
+  });
+
+  it('해석은 문장마다 나누고 할 일의 이유는 한 줄에 둔다', () => {
+    const first = '매출이 줄었습니다.';
+    const second = '쿠팡 입고가 없는 주입니다.';
+    const action = '1. 오늘 발주해도 약 31일 품절이 예상됩니다. 리드타임이 40일입니다.';
+    const otherAction = '2) 광고 손실이 발생했습니다. 광고비가 늘었습니다.';
+
+    expect(cleanComment(`${first} ${second}\n${action}\n${otherAction}`))
+      .toBe([first, second, action, otherAction].join('\n'));
+  });
+
+  it('다. 뒤의 공백만 줄바꿈으로 바꾼다', () => {
+    const questions = '마진율은 38.2%인가요. 광고비는 $467.84인가요?';
+    const first = `${questions} 마진율은 38.2%입니다.`;
+    const second = '광고비는 $467.84입니다.';
+
+    expect(cleanComment(`${first} \t  ${second}`)).toBe(`${first}\n${second}`);
+  });
+
+  it('문장과 기호를 한 번 정리한 결과를 다시 정리해도 같다', () => {
+    const text = ' ## 매출이 줄었습니다.  **# 쿠팡** 입고가 없는 주입니다.\r\n\r\n2) 광고비가 늘었습니다. 손실이 발생했습니다.';
+    const cleaned = cleanComment(text);
+
+    expect(cleaned).toBe('매출이 줄었습니다.\n쿠팡 입고가 없는 주입니다.\n2) 광고비가 늘었습니다. 손실이 발생했습니다.');
+    expect(cleanComment(cleaned)).toBe(cleaned);
+  });
+});
+
+describe('actionLinesMatch', () => {
+  const input = toAiInput(report, trend);
+  const interpretation = '쿠팡 입고 흐름이 되풀이됩니다.\n아마존 광고비가 늘었습니다.';
+  const actionLines = ['1. 품절이 예상됩니다.', '2) 광고 손실이 발생했습니다.', '3. 입고가 지연되었습니다.'];
+
+  it('해석 뒤에 할 일 수만큼 번호 줄이 있고 이유에 SKU가 없어도 통과한다', () => {
+    expect(actionLinesMatch([interpretation, ...actionLines].join('\n'), input)).toBe(true);
+  });
+
+  it('각 이유에 자기 SKU만 있으면 통과한다', () => {
+    const lines = [
+      '1. OF-LAM20은 품절이 예상됩니다. OF-LAM20의 리드타임이 40일입니다.',
+      '2) AR-PST48의 광고 손실이 발생했습니다.',
+      '3. PE-GRIP은 입고가 지연되었습니다.',
+    ];
+
+    expect(actionLinesMatch([interpretation, ...lines].join('\n'), input)).toBe(true);
+  });
+
+  it.each([
+    [2, actionLines.slice(0, 2)],
+    [4, [...actionLines, '4. 입고를 확인합니다.']],
+  ] as const)('할 일은 3개인데 번호 줄이 %d개이면 실패한다', (_, lines) => {
+    expect(actionLinesMatch([interpretation, ...lines].join('\n'), input)).toBe(false);
+  });
+
+  it('할 일이 없으면 번호 줄도 없어야 한다', () => {
+    const withoutActions = { ...input, actions: [] };
+
+    expect(actionLinesMatch(interpretation, withoutActions)).toBe(true);
+    expect(actionLinesMatch(`${interpretation}\n${actionLines[0]}`, withoutActions)).toBe(false);
+  });
+
+  it('첫 번호 줄 뒤에 번호 없는 줄이 있으면 실패한다', () => {
+    expect(actionLinesMatch([actionLines[0], interpretation, ...actionLines.slice(1)].join('\n'), input)).toBe(false);
+    expect(actionLinesMatch([...actionLines, interpretation].join('\n'), input)).toBe(false);
+  });
+
+  it('다른 할 일의 SKU나 순이익 변화 목록에만 있는 SKU가 나오면 실패한다', () => {
+    expect(actionLinesMatch(['1. OF-LAM100은 품절이 예상됩니다.', ...actionLines.slice(1)].join('\n'), input))
+      .toBe(false);
+    expect(actionLinesMatch([actionLines[0], '2) AR-PST48과 OF-LAM20의 광고비가 늘었습니다.', actionLines[2]]
+      .join('\n'), input)).toBe(false);
+  });
+
+  it('번호, 금액, 수량, 소수, 날짜에 들어 있는 숫자를 SKU로 세지 않는다', () => {
+    const numericSkus = ['1', '468', '100', '12', '7'];
+    const withNumericSkus = {
+      ...input,
+      movers: numericSkus.map((sku) => ({ ...input.movers[0], sku })),
+    };
+    const lines = [
+      '1. OF-LAM20 1,468개를 발주합니다.',
+      '2. 광고 손실 100,000원이 발생했습니다. ACoS는 100.5%입니다.',
+      '3. 입고 예정일은 12/7입니다.',
+    ];
+
+    expect(actionLinesMatch(lines.join('\n'), withNumericSkus)).toBe(true);
+    expect(actionLinesMatch(['1. 100의 재고가 부족합니다.', ...lines.slice(1)].join('\n'), withNumericSkus))
+      .toBe(false);
+  });
+});
+
+describe('withActionHeads', () => {
+  const { actions } = toAiInput(report, trend);
+
+  it('해석은 유지하고 할 일 번호와 SKU, 수량, 할 일 이름을 붙인다', () => {
+    const interpretation = '쿠팡 입고 흐름이 되풀이됩니다.';
+    const comment = [
+      interpretation,
+      '1. OF-LAM20은 오늘 발주해도 약 31일 품절이 예상됩니다.',
+      '2) 광고 손실 236,462원이 발생했습니다.',
+      '7. PE-GRIP 입고가 지연되었습니다.',
+    ].join('\n');
+    const result = withActionHeads(comment, actions);
+
+    expect(result).toBe([
+      interpretation,
+      '1. OF-LAM20 1,468개 발주 — 오늘 발주해도 약 31일 품절이 예상됩니다.',
+      '2. AR-PST48 광고 축소 — 광고 손실 236,462원이 발생했습니다.',
+      '3. PE-GRIP 쿠팡 입고 일정 확인 — 입고가 지연되었습니다.',
+    ].join('\n'));
+    expect(withProductNames(result, productNames(report)))
+      .toContain('1. OF-LAM20(코팅 시트 20매) 1,468개 발주 — 오늘 발주해도 약 31일 품절이 예상됩니다.');
+  });
+
+  it('추천 수량이 없으면 발주 머리에서 수량을 생략한다', () => {
+    const [reorder] = actions;
+    if (reorder.kind !== '발주') throw new Error('샘플 첫 할 일은 발주여야 합니다');
+
+    expect(withActionHeads('8) 품절이 예상됩니다.', [{ ...reorder, suggested_qty: '—' }]))
+      .toBe('1. OF-LAM20 발주 — 품절이 예상됩니다.');
+  });
+
+  it('다른 코드의 일부인 SKU와 연결할 할 일이 없는 번호 줄은 그대로 둔다', () => {
+    const comment = '1. OF-LAM200은 품절이 예상됩니다.\n8) 광고를 확인합니다.';
+
+    expect(withActionHeads(comment, actions.slice(0, 1)))
+      .toBe('1. OF-LAM20 1,468개 발주 — OF-LAM200은 품절이 예상됩니다.\n8) 광고를 확인합니다.');
+    expect(withActionHeads(comment, [])).toBe(comment);
   });
 });
 

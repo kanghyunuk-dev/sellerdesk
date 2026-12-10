@@ -10,6 +10,7 @@ import type { AiAction, AiInput, ReorderRow, SkuRow, TrendPoint, WeeklyReport } 
 const MAX_AI_MOVERS = 5;
 const MAX_AI_ACTIONS = 3;
 const MAX_TREND_WEEKS = 6;
+const NUMBERED_LINE_PREFIX = /^\d+[.)] /;
 
 function percentChange(change: number | null | undefined, points = false): string {
   const formatted = formatChangeArrow(change, { points });
@@ -183,14 +184,27 @@ export function toAiInput(report: WeeklyReport, trend: TrendPoint[]): AiInput {
   };
 }
 
-export function cleanComment(text: string): string {
-  return text
-    .split(/\r\n|[\r\n\u0085\u2028\u2029\v\f]/)
-    .map((line) => line.trim()
+function cleanCommentLine(line: string): string {
+  let cleaned = line.trim();
+  let previous: string;
+  // 인라인 기호를 지운 뒤 드러난 줄 시작의 제목과 글머리도 정리한다.
+  do {
+    previous = cleaned;
+    cleaned = cleaned
       .replace(/^#+\s*/, '')
       .replace(/^[*•] /, '- ')
       .replace(/\*\*|__|`/g, '')
-      .trim())
+      .trim();
+  } while (cleaned !== previous);
+  return cleaned;
+}
+
+export function cleanComment(text: string): string {
+  return text
+    .split(/\r\n|[\r\n\u0085\u2028\u2029\v\f]/)
+    .map(cleanCommentLine)
+    .flatMap((line) => NUMBERED_LINE_PREFIX.test(line) ? [line] : line.split(/(?<=다\.)\s+/))
+    .map(cleanCommentLine)
     .filter((line) => line !== '')
     .join('\n');
 }
@@ -249,6 +263,60 @@ export function findUnknownNumbers(comment: string, input: AiInput): string[] {
   text += comment.slice(offset);
   const numbers = text.replace(/^\d+[.)] /gm, '').match(numberPattern) ?? [];
   return [...new Set(numbers.filter((number) => !allowed.has(number)))];
+}
+
+export function actionLinesMatch(comment: string, input: AiInput): boolean {
+  const skus = new Set([...input.movers, ...input.actions].map(({ sku }) => sku));
+  let actionIndex = 0;
+  for (const line of comment.split('\n')) {
+    const prefix = NUMBERED_LINE_PREFIX.exec(line);
+    if (prefix === null) {
+      if (actionIndex > 0) return false;
+      continue;
+    }
+
+    const action = input.actions[actionIndex];
+    if (action === undefined) return false;
+    const matches = findSkuMatches(line.slice(prefix[0].length), skus);
+    if (matches.some(({ sku }) => sku !== action.sku)) return false;
+    actionIndex += 1;
+  }
+  return actionIndex === input.actions.length;
+}
+
+function actionHead(action: AiAction): string {
+  switch (action.kind) {
+    case '발주': {
+      const quantity = action.suggested_qty === DASH ? '' : `${action.suggested_qty}개 `;
+      return `${action.sku} ${quantity}발주`;
+    }
+    case '광고 축소':
+      return `${action.sku} 광고 축소`;
+    case '쿠팡 미납':
+      return `${action.sku} 쿠팡 입고 일정 확인`;
+  }
+}
+
+function withoutLeadingSku(reason: string, sku: string): string {
+  const [match] = findSkuMatches(reason, [sku]);
+  if (match?.start !== 0) return reason;
+
+  const afterSku = reason.slice(match.end);
+  const separator = /^(?:[은는이가의]\s*|\s+)/.exec(afterSku);
+  return separator === null ? reason : afterSku.slice(separator[0].length);
+}
+
+export function withActionHeads(comment: string, actions: AiAction[]): string {
+  let actionIndex = 0;
+  return comment.split('\n').map((line) => {
+    const prefix = NUMBERED_LINE_PREFIX.exec(line);
+    const action = actions[actionIndex];
+    if (prefix === null || action === undefined) return line;
+
+    actionIndex += 1;
+    const reason = withoutLeadingSku(line.slice(prefix[0].length), action.sku);
+    return `${actionIndex}. ${actionHead(action)} — ${reason}`;
+  }).join('\n');
 }
 
 export function productNames(report: WeeklyReport): Map<string, string> {

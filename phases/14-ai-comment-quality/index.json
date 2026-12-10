@@ -29,7 +29,9 @@
     {
       "step": 3,
       "name": "route-prompt",
-      "status": "pending"
+      "status": "completed",
+      "summary": "Gemini 지시에 실적 원인 해석과 작업 우선순위를 반영하고, 입력에 없는 숫자가 든 코멘트를 502로 처리합니다.",
+      "started_at": "2026-12-10T21:31:22+0900"
     },
     {
       "step": 4,

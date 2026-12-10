@@ -58,17 +58,55 @@ describe('POST /api/report/comment', () => {
   });
 
   it('요청 시점의 환경변수와 15초 제한을 전달하고 정리한 코멘트를 돌려준다', async () => {
-    mockSummarize.mockResolvedValue('**A**\n\n- B');
+    const analysis = `쿠팡 매출이 전주 ${input.kpis[2].previous}에서 ${input.kpis[2].current}으로 늘었습니다.`
+      + ` 전체 매출은 ${input.kpis[0].current}입니다.`;
+    const { sku, days_of_cover, lead_time } = input.reorder[0];
+    const action = `${sku}은 소진 예상 ${days_of_cover}이 리드타임 ${lead_time}보다 짧으므로 발주를 먼저 검토합니다.`;
+    mockSummarize.mockResolvedValue(`  **${analysis}**\r\n\r\n  1. ${action}  `);
 
     const response = await POST(request());
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toStrictEqual({ comment: 'A\n- B' });
+    expect(await response.json()).toStrictEqual({ comment: `${analysis}\n1. ${action}` });
     expect(mockSummarize).toHaveBeenCalledExactlyOnceWith(input, {
       apiKey: 'test-key',
       model: 'test-model',
       timeoutMs: 15_000,
     });
+  });
+
+  it('입력에 없는 숫자가 있으면 응답 전문, 입력, 키 없이 숫자만 로그에 남기고 502를 돌려준다', async () => {
+    const body = JSON.stringify({ ...input, trend: [], movers: [], reorder: [], ad_loss: [], overdue: [] });
+    const comment = '전주 대비 매출이 25% 증가했습니다. test-key';
+    mockSummarize.mockResolvedValue(comment);
+
+    await expectAiUnavailable(await POST(request(body)));
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', 'unknown_number', '25');
+    const log = vi.mocked(console.error).mock.calls[0].join(' ');
+    expect(log).not.toContain(comment);
+    expect(log).not.toContain(body);
+    expect(log).not.toContain('test-key');
+  });
+
+  it('입력에 없는 숫자가 11개면 출현 순서대로 앞 10개만 로그에 남긴다', async () => {
+    const numbers = Array.from({ length: 11 }, (_, index) => String(912_011 - index));
+    mockSummarize.mockResolvedValue(numbers.map((number) => `${number}원`).join(', '));
+
+    await expectAiUnavailable(await POST(request()));
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', 'unknown_number', ...numbers.slice(0, 10));
+  });
+
+  it('정리한 글에서 줄 첫 번호와 입력에 있는 SKU 코드에만 숫자가 있으면 200을 돌려준다', async () => {
+    const sku = 'SKU-987654';
+    const body = JSON.stringify({ ...input, reorder: [{ ...input.reorder[0], sku }] });
+    mockSummarize.mockResolvedValue(`  **1.** **${sku}** 발주를 먼저 검토합니다.  `);
+
+    const response = await POST(request(body));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ comment: `1. ${sku} 발주를 먼저 검토합니다.` });
   });
 
   it('전주 데이터와 일부 계산값이 없어 —로 표시한 입력도 받는다', async () => {

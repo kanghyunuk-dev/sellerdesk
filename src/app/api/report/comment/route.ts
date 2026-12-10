@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cleanComment } from '@/lib/report/ai';
+import { cleanComment, findUnknownNumbers } from '@/lib/report/ai';
 import { summarize } from '@/services/gemini';
 import type { AiInput } from '@/types';
 
@@ -84,7 +84,7 @@ function summarizeErrorDetails(error: unknown, sensitiveValues: readonly string[
 }
 
 function aiUnavailable(
-  reason: 'missing_api_key' | 'missing_model' | 'summarize_failed' | 'empty_comment',
+  reason: 'missing_api_key' | 'missing_model' | 'summarize_failed' | 'empty_comment' | 'unknown_number',
   details: (string | number)[] = [],
 ): Response {
   console.error('[ai-comment]', reason, ...details);
@@ -126,6 +126,9 @@ export async function POST(request: Request): Promise<Response> {
 
   const comment = cleanComment(text);
   if (!comment) return aiUnavailable('empty_comment');
+
+  const unknownNumbers = findUnknownNumbers(comment, input.data);
+  if (unknownNumbers.length > 0) return aiUnavailable('unknown_number', unknownNumbers.slice(0, 10));
 
   return Response.json({ comment });
 }

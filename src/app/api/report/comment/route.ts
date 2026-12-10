@@ -84,7 +84,11 @@ const aiInputSchema: z.ZodType<AiInput> = z.object({
   coupang_weeks: valueText,
 }).strict();
 
-function summarizeErrorDetails(error: unknown, sensitiveValues: readonly string[]): (string | number)[] {
+function summarizeErrorDetails(
+  error: unknown,
+  status: number | undefined,
+  sensitiveValues: readonly string[],
+): (string | number)[] {
   if (!(error instanceof Error)) return [];
 
   const { name, message } = error;
@@ -94,19 +98,53 @@ function summarizeErrorDetails(error: unknown, sensitiveValues: readonly string[
 
   const logName = name.replace(LOG_LINE_BREAKS, ' ');
   const logMessage = message.replace(LOG_LINE_BREAKS, ' ').slice(0, 300);
-  const status = 'status' in error && typeof error.status === 'number' ? error.status : undefined;
   return status === undefined ? [logName, logMessage] : [logName, status, logMessage];
 }
 
-function aiUnavailable(
-  reason: 'missing_api_key' | 'missing_model' | 'summarize_failed' | 'empty_comment' | 'unknown_number' | 'action_mismatch',
-  details: (string | number)[] = [],
-): Response {
-  console.error('[ai-comment]', reason, ...details);
+type CommentAttempt = { comment: string } | {
+  reason: 'summarize_failed' | 'empty_comment' | 'unknown_number' | 'action_mismatch';
+  retryable: boolean;
+  details?: (string | number)[];
+};
+
+async function attemptComment(
+  input: AiInput,
+  options: Parameters<typeof summarize>[1],
+  sensitiveValues: readonly string[],
+): Promise<CommentAttempt> {
+  let text: string;
+  try {
+    text = await summarize(input, options);
+  } catch (error) {
+    const status = typeof error === 'object' && error !== null && 'status' in error && typeof error.status === 'number'
+      ? error.status
+      : undefined;
+    return {
+      reason: 'summarize_failed',
+      retryable: status === undefined || status >= 500,
+      details: summarizeErrorDetails(error, status, sensitiveValues),
+    };
+  }
+
+  const comment = cleanComment(text);
+  if (!comment) return { reason: 'empty_comment', retryable: true };
+
+  const unknownNumbers = findUnknownNumbers(comment, input);
+  if (unknownNumbers.length > 0) {
+    return { reason: 'unknown_number', retryable: true, details: unknownNumbers.slice(0, 10) };
+  }
+  if (!actionLinesMatch(comment, input)) return { reason: 'action_mismatch', retryable: true };
+
+  return { comment: withActionHeads(comment, input.actions) };
+}
+
+function aiUnavailable(reason?: 'missing_api_key' | 'missing_model'): Response {
+  if (reason) console.error('[ai-comment]', reason);
   return Response.json({ error: 'ai_unavailable' }, { status: 502 });
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const receivedAt = Date.now();
   let requestBody: string;
   let body: unknown;
   try {
@@ -129,22 +167,20 @@ export async function POST(request: Request): Promise<Response> {
   if (!apiKey) return aiUnavailable('missing_api_key');
   if (!model) return aiUnavailable('missing_model');
 
-  let text: string;
-  try {
-    text = await summarize(input.data, { apiKey, model, timeoutMs: 15_000 });
-  } catch (error) {
-    const details = summarizeErrorDetails(error, [
-      apiKey, requestBody, JSON.stringify(body), JSON.stringify(input.data),
-    ]);
-    return aiUnavailable('summarize_failed', details);
+  const sensitiveValues = [apiKey, requestBody, JSON.stringify(body), JSON.stringify(input.data)];
+  let timeoutMs = 12_000;
+
+  for (const attempt of [1, 2]) {
+    const result = await attemptComment(input.data, { apiKey, model, timeoutMs }, sensitiveValues);
+    if ('comment' in result) return Response.json(result);
+
+    console.error('[ai-comment]', result.reason, `attempt=${attempt}`, ...(result.details ?? []));
+    if (attempt === 2 || !result.retryable) break;
+
+    const remainingMs = 27_000 - (Date.now() - receivedAt);
+    if (remainingMs < 5_000) break;
+    timeoutMs = Math.min(15_000, remainingMs);
   }
 
-  const comment = cleanComment(text);
-  if (!comment) return aiUnavailable('empty_comment');
-
-  const unknownNumbers = findUnknownNumbers(comment, input.data);
-  if (unknownNumbers.length > 0) return aiUnavailable('unknown_number', unknownNumbers.slice(0, 10));
-  if (!actionLinesMatch(comment, input.data)) return aiUnavailable('action_mismatch');
-
-  return Response.json({ comment: withActionHeads(comment, input.data.actions) });
+  return aiUnavailable();
 }

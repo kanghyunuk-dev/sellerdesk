@@ -27,6 +27,14 @@ const sampleActionLines = [
   '2. 광고 손실 236,462원이 발생했습니다.',
   '3. 부족 수량 36개와 지연 일수 4일이 발생했습니다.',
 ];
+const sampleComment = [...sampleAnalysis, ...sampleActionLines].join('\n');
+const expectedComment = [
+  ...sampleAnalysis,
+  '1. OF-LAM20 1,468개 발주 — 오늘 발주해도 약 31일 품절이 예상됩니다.',
+  '2. AR-PST48 광고 축소 — 광고 손실 236,462원이 발생했습니다.',
+  '3. PE-GRIP 쿠팡 입고 일정 확인 — 부족 수량 36개와 지연 일수 4일이 발생했습니다.',
+].join('\n');
+const geminiOptions = { apiKey: 'test-key', model: 'test-model' };
 const mockSummarize = vi.mocked(summarize);
 
 function request(body = sampleBody): Request {
@@ -48,15 +56,22 @@ async function expectInvalidInput(body: string) {
 async function expectAiUnavailable(response: Response) {
   expect(response.status).toBe(502);
   expect(await response.json()).toStrictEqual({ error: 'ai_unavailable' });
-  expect(console.error).toHaveBeenCalledTimes(1);
+}
+
+function expectTwoFailureLogs(reason: string, ...details: (string | number)[]) {
+  expect(vi.mocked(console.error).mock.calls).toEqual([
+    ['[ai-comment]', reason, 'attempt=1', ...details],
+    ['[ai-comment]', reason, 'attempt=2', ...details],
+  ]);
 }
 
 describe('POST /api/report/comment', () => {
   beforeEach(() => {
     mockSummarize.mockReset();
-    vi.stubEnv('GEMINI_API_KEY', 'test-key');
-    vi.stubEnv('GEMINI_MODEL', 'test-model');
+    vi.stubEnv('GEMINI_API_KEY', geminiOptions.apiKey);
+    vi.stubEnv('GEMINI_MODEL', geminiOptions.model);
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(Date, 'now').mockReturnValue(0);
   });
 
   afterEach(() => {
@@ -68,25 +83,106 @@ describe('POST /api/report/comment', () => {
     expect(maxDuration).toBe(30);
   });
 
-  it('샘플 입력과 15초 제한을 전달하고 정리한 코멘트에 할 일 머리를 붙인다', async () => {
+  it('샘플 입력과 12초 제한을 전달하고 정리한 코멘트에 할 일 머리를 붙인다', async () => {
     mockSummarize.mockResolvedValue(`  **${sampleAnalysis.join(' ')}**\r\n\r\n  ${sampleActionLines.join('\n')}  `);
 
     const response = await POST(request());
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toStrictEqual({
-      comment: [
-        ...sampleAnalysis,
-        '1. OF-LAM20 1,468개 발주 — 오늘 발주해도 약 31일 품절이 예상됩니다.',
-        '2. AR-PST48 광고 축소 — 광고 손실 236,462원이 발생했습니다.',
-        '3. PE-GRIP 쿠팡 입고 일정 확인 — 부족 수량 36개와 지연 일수 4일이 발생했습니다.',
-      ].join('\n'),
-    });
-    expect(mockSummarize).toHaveBeenCalledExactlyOnceWith(input, {
-      apiKey: 'test-key',
-      model: 'test-model',
-      timeoutMs: 15_000,
-    });
+    expect(await response.json()).toStrictEqual({ comment: expectedComment });
+    expect(mockSummarize).toHaveBeenCalledExactlyOnceWith(input, { ...geminiOptions, timeoutMs: 12_000 });
+  });
+
+  it('Gemini가 503을 돌려주면 두 번째 시도에 최대 15초를 주고 정상 코멘트를 돌려준다', async () => {
+    mockSummarize
+      .mockRejectedValueOnce(Object.assign(new Error('model overloaded'), { status: 503 }))
+      .mockResolvedValueOnce(sampleComment);
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ comment: expectedComment });
+    expect(mockSummarize).toHaveBeenCalledTimes(2);
+    expect(mockSummarize).toHaveBeenNthCalledWith(1, input, { ...geminiOptions, timeoutMs: 12_000 });
+    expect(mockSummarize).toHaveBeenNthCalledWith(2, input, { ...geminiOptions, timeoutMs: 15_000 });
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      '[ai-comment]', 'summarize_failed', 'attempt=1', 'Error', 503, 'model overloaded',
+    );
+  });
+
+  it('Gemini가 상태 코드 없이 시간 초과로 실패하면 다시 시도한다', async () => {
+    mockSummarize
+      .mockRejectedValueOnce(new DOMException('요청 시간 초과', 'AbortError'))
+      .mockResolvedValueOnce(sampleComment);
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ comment: expectedComment });
+    expect(mockSummarize).toHaveBeenCalledTimes(2);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      '[ai-comment]', 'summarize_failed', 'attempt=1', 'AbortError', '요청 시간 초과',
+    );
+  });
+
+  it.each([
+    ['모르는 숫자', `매출이 912,011원 증가했습니다.\n${sampleComment}`, 'unknown_number', ['912,011']],
+    ['빈 글', '###\n**\n__\n` `', 'empty_comment', []],
+  ] as const)('첫 응답에 %s 검사가 걸리면 다시 시도해 정상 코멘트를 돌려준다', async (_, text, reason, details) => {
+    mockSummarize.mockResolvedValueOnce(text).mockResolvedValueOnce(sampleComment);
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ comment: expectedComment });
+    expect(mockSummarize).toHaveBeenCalledTimes(2);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', reason, 'attempt=1', ...details);
+  });
+
+  it.each([429, 404])('Gemini가 %i를 돌려주면 재시도 없이 502를 돌려준다', async (status) => {
+    mockSummarize.mockRejectedValue(Object.assign(new Error('request rejected'), { status }));
+
+    await expectAiUnavailable(await POST(request()));
+
+    expect(mockSummarize).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      '[ai-comment]', 'summarize_failed', 'attempt=1', 'Error', status, 'request rejected',
+    );
+  });
+
+  it.each([[13_000, 14_000], [22_000, 5_000]])(
+    '요청을 받은 뒤 %i밀리초가 지났으면 남은 %i밀리초를 두 번째 시도에 준다',
+    async (elapsedMs, timeoutMs) => {
+      const req = request();
+      vi.spyOn(req, 'text').mockImplementation(async () => {
+        vi.mocked(Date.now).mockReturnValue(1_000);
+        return sampleBody;
+      });
+      mockSummarize.mockImplementationOnce(async () => {
+        vi.mocked(Date.now).mockReturnValue(elapsedMs);
+        throw new Error('요청 시간 초과');
+      }).mockResolvedValueOnce(sampleComment);
+
+      const response = await POST(req);
+
+      expect(response.status).toBe(200);
+      expect(mockSummarize).toHaveBeenCalledTimes(2);
+      expect(mockSummarize).toHaveBeenNthCalledWith(2, input, { ...geminiOptions, timeoutMs });
+    },
+  );
+
+  it('첫 시도 뒤 남은 시간이 4초면 재시도 없이 502를 돌려준다', async () => {
+    mockSummarize.mockImplementationOnce(async () => {
+      vi.mocked(Date.now).mockReturnValue(23_000);
+      throw new Error('요청 시간 초과');
+    }).mockResolvedValueOnce(sampleComment);
+
+    await expectAiUnavailable(await POST(request()));
+
+    expect(mockSummarize).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      '[ai-comment]', 'summarize_failed', 'attempt=1', 'Error', '요청 시간 초과',
+    );
   });
 
   it.each([
@@ -95,13 +191,13 @@ describe('POST /api/report/comment', () => {
       '1. OF-LAM100은 오늘 발주해도 약 31일 품절이 예상됩니다.',
       ...sampleActionLines.slice(1),
     ]],
-  ])('%s 코멘트에는 action_mismatch만 로그에 남기고 502를 돌려준다', async (_case, lines) => {
+  ])('%s 코멘트가 두 번 오면 시도마다 action_mismatch를 로그에 남기고 502를 돌려준다', async (_case, lines) => {
     mockSummarize.mockResolvedValue([...sampleAnalysis, ...lines].join('\n'));
 
     await expectAiUnavailable(await POST(request()));
 
-    expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', 'action_mismatch');
-    expect(mockSummarize).toHaveBeenCalledTimes(1);
+    expectTwoFailureLogs('action_mismatch');
+    expect(mockSummarize).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -113,11 +209,13 @@ describe('POST /api/report/comment', () => {
 
     await expectAiUnavailable(await POST(request(body)));
 
-    expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', 'unknown_number', number);
-    const log = vi.mocked(console.error).mock.calls[0].join(' ');
-    expect(log).not.toContain(comment);
-    expect(log).not.toContain(body);
-    expect(log).not.toContain('test-key');
+    expectTwoFailureLogs('unknown_number', number);
+    for (const call of vi.mocked(console.error).mock.calls) {
+      const log = call.join(' ');
+      expect(log).not.toContain(comment);
+      expect(log).not.toContain(body);
+      expect(log).not.toContain('test-key');
+    }
   });
 
   it('입력에 없는 숫자가 11개면 출현 순서대로 앞 10개만 로그에 남긴다', async () => {
@@ -126,7 +224,7 @@ describe('POST /api/report/comment', () => {
 
     await expectAiUnavailable(await POST(request()));
 
-    expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', 'unknown_number', ...numbers.slice(0, 10));
+    expectTwoFailureLogs('unknown_number', ...numbers.slice(0, 10));
   });
 
   it('정리한 글에서 줄 첫 번호와 입력에 있는 SKU 코드에만 숫자가 있으면 200을 돌려준다', async () => {
@@ -288,6 +386,9 @@ describe('POST /api/report/comment', () => {
 
     await expectAiUnavailable(await POST(request()));
     expect(mockSummarize).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      '[ai-comment]', key === 'GEMINI_API_KEY' ? 'missing_api_key' : 'missing_model',
+    );
   });
 
   it('Gemini 오류를 502로 처리하고 로그에는 실패 종류만 남긴다', async () => {
@@ -295,7 +396,7 @@ describe('POST /api/report/comment', () => {
 
     await expectAiUnavailable(await POST(request()));
 
-    expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', 'summarize_failed');
+    expectTwoFailureLogs('summarize_failed');
   });
 
   it('Gemini 오류의 이름, 상태, 메시지를 API 키 없이 한 줄에 남긴다', async () => {
@@ -303,10 +404,10 @@ describe('POST /api/report/comment', () => {
 
     await expectAiUnavailable(await POST(request()));
 
-    expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      '[ai-comment]', 'summarize_failed', 'Error', 503, 'model overloaded',
-    );
-    expect(vi.mocked(console.error).mock.calls[0].join(' ')).not.toContain('test-key');
+    expectTwoFailureLogs('summarize_failed', 'Error', 503, 'model overloaded');
+    for (const call of vi.mocked(console.error).mock.calls) {
+      expect(call.join(' ')).not.toContain('test-key');
+    }
   });
 
   it('오류 메시지의 줄바꿈을 공백으로 바꾸고 300자까지만 남긴다', async () => {
@@ -314,9 +415,7 @@ describe('POST /api/report/comment', () => {
 
     await expectAiUnavailable(await POST(request()));
 
-    expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      '[ai-comment]', 'summarize_failed', 'Error', `first ${'x'.repeat(294)}`,
-    );
+    expectTwoFailureLogs('summarize_failed', 'Error', `first ${'x'.repeat(294)}`);
   });
 
   it.each([sampleBody, JSON.stringify(sampleBody).slice(1, -1)])(
@@ -326,7 +425,7 @@ describe('POST /api/report/comment', () => {
 
       await expectAiUnavailable(await POST(request(JSON.stringify(input, null, 2))));
 
-      expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', 'summarize_failed');
+      expectTwoFailureLogs('summarize_failed');
     },
   );
 
@@ -334,5 +433,6 @@ describe('POST /api/report/comment', () => {
     mockSummarize.mockResolvedValue(text);
 
     await expectAiUnavailable(await POST(request()));
+    expectTwoFailureLogs('empty_comment');
   });
 });

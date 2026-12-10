@@ -53,7 +53,9 @@
     {
       "step": 6,
       "name": "route-retry-prompt-v4",
-      "status": "pending"
+      "status": "completed",
+      "summary": "Gemini 시스템 지시를 명세 원문으로 교체하고 서버의 조건부 1회 재시도와 브라우저의 30초 요청 제한을 적용했습니다.",
+      "started_at": "2026-12-11T00:55:38+0900"
     }
   ],
   "created_at": "2026-12-10T23:00:34+0900"

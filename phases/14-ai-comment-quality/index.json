@@ -7,7 +7,8 @@
       "name": "prev-sku-rows",
       "status": "completed",
       "summary": "주간 리포트에 전주 SKU 행을 추가하고 같은 행으로 전주 KPI를 집계합니다.",
-      "started_at": "2026-12-10T21:13:50+0900"
+      "started_at": "2026-12-10T21:13:50+0900",
+      "completed_at": "2026-12-10T21:17:42+0900"
     },
     {
       "step": 1,

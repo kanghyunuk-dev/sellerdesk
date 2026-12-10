@@ -83,31 +83,63 @@
 - AI 코멘트 안의 기호(`#`, `**`)와 빈 줄은 `cleanComment`가 지운다. 그래서 절 사이에만 빈 줄이 있고 기호 없는 형식이 유지된다.
 
 ## AI 코멘트 (5순위)
-주간 리포트에서 버튼을 눌렀을 때만 만든다. 숫자는 코드가 계산한 표에 있고, AI는 무엇을 먼저 할지와 그 이유만 설명한다.
+주간 리포트에서 버튼을 눌렀을 때만 만든다. 표의 숫자는 코드가 계산한다. AI는 화면의 목록을 되풀이하지 않고, 이번 주 실적이 왜 그렇게 나왔는지 해석한 뒤 먼저 할 일의 순서와 이유를 근거 값과 함께 쓴다. 근거 값은 코드가 만든 표시 글을 그대로 옮겨 쓰고, 입력에 없는 숫자는 라우트가 막는다.
 
-### AI 입력 (`toAiInput(report)`)
-- `week`, `current`, `previous`, `change`: `report`의 값 그대로.
-- `reorder`: `report.reorder` 순서로 앞 10개. 각 `{ sku, days_of_cover, lead_time_days, suggested_qty }`.
-- `ad_loss`: `report.ad_loss` 순서로 앞 10개. 각 `{ sku, acos, break_even_acos, ad_spend_usd }`.
-- `overdue`: `report.overdue` 순서로 앞 10개. 각 `{ sku, shortfall_qty, days_overdue }`.
+### AI 입력 (`toAiInput(report, trend)`)
+키는 영어이고 값은 모두 화면 표기 글(`lib/format`)이다. 계산할 수 없는 값은 `—`다.
+- `week`, `prev_week`: `formatWeek`(`11/23~11/29`).
+- `kpis`: 6행을 이 순서로 둔다. 매출, 아마존 매출, 쿠팡 매출, 순이익, 마진율, 광고비. 각 `{ label, current, previous, change }`. `label`은 앞의 한글 이름 그대로다. `current`·`previous`는 `formatKrw`(마진율은 `formatPercent`)다. 전주 데이터가 없으면(`report.previous === null`) `previous`·`change`는 `—`다. `change`는 아래 "증감 글"이다(매출·순이익·광고비는 `report.change`의 비율, 마진율은 `margin_pp`, 아마존·쿠팡 매출은 같은 식으로 계산한 비율).
+- `trend`: 추세(`model.trend`)의 마지막 6주를 오래된 주부터. 각 `{ week, revenue, profit }`. `week`는 `formatWeek({ start: week_start, end: addDays(week_start, 6) })`, 나머지는 `formatKrw`다.
+- `movers`: 전주보다 순이익이 많이 바뀐 SKU 최대 5개. 전주 데이터가 없으면 빈 목록이다.
+  - 이번 주 `report.sku_rows`와 전주 `report.prev_sku_rows`의 SKU를 합친다. 한쪽에 행이 없으면 그쪽의 매출·순이익·광고비는 0으로 보고, 마진율·ACoS·손익분기 ACoS는 `—`로 둔다.
+  - 행이 있는 쪽의 `profit_krw`가 `null`이면 뺀다. 순이익 차이(이번 주 − 전주)가 0이어도 뺀다.
+  - 순이익 차이의 절댓값이 큰 순서, 같으면 SKU 코드 순서(`compareText`)다.
+  - 각 `{ sku, profit_change, revenue, prev_revenue, revenue_change, profit, prev_profit, margin, prev_margin, amazon_revenue, coupang_revenue, ad_spend, prev_ad_spend, acos, break_even_acos }`. 금액(원)은 `formatKrw`, 비율은 `formatPercent`, 광고비는 `formatUsd`다. `profit_change`는 금액 증감 글, `revenue_change`는 비율 증감 글이다. `amazon_revenue`·`coupang_revenue`·`acos`·`break_even_acos`는 이번 주 값이다.
+- `reorder`: `report.reorder` 순서로 앞 5개. 각 `{ sku, status, available, inbound, daily_demand, days_of_cover, lead_time, threshold, suggested_qty, moq }`. `status`는 `stockout` → `품절`, `risk` → `품절 위험`. 개수는 `formatInt`, `daily_demand`는 `formatDecimal1`, 일수(`days_of_cover`, `lead_time_days`, `threshold_days`)는 `formatDays`다.
+- `ad_loss`: `report.ad_loss` 순서로 앞 5개. 각 `{ sku, acos, break_even_acos, ad_spend, ad_sales, revenue, profit, margin }`. `ad_spend`·`ad_sales`는 `formatUsd(ad_spend_usd·ad_sales_usd)`, `revenue`·`profit`은 `formatKrw`, 비율은 `formatPercent`다.
+- `overdue`: `report.overdue` 순서로 앞 5개. 각 `{ sku, expected_date, confirmed_qty, received_qty, shortfall_qty, days_overdue }`. `expected_date`는 `YYYY-MM-DD` 그대로, 개수는 `formatInt`, `days_overdue`는 `formatDays`다.
 - 상품명, 경고, 원본 행은 넣지 않는다. 서버로 가는 사용자 값은 SKU 코드뿐이다.
+
+증감 글:
+- 비율: (이번 주 − 전주) ÷ |전주|. 전주가 0이거나 어느 쪽이든 `null`이면 `—`. `formatPercent(|비율|)`가 `0.0%`이면 `변화 없음`, 늘면 `23.3% 증가`, 줄면 `0.1% 감소`.
+- 마진율(%p): 차이를 같은 방식으로 `0.9%p 상승`, `0.9%p 하락`, `변화 없음`, `—`.
+- 금액: 차이를 `formatKrw(|차이|)`로 `734,768원 증가`, `441,588원 감소`. `0원`이면 `변화 없음`.
+- 이유: AI가 부호와 "감소"를 겹쳐 쓰지 않고(`-441,588원 감소`), 글을 그대로 옮겨도 문장이 되게 한다.
 
 ### AI에게 주는 지시 (`services/gemini`)
 - 시스템 지시에 다음을 적는다.
-  - 역할: 아마존 미국·쿠팡 로켓배송 셀러 운영팀의 주간 리포트에 코멘트를 붙인다.
-  - 입력: JSON이다. `current`·`previous`의 `_krw`는 원이고 `margin`은 비율이다(0.382 = 38.2%). `change`의 값은 모두 전주 대비 비율이다. 이름에 `_krw`가 있어도 금액이 아니다(`revenue_krw` 0.233 = 매출 23.3% 증가, `margin_pp` 0.009 = 마진율 0.9%p 상승). `ad_spend_usd`는 달러, `acos`·`break_even_acos`는 비율이다. `days_of_cover`·`lead_time_days`·`days_overdue`는 일이다. `null`은 계산할 수 없는 값이다.
-  - 쓸 것: 한국어 평문 3~5문장. 이번 주에 먼저 할 일과 그 이유를 우선순위대로 쓴다. SKU는 코드로 부른다.
-  - 쓰지 말 것: 숫자(금액·비율·일수·개수)를 다시 쓰거나 새로 계산하지 않는다(SKU 코드 안의 숫자는 예외). 증감은 "늘었다", "줄었다"처럼 말로 쓴다. 입력에 없는 SKU나 사실을 만들지 않는다. 제목·목록 기호·굵게 같은 마크다운, 인사말, 맺음말을 쓰지 않는다.
+  - 역할: 아마존 미국·쿠팡 로켓배송 셀러 운영팀의 주간 리포트에 붙는 AI 코멘트를 쓴다. 화면에는 이미 KPI 표, 3줄 요약, 결정할 일 목록(발주·광고 축소·쿠팡 미납)이 있다. 그 목록을 다시 나열하지 말고, 화면만으로는 보이지 않는 해석과 우선순위를 쓴다.
+  - 입력: JSON이고 값은 모두 화면에 보이는 그대로의 글이다. `—`는 계산할 수 없는 값이다. `kpis`는 이번 주·전주·증감, `trend`는 최근 주별 매출·순이익(오래된 주부터), `movers`는 전주보다 순이익이 많이 바뀐 SKU, `reorder`·`ad_loss`·`overdue`는 결정할 일(발주가 필요한 품절·품절 위험, 광고 손실, 쿠팡 미납)이다.
+  - 쓸 것: 첫 문단 2~3문장으로 이번 주 실적이 왜 이렇게 나왔는지 해석한다. 채널별 매출, `movers`, `trend`를 이어서 어느 채널과 어느 SKU가 변화를 만들었는지 밝힌다. 이어서 `1. `, `2. `, `3. `으로 시작하는 줄 2~3개에 이번 주에 먼저 할 일을 급한 순서대로 쓴다. 각 줄에는 무엇을 할지와 그 이유를 근거 값과 함께 한두 문장으로 쓰고, 왜 그 순서인지(품절까지 남은 날과 리드타임, 손실 규모 등)가 드러나게 한다. 할 일이 없으면 번호 줄을 쓰지 않는다.
+  - 숫자: 입력에 있는 글을 글자 그대로 옮겨 쓴다(쉼표, 단위, `%p`, `$`, "증가"·"감소" 포함). 값끼리 더하거나 빼거나 비율을 새로 계산하지 않고, 반올림하거나 단위를 바꾸지 않는다. 입력에 없는 숫자(개수를 센 수 포함)는 쓰지 않는다.
+  - 쓰지 말 것: SKU는 코드로만 부른다. 입력에 없는 SKU나 사실(계절, 시장, 경쟁사, 고객 반응 등)을 추측해 쓰지 않는다. 제목·굵게·글머리표 같은 마크다운, 인사말, 맺음말을 쓰지 않는다(번호 줄의 `1. `만 쓴다). 전체 8줄 이하.
 - 사용자 메시지는 `JSON.stringify(input)` 하나다.
-- 이유: 숫자를 AI가 옮겨 쓰면 틀릴 수 있다. 숫자는 화면의 표가 기준이고("수치는 위 표 기준"), AI는 판단만 보탠다.
+- 이유: 화면에 있는 목록을 문장으로 되풀이하면 쓸모가 없다. AI만 할 수 있는 일은 여러 숫자를 이어 원인과 순서를 설명하는 것이다. 근거 값은 코드가 만든 글을 옮겨 쓰게 하고, 아래 "숫자 확인"으로 입력에 없는 숫자를 막는다.
 
 ### 응답 정리 (`cleanComment(text)`)
 라우트가 응답하기 전에, 그리고 `toMarkdown`이 메신저용 글에 넣기 전에 같은 함수로 정리한다.
 1. 줄 구분 문자(CRLF, CR, LF, U+0085·U+2028·U+2029, `\v`, `\f`)를 LF로 바꾼다.
-2. 줄마다 앞뒤 공백을 지운다. 맨 앞의 `#`(여러 개)와 그 뒤 공백을 지운다. 맨 앞의 `* `·`• `는 `- `로 바꾼다. 줄 안의 `**`·`__`·`` ` ``는 지운다.
+2. 줄마다 앞뒤 공백을 지운다. 맨 앞의 `#`(여러 개)와 그 뒤 공백을 지운다. 맨 앞의 `* `·`• `는 `- `로 바꾼다. 줄 안의 `**`·`__`·`` ` ``는 지운다. 번호 줄의 `1. `은 그대로 둔다.
 3. 빈 줄을 모두 뺀다(문단 사이의 빈 줄 포함). 남은 줄은 LF로 잇는다.
 4. 결과가 빈 글이면 라우트는 실패(502)로 본다.
 - 예: `## 요약\n\n**OF-LAM20**을 먼저 발주하세요.\n\n* AR-PST48 광고 축소` → `요약\nOF-LAM20을 먼저 발주하세요.\n- AR-PST48 광고 축소`
+
+### 숫자 확인 (`findUnknownNumbers(comment, input)`)
+라우트가 `cleanComment` 다음에 확인한다. 입력에 없는 숫자가 하나라도 있으면 실패(502)로 보고, 서버 로그에 `unknown_number`와 그 숫자(앞 10개)를 남긴다.
+1. 숫자는 `\d+(?:,\d{3})*(?:\.\d+)?`에 맞는 글이다.
+2. 허용 목록: 입력의 모든 값 글(`sku` 값은 빼고)에서 뽑은 숫자.
+3. 코멘트에서 입력에 있는 SKU 코드를 모두 지우고(긴 코드부터), 줄 맨 앞의 번호(`1. `)를 뺀 뒤 숫자를 뽑는다.
+4. 허용 목록에 없는 숫자를 나온 순서대로 중복 없이 돌려준다.
+- 예: 입력에 `24,825,330원`, `23.3% 증가`가 있으면 `매출이 23.3% 증가한 24,825,330원` → `[]`, `매출이 25% 늘었다` → `["25"]`.
+- 한계: 입력에 있는 숫자를 다른 자리에 잘못 옮긴 것은 잡지 못한다. 그래서 "수치는 위 표 기준"을 함께 보여 준다.
+
+### 상품명 붙이기 (`productNames(report)`, `withProductNames(comment, names)`)
+상품명은 서버로 보내지 않는다. 브라우저가 라우트의 응답을 받은 뒤, 코멘트를 저장하기 전에 붙인다.
+- `productNames(report)`: `report.sku_rows`, `prev_sku_rows`, `reorder`, `ad_loss`, `overdue`에서 `name`이 있는 SKU의 `Map`. 같은 SKU는 처음 본 이름을 쓴다. 이름 안의 줄 구분 문자는 앞뒤 공백과 함께 공백 하나로 바꾸고 앞뒤 공백을 지운다. 빈 이름은 넣지 않는다.
+- `withProductNames(comment, names)`: 각 SKU가 코멘트에 처음 나오는 곳 바로 뒤에 `(상품명)`을 넣는다. `OF-LAM20은` → `OF-LAM20(코팅 시트 20매)은`. 코드 뒤에 붙이므로 AI가 코드에 맞춰 쓴 조사(은·는, 이·가)가 그대로 맞는다.
+  - SKU로 보는 곳: 앞 글자가 없거나 영문·숫자·`-`·`_`·`.`·`,`·`$`가 아니고, 뒤 글자가 없거나 영문·숫자·`-`·`_`·`(`가 아닌 곳. 금액 `1,007원` 안의 `007`이나 `OF-LAM100` 안의 `OF-LAM10`은 SKU로 보지 않는다.
+  - 자리는 원래 글에서 모두 찾은 뒤 한 번에 넣는다. 넣은 상품명 안은 다시 찾지 않는다. 두 SKU의 자리가 겹치면 긴 SKU를 쓴다.
+- 화면, 엑셀, 메신저용 글에는 상품명을 붙인 코멘트가 들어간다.
 
 ### 보여 주는 곳
 - 화면: 주간 리포트의 AI 코멘트 카드(`docs/DESIGN.md`). 줄은 그대로 보인다.

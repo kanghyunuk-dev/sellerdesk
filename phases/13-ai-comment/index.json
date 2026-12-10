@@ -21,7 +21,9 @@
     {
       "step": 2,
       "name": "comment-route",
-      "status": "pending"
+      "status": "completed",
+      "summary": "AI 코멘트 POST 라우트에 엄격한 입력 검증, 요청 시점 환경변수 조회, 응답 정리와 오류 처리를 추가하고 테스트했습니다.",
+      "started_at": "2026-12-10T18:57:44+0900"
     },
     {
       "step": 3,

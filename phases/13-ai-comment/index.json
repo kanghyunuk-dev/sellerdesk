@@ -31,7 +31,8 @@
       "name": "provider-comment",
       "status": "completed",
       "summary": "DataProvider에서 현재 리포트의 AI 코멘트만 메모리에 유지하고, 리포트 변경 시 초기화와 늦은 응답 무시를 테스트했습니다.",
-      "started_at": "2026-12-10T19:05:02+0900"
+      "started_at": "2026-12-10T19:05:02+0900",
+      "completed_at": "2026-12-10T19:09:55+0900"
     },
     {
       "step": 4,

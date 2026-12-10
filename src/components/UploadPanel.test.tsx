@@ -27,6 +27,8 @@ const data: DataContextValue = {
   reset: async () => {},
   storageError: false,
   loadError: false,
+  aiComment: null,
+  setAiComment: () => {},
 };
 const salesResult: ImportResult = {
   file_name: '판매.csv',

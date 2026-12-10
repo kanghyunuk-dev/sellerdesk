@@ -21,6 +21,8 @@ const userData: DataContextValue = {
   reset,
   storageError: false,
   loadError: false,
+  aiComment: null,
+  setAiComment: () => {},
 };
 
 const warning = '저장된 데이터와 설정을 모두 지웁니다. 되돌릴 수 없습니다.';

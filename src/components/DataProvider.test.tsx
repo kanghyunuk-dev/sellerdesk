@@ -11,7 +11,7 @@ import { toCsv } from '@/lib/sample/csv';
 import { generateSample } from '@/lib/sample/generate';
 import { clear, load, save } from '@/lib/store';
 import type { FileKind, RecordByKind } from '@/types';
-import { DataProvider, useData } from './DataProvider';
+import { DataProvider, useData, type DataContextValue } from './DataProvider';
 
 vi.mock('@/lib/store', () => ({ load: vi.fn(), save: vi.fn(), clear: vi.fn() }));
 
@@ -28,6 +28,12 @@ async function renderReadyProvider() {
   const hook = renderHook(useData, { wrapper: DataProvider });
   await waitFor(() => expect(hook.result.current.ready).toBe(true));
   return hook;
+}
+
+function reportOf({ model }: DataContextValue) {
+  const report = model?.report;
+  if (!report) throw new Error('샘플 리포트가 필요합니다');
+  return report;
 }
 
 describe('DataProvider', () => {
@@ -53,6 +59,8 @@ describe('DataProvider', () => {
         reset: expect.any(Function),
         storageError: false,
         loadError: false,
+        aiComment: null,
+        setAiComment: expect.any(Function),
       });
       return null;
     }
@@ -352,6 +360,61 @@ describe('DataProvider', () => {
     expect(result.current.dataset).toBe(value.dataset);
     expect(result.current.model).toBe(value.model);
     expect(result.current).toBe(value);
+  });
+
+  it('현재 리포트의 코멘트를 메모리에만 두고 null로 지울 수 있다', async () => {
+    vi.mocked(load).mockResolvedValue({ status: 'ok', dataset: sample, settings: DEFAULT_SETTINGS });
+    const { result } = await renderReadyProvider();
+    const report = reportOf(result.current);
+    expect(result.current.aiComment).toBeNull();
+
+    act(() => result.current.setAiComment('코멘트', report));
+
+    expect(result.current.aiComment).toBe('코멘트');
+    expect(result.current.model?.report).toBe(report);
+
+    act(() => result.current.setAiComment(null, report));
+
+    expect(result.current.aiComment).toBeNull();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it.each<{ action: string; update: (data: DataContextValue) => unknown }>([
+    { action: '설정 변경', update: (data) => data.updateSettings(higherFx) },
+    { action: '파일 업로드', update: (data) => data.upload([csvFile('products', products)]) },
+    { action: '초기화', update: (data) => data.reset() },
+  ])('$action 후에는 이전 리포트의 코멘트를 지운다', async ({ update }) => {
+    vi.mocked(load).mockResolvedValue({ status: 'ok', dataset: sample, settings: DEFAULT_SETTINGS });
+    const { result } = await renderReadyProvider();
+    const report = reportOf(result.current);
+    act(() => result.current.setAiComment('코멘트', report));
+    expect(result.current.aiComment).toBe('코멘트');
+
+    await act(async () => {
+      await update(result.current);
+    });
+
+    expect(reportOf(result.current)).not.toBe(report);
+    expect(result.current.aiComment).toBeNull();
+  });
+
+  it('이전 리포트의 늦은 응답은 현재 코멘트에 영향을 주지 않는다', async () => {
+    const { result } = await renderReadyProvider();
+    const previousReport = reportOf(result.current);
+    const { setAiComment } = result.current;
+
+    act(() => {
+      expect(result.current.updateSettings(higherFx)).toBeNull();
+    });
+    const currentReport = reportOf(result.current);
+    expect(currentReport).not.toBe(previousReport);
+
+    act(() => setAiComment('늦게 온 코멘트', previousReport));
+    expect(result.current.aiComment).toBeNull();
+
+    act(() => result.current.setAiComment('현재 코멘트', currentReport));
+    act(() => setAiComment('이전 리포트의 또 다른 코멘트', previousReport));
+    expect(result.current.aiComment).toBe('현재 코멘트');
   });
 
   it('Provider 밖에서 useData를 호출하면 오류를 던진다', () => {

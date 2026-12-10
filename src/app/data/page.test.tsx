@@ -23,6 +23,8 @@ const sampleData: DataContextValue = {
   reset: async () => {},
   storageError: false,
   loadError: false,
+  aiComment: null,
+  setAiComment: () => {},
 };
 
 beforeEach(() => {

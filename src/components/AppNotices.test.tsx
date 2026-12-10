@@ -21,6 +21,8 @@ const initialData: DataContextValue = {
   reset: async () => {},
   storageError: false,
   loadError: false,
+  aiComment: null,
+  setAiComment: () => {},
 };
 const loadMessage = '저장된 데이터를 읽지 못했습니다. 데이터 화면에서 파일을 다시 올려 주세요';
 const storageMessage = '브라우저에 저장할 수 없어 새로고침하면 사라집니다';

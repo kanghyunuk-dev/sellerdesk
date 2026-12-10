@@ -17,7 +17,7 @@ import { computeDashboard } from '@/lib/metrics/dashboard';
 import { DEFAULT_SETTINGS, validateSettings } from '@/lib/metrics/settings';
 import { generateSample } from '@/lib/sample/generate';
 import { clear, load, save } from '@/lib/store';
-import type { DashboardModel, Dataset, ImportResult, Settings } from '@/types';
+import type { DashboardModel, Dataset, ImportResult, Settings, WeeklyReport } from '@/types';
 
 export interface DataContextValue {
   ready: boolean;
@@ -30,6 +30,8 @@ export interface DataContextValue {
   reset: () => Promise<void>;
   storageError: boolean;
   loadError: boolean;
+  aiComment: string | null;
+  setAiComment: (comment: string | null, report: WeeklyReport) => void;
 }
 
 type DataState = Pick<DataContextValue, 'mode' | 'dataset' | 'settings' | 'loadError'>;
@@ -146,6 +148,21 @@ export function DataProvider({ children }: { children: ReactNode }): JSX.Element
     () => (dataset === null ? null : computeDashboard(dataset, settings)),
     [dataset, settings],
   );
+  const report = model?.report ?? null;
+  const [reportComment, setReportComment] = useState<{ report: WeeklyReport | null; comment: string | null }>({
+    report,
+    comment: null,
+  });
+
+  if (reportComment.report !== report) {
+    setReportComment({ report, comment: null });
+  }
+
+  const aiComment = reportComment.report === report ? reportComment.comment : null;
+  const setAiComment = useCallback((comment: string | null, report: WeeklyReport) => {
+    setReportComment((current) => current.report === report ? { report, comment } : current);
+  }, []);
+
   const value = useMemo<DataContextValue>(
     () => ({
       ready: model !== null,
@@ -155,8 +172,10 @@ export function DataProvider({ children }: { children: ReactNode }): JSX.Element
       updateSettings,
       reset,
       storageError,
+      aiComment,
+      setAiComment,
     }),
-    [state, model, upload, updateSettings, reset, storageError],
+    [state, model, upload, updateSettings, reset, storageError, aiComment, setAiComment],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

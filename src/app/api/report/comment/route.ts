@@ -1,53 +1,72 @@
 import { z } from 'zod';
-import { cleanComment } from '@/lib/report/ai';
+import { cleanComment, findUnknownNumbers } from '@/lib/report/ai';
 import { summarize } from '@/services/gemini';
 import type { AiInput } from '@/types';
 
 export const maxDuration = 30;
 
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_AI_ITEMS = 5;
 const LOG_LINE_BREAKS = /[\r\n\u0085\u2028\u2029\v\f]+/g;
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const valueText = z.string().max(30);
 const sku = z.string().min(1).max(100);
-const finiteNumber = z.number();
-const nullableNumber = finiteNumber.nullable();
 
-const kpis = z.object({
-  revenue_krw: finiteNumber,
-  amazon_revenue_krw: finiteNumber,
-  coupang_revenue_krw: finiteNumber,
-  profit_krw: nullableNumber,
-  margin: nullableNumber,
-  ad_spend_krw: finiteNumber,
-}).strict();
+function kpi(label: AiInput['kpis'][number]['label']) {
+  return z.object({ label: z.literal(label), current: valueText, previous: valueText, change: valueText }).strict();
+}
 
 const aiInputSchema: z.ZodType<AiInput> = z.object({
-  week: z.object({ start: date, end: date }).strict(),
-  current: kpis,
-  previous: kpis.nullable(),
-  change: z.object({
-    revenue_krw: nullableNumber,
-    profit_krw: nullableNumber,
-    margin_pp: nullableNumber,
-    ad_spend_krw: nullableNumber,
-  }).strict().nullable(),
+  week: valueText,
+  prev_week: valueText,
+  kpis: z.tuple([kpi('매출'), kpi('아마존 매출'), kpi('쿠팡 매출'), kpi('순이익'), kpi('마진율'), kpi('광고비')]),
+  trend: z.array(z.object({ week: valueText, revenue: valueText, profit: valueText }).strict()).max(6),
+  movers: z.array(z.object({
+    sku,
+    profit_change: valueText,
+    revenue: valueText,
+    prev_revenue: valueText,
+    revenue_change: valueText,
+    profit: valueText,
+    prev_profit: valueText,
+    margin: valueText,
+    prev_margin: valueText,
+    amazon_revenue: valueText,
+    coupang_revenue: valueText,
+    ad_spend: valueText,
+    prev_ad_spend: valueText,
+    acos: valueText,
+    break_even_acos: valueText,
+  }).strict()).max(MAX_AI_ITEMS),
   reorder: z.array(z.object({
     sku,
-    days_of_cover: nullableNumber,
-    lead_time_days: nullableNumber,
-    suggested_qty: nullableNumber,
-  }).strict()).max(10),
+    status: z.enum(['품절', '품절 위험']),
+    available: valueText,
+    inbound: valueText,
+    daily_demand: valueText,
+    days_of_cover: valueText,
+    lead_time: valueText,
+    threshold: valueText,
+    suggested_qty: valueText,
+    moq: valueText,
+  }).strict()).max(MAX_AI_ITEMS),
   ad_loss: z.array(z.object({
     sku,
-    acos: nullableNumber,
-    break_even_acos: nullableNumber,
-    ad_spend_usd: finiteNumber,
-  }).strict()).max(10),
+    acos: valueText,
+    break_even_acos: valueText,
+    ad_spend: valueText,
+    ad_sales: valueText,
+    revenue: valueText,
+    profit: valueText,
+    margin: valueText,
+  }).strict()).max(MAX_AI_ITEMS),
   overdue: z.array(z.object({
     sku,
-    shortfall_qty: finiteNumber,
-    days_overdue: finiteNumber,
-  }).strict()).max(10),
+    expected_date: valueText,
+    confirmed_qty: valueText,
+    received_qty: valueText,
+    shortfall_qty: valueText,
+    days_overdue: valueText,
+  }).strict()).max(MAX_AI_ITEMS),
 }).strict();
 
 function summarizeErrorDetails(error: unknown, sensitiveValues: readonly string[]): (string | number)[] {
@@ -65,7 +84,7 @@ function summarizeErrorDetails(error: unknown, sensitiveValues: readonly string[
 }
 
 function aiUnavailable(
-  reason: 'missing_api_key' | 'missing_model' | 'summarize_failed' | 'empty_comment',
+  reason: 'missing_api_key' | 'missing_model' | 'summarize_failed' | 'empty_comment' | 'unknown_number',
   details: (string | number)[] = [],
 ): Response {
   console.error('[ai-comment]', reason, ...details);
@@ -107,6 +126,9 @@ export async function POST(request: Request): Promise<Response> {
 
   const comment = cleanComment(text);
   if (!comment) return aiUnavailable('empty_comment');
+
+  const unknownNumbers = findUnknownNumbers(comment, input.data);
+  if (unknownNumbers.length > 0) return aiUnavailable('unknown_number', unknownNumbers.slice(0, 10));
 
   return Response.json({ comment });
 }

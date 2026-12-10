@@ -23,6 +23,7 @@ const report: WeeklyReport = {
   ad_loss: [],
   overdue: [],
   sku_rows: [],
+  prev_sku_rows: [],
 };
 
 it('두 주의 KPI와 증감을 표시하고 광고비 감소를 긍정색으로 표시한다', () => {

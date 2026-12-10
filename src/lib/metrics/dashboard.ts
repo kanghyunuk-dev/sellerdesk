@@ -36,7 +36,9 @@ function computeReport(
   const prevWeek = previousWeek(week);
   const skuRows = computeSkuRows(ds, week, fx);
   const current = computeKpis(skuRows);
-  const previous = hasWeeklyData(ds, prevWeek) ? computeKpis(computeSkuRows(ds, prevWeek, fx)) : null;
+  const hasPreviousData = hasWeeklyData(ds, prevWeek);
+  const prevSkuRows = hasPreviousData ? computeSkuRows(ds, prevWeek, fx) : [];
+  const previous = hasPreviousData ? computeKpis(prevSkuRows) : null;
   const adLoss = skuRows.filter(({ ad_status }) => ad_status === 'loss');
 
   const report = {
@@ -49,6 +51,7 @@ function computeReport(
     ad_loss: adLoss,
     overdue,
     sku_rows: skuRows,
+    prev_sku_rows: prevSkuRows,
   };
 
   return { ...report, headline: reportHeadline(report) };

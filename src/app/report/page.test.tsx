@@ -89,12 +89,13 @@ it('샘플 리포트의 결론부터 메신저용 글까지 순서대로 표시�
   expect(textbox.value).not.toContain('[AI 코멘트');
 });
 
-it('생성한 AI 코멘트를 메신저용 글에 함께 표시한다', async () => {
+it('상품명을 붙인 AI 코멘트를 메신저용 글에 함께 표시한다', async () => {
   const user = userEvent.setup();
-  const comment = '발주를 먼저 검토하세요.\n광고 효율도 확인하세요.';
+  const comment = '원인 해석.\n1. OF-LAM20은 발주한다.';
   vi.mocked(useData).mockReset();
   vi.mocked(load).mockResolvedValue({ status: 'empty' });
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ comment })));
+  const fetchComment = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ comment }));
+  vi.stubGlobal('fetch', fetchComment);
   render(<DataProvider><ReportPage /></DataProvider>);
 
   const generateButton = await screen.findByRole('button', { name: 'AI 코멘트 생성' });
@@ -103,8 +104,12 @@ it('생성한 AI 코멘트를 메신저용 글에 함께 표시한다', async ()
 
   await user.click(generateButton);
 
+  const input = JSON.parse(String(fetchComment.mock.calls[0][1]?.body));
+  expect(input.trend).toHaveLength(6);
+  expect(input.trend.at(-1).week).toBe('11/23~11/29');
   expect(await screen.findByText('AI 생성 · 수치는 위 표 기준')).toBeInTheDocument();
-  expect(textbox.value).toContain(`[AI 코멘트 (AI 생성 · 수치는 위 목록 기준)]\n${comment}`);
+  const commentWithName = '원인 해석.\n1. OF-LAM20(코팅 시트 20매)은 발주한다.';
+  expect(textbox.value).toContain(`[AI 코멘트 (AI 생성 · 수치는 위 목록 기준)]\n${commentWithName}`);
 });
 
 it('준비되기 전에는 로딩 문구를 표시한다', () => {

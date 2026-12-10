@@ -20,6 +20,7 @@ const report: WeeklyReport = {
   ad_loss: [],
   overdue: [],
   sku_rows: [],
+  prev_sku_rows: [],
 };
 
 const risk: ReorderRow = {

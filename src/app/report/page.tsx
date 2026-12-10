@@ -60,7 +60,7 @@ export default function ReportPage() {
             <SkuTable rows={report.sku_rows} totals={report.current} />
           </Card>
           <Card title="AI 코멘트">
-            <AiCommentCard report={report} />
+            <AiCommentCard report={report} trend={model.trend} />
           </Card>
           <Card title="메신저용 글">
             <MessengerText text={toMarkdown(report, warnings, aiComment ?? undefined)} />

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { formatDays, formatDecimal1, formatInt, formatKrw, formatPercent, formatUsd } from '@/lib/format';
 import { computeDashboard } from '@/lib/metrics/dashboard';
 import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
 import { generateSample } from '@/lib/sample/generate';
-import { cleanComment, toAiInput } from './ai';
+import { cleanComment, findUnknownNumbers, productNames, toAiInput, withProductNames } from './ai';
 
-const { report } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
+const { report, trend } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
 if (report === null) throw new Error('샘플 데이터에 주간 리포트가 필요합니다');
 
 describe('toAiInput', () => {
@@ -12,53 +13,143 @@ describe('toAiInput', () => {
     const [reorder] = report.reorder;
     const [adLoss] = report.ad_loss;
     const [overdue] = report.overdue;
-    const input = toAiInput(report);
+    const input = toAiInput(report, trend);
 
-    expect(input).toStrictEqual({
-      week: report.week,
-      current: report.current,
-      previous: report.previous,
-      change: report.change,
-      reorder: [{
-        sku: reorder.sku,
-        days_of_cover: reorder.days_of_cover,
-        lead_time_days: reorder.lead_time_days,
-        suggested_qty: reorder.suggested_qty,
-      }],
-      ad_loss: [{
-        sku: adLoss.sku,
-        acos: adLoss.acos,
-        break_even_acos: adLoss.break_even_acos,
-        ad_spend_usd: adLoss.ad_spend_usd,
-      }],
-      overdue: [{
-        sku: overdue.sku,
-        shortfall_qty: overdue.shortfall_qty,
-        days_overdue: overdue.days_overdue,
-      }],
+    expect(Object.keys(input).sort()).toEqual([
+      'ad_loss', 'kpis', 'movers', 'overdue', 'prev_week', 'reorder', 'trend', 'week',
+    ]);
+    expect(input.week).toBe('11/23~11/29');
+    expect(input.prev_week).toBe('11/16~11/22');
+    expect(input.kpis.map(({ label }) => label)).toEqual(['매출', '아마존 매출', '쿠팡 매출', '순이익', '마진율', '광고비']);
+    expect(input.kpis[0]).toStrictEqual({
+      label: '매출', current: '24,825,330원', previous: '20,134,646원', change: '23.3% 증가',
+    });
+    expect(input.kpis[1].change).toBe('0.1% 감소');
+    expect(input.kpis[2]).toMatchObject({ previous: '0원', change: '—' });
+    expect(input.kpis[4].change).toBe('0.9%p 상승');
+    expect(input.movers[0]).toMatchObject({ sku: 'OF-LAM100', profit_change: '734,768원 증가' });
+    expect(input.movers.find(({ sku }) => sku === 'AR-PST48')?.profit_change).toBe('441,588원 감소');
+    expect(input.reorder).toStrictEqual([{
+      sku: 'OF-LAM20',
+      status: '품절 위험',
+      available: formatInt(reorder.available),
+      inbound: formatInt(reorder.inbound),
+      daily_demand: formatDecimal1(reorder.daily_demand),
+      days_of_cover: '9일',
+      lead_time: '40일',
+      threshold: '54일',
+      suggested_qty: '1,468',
+      moq: formatInt(reorder.moq),
+    }]);
+    expect(input.ad_loss).toStrictEqual([{
+      sku: adLoss.sku,
+      acos: formatPercent(adLoss.acos),
+      break_even_acos: formatPercent(adLoss.break_even_acos),
+      ad_spend: formatUsd(adLoss.ad_spend_usd),
+      ad_sales: formatUsd(adLoss.ad_sales_usd),
+      revenue: formatKrw(adLoss.revenue_krw),
+      profit: formatKrw(adLoss.profit_krw),
+      margin: formatPercent(adLoss.margin),
+    }]);
+    expect(input.overdue).toStrictEqual([{
+      sku: overdue.sku,
+      expected_date: overdue.expected_date,
+      confirmed_qty: formatInt(overdue.confirmed_qty),
+      received_qty: formatInt(overdue.received_qty),
+      shortfall_qty: formatInt(overdue.shortfall_qty),
+      days_overdue: formatDays(overdue.days_overdue),
+    }]);
+    expect(input.trend.map(({ week }) => week)).toEqual([
+      '10/19~10/25', '10/26~11/1', '11/2~11/8', '11/9~11/15', '11/16~11/22', '11/23~11/29',
+    ]);
+    expect(input.trend.at(-1)).toStrictEqual({
+      week: '11/23~11/29', revenue: '24,825,330원', profit: formatKrw(report.current.profit_krw),
     });
     expect(JSON.stringify(input)).not.toContain('코팅 시트');
   });
 
-  it('각 목록에서 원래 순서대로 앞 10개만 남긴다', () => {
-    const skus = Array.from({ length: 12 }, (_, index) => `SKU-${12 - index}`);
+  it('결정할 일 목록마다 원래 순서대로 앞 5개만 남긴다', () => {
+    const skus = Array.from({ length: 7 }, (_, index) => `SKU-${7 - index}`);
     const input = toAiInput({
       ...report,
-      reorder: skus.map((sku) => ({ ...report.reorder[0], sku })),
+      reorder: skus.map((sku, index) => ({ ...report.reorder[0], sku, status: index === 0 ? 'stockout' : 'risk' })),
       ad_loss: skus.map((sku) => ({ ...report.ad_loss[0], sku })),
       overdue: skus.map((sku) => ({ ...report.overdue[0], sku })),
-    });
+    }, trend);
 
-    expect(input.reorder.map(({ sku }) => sku)).toEqual(skus.slice(0, 10));
-    expect(input.ad_loss.map(({ sku }) => sku)).toEqual(skus.slice(0, 10));
-    expect(input.overdue.map(({ sku }) => sku)).toEqual(skus.slice(0, 10));
+    expect(input.reorder.map(({ sku }) => sku)).toEqual(skus.slice(0, 5));
+    expect(input.reorder[0].status).toBe('품절');
+    expect(input.ad_loss.map(({ sku }) => sku)).toEqual(skus.slice(0, 5));
+    expect(input.overdue.map(({ sku }) => sku)).toEqual(skus.slice(0, 5));
   });
 
-  it('전주와 증감이 없으면 null을 그대로 둔다', () => {
-    const input = toAiInput({ ...report, previous: null, change: null });
+  it('한쪽 주에만 있는 SKU를 포함해 순이익 변화가 큰 5개를 고른다', () => {
+    const row = {
+      ...report.sku_rows[0],
+      revenue_krw: 5_000,
+      amazon_revenue_krw: 5_000,
+      coupang_revenue_krw: null,
+      ad_spend_usd: 2.5,
+      margin: 0.2,
+      acos: 0.3,
+      break_even_acos: 0.4,
+    };
+    const input = toAiInput({
+      ...report,
+      sku_rows: [
+        { ...row, sku: 'B', profit_krw: 1_000 },
+        { ...row, sku: 'C', profit_krw: 500 },
+        { ...row, sku: 'D', profit_krw: 400 },
+        { ...row, sku: 'E', profit_krw: 300 },
+        { ...row, sku: 'F', profit_krw: 200 },
+        { ...row, sku: 'G', profit_krw: null },
+        { ...row, sku: 'H', profit_krw: 9_000 },
+        { ...row, sku: 'I', profit_krw: 9_000 },
+      ],
+      prev_sku_rows: [
+        { ...row, sku: 'A', profit_krw: 1_000 },
+        { ...row, sku: 'G', profit_krw: 9_000 },
+        { ...row, sku: 'H', profit_krw: null },
+        { ...row, sku: 'I', profit_krw: 9_000 },
+      ],
+    }, []);
 
-    expect(input.previous).toBeNull();
-    expect(input.change).toBeNull();
+    expect(input.movers.map(({ sku }) => sku)).toEqual(['A', 'B', 'C', 'D', 'E']);
+    expect(input.movers[0]).toStrictEqual({
+      sku: 'A', profit_change: '1,000원 감소', revenue: '0원', prev_revenue: '5,000원',
+      revenue_change: '100.0% 감소', profit: '0원', prev_profit: '1,000원', margin: '—', prev_margin: '20.0%',
+      amazon_revenue: '0원', coupang_revenue: '0원', ad_spend: '$0.00', prev_ad_spend: '$2.50',
+      acos: '—', break_even_acos: '—',
+    });
+    expect(input.movers[1]).toStrictEqual({
+      sku: 'B', profit_change: '1,000원 증가', revenue: '5,000원', prev_revenue: '0원',
+      revenue_change: '—', profit: '1,000원', prev_profit: '0원', margin: '20.0%', prev_margin: '—',
+      amazon_revenue: '5,000원', coupang_revenue: '—', ad_spend: '$2.50', prev_ad_spend: '$0.00',
+      acos: '30.0%', break_even_acos: '40.0%',
+    });
+  });
+
+  it('전주 데이터가 없으면 전주 값과 증감은 —로 표시하고 순이익 변화 목록은 비운다', () => {
+    const input = toAiInput({ ...report, previous: null }, trend);
+
+    expect(input.kpis).toHaveLength(6);
+    expect(input.kpis.every((row) => row.previous === '—' && row.change === '—')).toBe(true);
+    expect(input.movers).toEqual([]);
+  });
+
+  it('증감 글에 반올림과 계산할 수 없는 값을 반영한다', () => {
+    const input = toAiInput({
+      ...report,
+      change: { revenue_krw: 0.0004, profit_krw: null, margin_pp: -0.009, ad_spend_krw: -0.0004 },
+      sku_rows: [{ ...report.sku_rows[0], sku: 'A', profit_krw: 0.6 }],
+      prev_sku_rows: [{ ...report.sku_rows[0], sku: 'A', profit_krw: 1 }],
+    }, [{ week_start: '2026-11-23', revenue_krw: 0, profit_krw: null }]);
+
+    expect(input.kpis.map(({ change }) => change)).toEqual([
+      '변화 없음', '0.1% 감소', '—', '—', '0.9%p 하락', '변화 없음',
+    ]);
+    expect(input.movers[0].profit_change).toBe('변화 없음');
+    expect(input.trend).toStrictEqual([{ week: '11/23~11/29', revenue: '0원', profit: '—' }]);
   });
 });
 
@@ -86,5 +177,157 @@ describe('cleanComment', () => {
 
   it.each(['SKU 2개의 광고를 확인하세요.', '- AR-PST48 광고 축소'])('%j를 그대로 둔다', (text) => {
     expect(cleanComment(text)).toBe(text);
+  });
+});
+
+describe('findUnknownNumbers', () => {
+  const input = toAiInput(report, trend);
+
+  it('입력과 같은 숫자는 허용하고 없는 숫자는 처음 나온 순서로 한 번씩 돌려준다', () => {
+    const revenueInput = { ...input, trend: [], movers: [], reorder: [], ad_loss: [], overdue: [] };
+
+    expect(findUnknownNumbers('매출이 23.3% 증가한 24,825,330원', revenueInput)).toEqual([]);
+    expect(findUnknownNumbers('매출이 25% 늘었다', revenueInput)).toEqual(['25']);
+    expect(findUnknownNumbers('99999원, 1468개, 99999원', input)).toEqual(['99999', '1468']);
+  });
+
+  it('줄 맨 앞의 목록 번호만 뺀다', () => {
+    expect(findUnknownNumbers('1. 발주합니다.\n2. 미납을 확인합니다. 본문에 있는 3. 항목', input))
+      .toEqual(['3']);
+  });
+
+  it('괄호형 목록 번호도 줄 맨 앞에서만 뺀다', () => {
+    const withoutTrend = { ...input, trend: [] };
+
+    expect(findUnknownNumbers('발주를 검토합니다.\n1) 미납을 확인합니다.', withoutTrend)).toEqual([]);
+    expect(findUnknownNumbers('본문에 있는 1) 항목', withoutTrend)).toEqual(['1']);
+  });
+
+  it('숫자 SKU와 천 단위 쉼표가 있는 금액을 구분한다', () => {
+    const withNumericSku = {
+      ...input,
+      reorder: [{ ...input.reorder[0], sku: '100' }],
+      trend: [{ week: '11/23~11/29', revenue: '100,000원', profit: '—' }],
+    };
+
+    expect(findUnknownNumbers('100은 매출 100,000원이다', withNumericSku)).toEqual([]);
+    expect(findUnknownNumbers('100은 매출 100,123원이다', withNumericSku)).toEqual(['100,123']);
+  });
+
+  it('숫자 SKU와 주 날짜를 구분하고 SKU로 시작하는 다른 숫자를 확인한다', () => {
+    const withNumericSku = {
+      ...input,
+      week: '12/1~12/7',
+      reorder: [{ ...input.reorder[0], sku: '12' }],
+    };
+
+    expect(findUnknownNumbers('12/1~12/7 주에 12의 매출이 늘었다', withNumericSku)).toEqual([]);
+    expect(findUnknownNumbers('12는 125개 팔렸다', withNumericSku)).toEqual(['125']);
+  });
+
+  it('긴 SKU부터 모든 출현을 지우고 SKU의 숫자를 허용 목록에 넣지 않는다', () => {
+    const withOverlappingSkus = {
+      ...input,
+      reorder: [{ ...input.reorder[0], sku: 'OF-LAM20' }],
+      ad_loss: [{ ...input.ad_loss[0], sku: 'OF-LAM209876' }],
+    };
+
+    expect(findUnknownNumbers('OF-LAM20, OF-LAM209876, OF-LAM20', withOverlappingSkus)).toEqual([]);
+    expect(findUnknownNumbers('별도 수치 209876개', withOverlappingSkus)).toEqual(['209876']);
+  });
+
+  it('쉼표와 소수점을 유지하여 금액, 비율, 날짜에 쓰인 숫자를 비교한다', () => {
+    const withAdValues = {
+      ...input,
+      ad_loss: [{ ...input.ad_loss[0], ad_spend: '$467.84', acos: '65.0%' }],
+    };
+
+    expect(findUnknownNumbers('11/23~11/29: $467.84, 65.0%, 2026-11-25, 1,468개', withAdValues))
+      .toEqual([]);
+    expect(findUnknownNumbers('발주 수량 1468개', withAdValues)).toEqual(['1468']);
+  });
+
+  it('샘플 리포트에 있는 근거 값을 옮겨 쓴 코멘트를 허용한다', () => {
+    const comment = '쿠팡 매출이 늘어 전체 매출이 23.3% 증가한 24,825,330원입니다. OF-LAM100의 순이익은 734,768원 증가했습니다.\n'
+      + '1. OF-LAM20은 소진 예상 9일이 리드타임 40일보다 짧으므로 1,468개 발주를 먼저 검토합니다.';
+
+    expect(findUnknownNumbers(comment, input)).toEqual([]);
+  });
+});
+
+describe('productNames', () => {
+  it('리포트의 순서대로 처음 본 유효한 이름을 넣고 줄 구분 문자를 정리한다', () => {
+    const row = report.sku_rows[0];
+    const names = productNames({
+      ...report,
+      sku_rows: [
+        { ...row, sku: 'CURRENT', name: '  코팅 \t\r\n \t시트 \u0085 20매\u2028\u2029 \v\f ' },
+        { ...row, sku: 'MISSING', name: null },
+        { ...row, sku: 'BLANK', name: ' \t\u0085 ' },
+      ],
+      prev_sku_rows: [
+        { ...row, sku: 'CURRENT', name: '전주 이름' },
+        { ...row, sku: 'PREVIOUS', name: '전주 상품' },
+      ],
+      reorder: [{ ...report.reorder[0], sku: 'REORDER', name: '발주 상품' }],
+      ad_loss: [{ ...row, sku: 'AD', name: '  광고  상품  ' }],
+      overdue: [{ ...report.overdue[0], sku: 'OVERDUE', name: '미납 상품' }],
+    });
+
+    expect([...names]).toEqual([
+      ['CURRENT', '코팅 시트 20매'],
+      ['PREVIOUS', '전주 상품'],
+      ['REORDER', '발주 상품'],
+      ['AD', '광고  상품'],
+      ['OVERDUE', '미납 상품'],
+    ]);
+  });
+});
+
+describe('withProductNames', () => {
+  const names = new Map([['OF-LAM20', '코팅 시트 20매']]);
+
+  it('SKU의 첫 자리에만 이름을 붙이고 나머지 글을 유지한다', () => {
+    expect(withProductNames('OF-LAM20은 9일 후 소진됩니다.\n1. OF-LAM20 발주를 검토합니다.', names))
+      .toBe('OF-LAM20(코팅 시트 20매)은 9일 후 소진됩니다.\n1. OF-LAM20 발주를 검토합니다.');
+  });
+
+  it.each([
+    ['007은 1,007원, A007, 007-B, OF-LAM100', '007(숫자 코드)은 1,007원, A007, 007-B, OF-LAM100'],
+    ['1,007원, $007, A007, _007, .007, 007-B, 007_A, 007Z, 007은',
+      '1,007원, $007, A007, _007, .007, 007-B, 007_A, 007Z, 007(숫자 코드)은'],
+    ['1,007원과 0.007', '1,007원과 0.007'],
+  ])('금액과 다른 코드 안의 SKU를 건너뛴다 (%s)', (comment, expected) => {
+    const codes = new Map([['007', '숫자 코드'], ['OF-LAM10', '코팅 시트 10매']]);
+
+    expect(withProductNames(comment, codes)).toBe(expected);
+  });
+
+  it.each([
+    ['A-01,B-02 광고를 줄인다', 'A-01(첫 상품),B-02(둘째 상품) 광고를 줄인다'],
+    ['합계는 감소.B-02는', '합계는 감소.B-02(둘째 상품)는'],
+  ])('쉼표나 마침표 바로 뒤의 영문 SKU에 이름을 붙인다 (%s)', (comment, expected) => {
+    const codes = new Map([['A-01', '첫 상품'], ['B-02', '둘째 상품']]);
+
+    expect(withProductNames(comment, codes)).toBe(expected);
+  });
+
+  it('여는 괄호가 붙은 자리를 건너뛰고 다음 자리에 이름을 붙인다', () => {
+    expect(withProductNames('OF-LAM20(기존 이름)과 OF-LAM20은', names))
+      .toBe('OF-LAM20(기존 이름)과 OF-LAM20(코팅 시트 20매)은');
+  });
+
+  it('상품명 안의 SKU를 다시 찾지 않고 SKU의 특수 문자를 그대로 읽는다', () => {
+    const codes = new Map([['A[1]$', '007 상품'], ['007', '숫자 코드']]);
+
+    expect(withProductNames('A[1]$은 007보다 앞입니다. UNKNOWN은 유지합니다.', codes))
+      .toBe('A[1]$(007 상품)은 007(숫자 코드)보다 앞입니다. UNKNOWN은 유지합니다.');
+  });
+
+  it('자리가 겹치면 긴 SKU를 쓰고 짧은 SKU는 독립적으로 처음 나오는 자리에 붙인다', () => {
+    const codes = new Map([['AB/CD', '짧은 코드'], ['CD/EF/GH', '긴 코드']]);
+
+    expect(withProductNames('AB/CD/EF/GH, AB/CD/EF/GH, AB/CD', codes))
+      .toBe('AB/CD/EF/GH(긴 코드), AB/CD/EF/GH, AB/CD(짧은 코드)');
   });
 });

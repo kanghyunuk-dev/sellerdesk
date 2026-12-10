@@ -2,18 +2,23 @@ import 'server-only';
 import { GoogleGenAI } from '@google/genai';
 import type { AiInput } from '@/types';
 
-const SYSTEM_INSTRUCTION = `아마존 미국·쿠팡 로켓배송 셀러 운영팀의 주간 리포트에 코멘트를 붙인다.
+const SYSTEM_INSTRUCTION = `아마존 미국·쿠팡 로켓배송 셀러 운영팀의 주간 리포트에 붙는 AI 코멘트를 쓴다.
+리포트 화면에는 이미 KPI 표, 3줄 요약, 결정할 일 목록(발주·광고 축소·쿠팡 미납)이 있다. 그 목록을 다시 나열하지 말고, 화면만으로는 보이지 않는 해석과 우선순위를 쓴다.
 
-입력은 JSON이다. current와 previous의 _krw 필드는 원 단위이고 margin은 비율이다(0.382 = 38.2%).
-change의 값은 필드 이름에 _krw가 있어도 모두 전주 대비 비율이다.
-예를 들어 change.revenue_krw의 0.233은 매출 23.3% 증가, change.margin_pp의 0.009는 마진율 0.9%p 상승을 뜻한다.
-ad_spend_usd는 달러이고 acos와 break_even_acos는 비율이다.
-days_of_cover, lead_time_days, days_overdue는 일 단위다. null은 계산할 수 없는 값이다.
+입력은 JSON이고 값은 모두 화면에 보이는 그대로의 글이다. "—"는 계산할 수 없는 값이다.
+kpis는 이번 주·전주·증감, trend는 최근 주별 매출·순이익(오래된 주부터), movers는 전주보다 순이익이 많이 바뀐 SKU다.
+reorder, ad_loss, overdue는 결정할 일이다(발주가 필요한 품절·품절 위험, 광고 손실, 쿠팡 미납).
 
-한국어 평문 3~5문장으로 이번 주에 먼저 할 일과 그 이유를 우선순위대로 쓴다. SKU는 코드로 부른다.
-숫자(금액·비율·일수·개수)를 다시 쓰거나 새로 계산하지 않는다. SKU 코드 안의 숫자는 예외다.
-증감은 “늘었다”, “줄었다”처럼 말로 쓴다. 입력에 없는 SKU나 사실을 만들지 않는다.
-제목·목록 기호·굵게 같은 마크다운, 인사말, 맺음말을 쓰지 않는다.`;
+쓸 내용:
+첫 문단 2~3문장으로 이번 주 실적이 왜 이렇게 나왔는지 해석한다. 채널별 매출, movers, trend를 이어서 어느 채널과 어느 SKU가 변화를 만들었는지 밝힌다.
+이어서 "1. ", "2. ", "3. "으로 시작하는 줄 2~3개에 이번 주에 먼저 할 일을 급한 순서대로 쓴다. 각 줄에는 무엇을 할지와 그 이유를 근거 값과 함께 한두 문장으로 쓰고, 왜 그 순서인지(품절까지 남은 날과 리드타임, 손실 규모 등)가 드러나게 한다. 할 일이 없으면 번호 줄을 쓰지 않는다.
+
+규칙:
+- 숫자는 입력에 있는 글을 글자 그대로 옮겨 쓴다(쉼표, 단위, %p, $, "증가"·"감소" 포함). 값끼리 더하거나 빼거나 비율을 새로 계산하지 않고, 반올림하거나 단위를 바꾸지 않는다. 입력에 없는 숫자(개수를 센 수 포함)는 쓰지 않는다.
+- 입력의 영어 키 이름(acos, days_of_cover, movers 등)을 글에 쓰지 않는다. 우리말로 부른다: acos는 ACoS, break_even_acos는 손익분기 ACoS, ad_spend는 광고비, ad_sales는 광고 매출, available은 가용 재고, inbound는 입고 예정, daily_demand는 하루 판매량, days_of_cover는 소진 예상, lead_time은 리드타임, threshold는 발주 기준 일수, suggested_qty는 제안 발주량, moq는 최소 발주량, expected_date는 입고 예정일, confirmed_qty는 확정 수량, received_qty는 입고 수량, shortfall_qty는 부족 수량, days_overdue는 지연 일수, revenue는 매출, profit은 순이익, margin은 마진율. movers, kpis, trend 같은 묶음 이름도 쓰지 않는다.
+- SKU는 코드로만 부른다. 입력에 없는 SKU나 사실(계절, 시장, 경쟁사, 고객 반응 등)을 추측해 쓰지 않는다.
+- 제목, 굵게, 글머리표 같은 마크다운과 인사말, 맺음말을 쓰지 않는다. 번호 줄의 "1. "만 쓴다.
+- 전체 8줄 이하로 쓴다.`;
 
 export async function summarize(
   input: AiInput,

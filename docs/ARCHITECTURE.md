@@ -46,20 +46,20 @@ src/
 - `DecisionItem { kind: 'reorder'|'ad_cut'|'overdue'; sku; name; text; href }`(리포트 ② 결정할 일과 엑셀 결정할 일 시트)
 - `Kpis { revenue_krw; amazon_revenue_krw; coupang_revenue_krw; profit_krw; margin; ad_spend_krw }`
 - `KpiChange { revenue_krw; profit_krw; margin_pp; ad_spend_krw }`(전주 대비, 각 `number | null`)
-- `WeeklyReport { week; prev_week; headline; current: Kpis; previous: Kpis | null; change: KpiChange | null; reorder: ReorderRow[]; ad_loss: SkuRow[]; overdue: OverdueRow[]; sku_rows: SkuRow[] }`
+- `WeeklyReport { week; prev_week; headline; current: Kpis; previous: Kpis | null; change: KpiChange | null; reorder: ReorderRow[]; ad_loss: SkuRow[]; overdue: OverdueRow[]; sku_rows: SkuRow[]; prev_sku_rows: SkuRow[] }`(`prev_sku_rows`는 전주 SKU 표. 전주 데이터가 없으면 빈 배열)
 - `DashboardModel { base_date: string | null; week: DateRange | null; report: WeeklyReport | null; summary: string[]; trend: { week_start; revenue_krw; profit_krw }[]; sku_rows; settlement; reorder; overdue; actions; warnings: string[]; coverage: Record<FileKind, { rows; start; end }> }`
-- `AiInput { week; current; previous; change; reorder: { sku; days_of_cover; lead_time_days; suggested_qty }[]; ad_loss: { sku; acos; break_even_acos; ad_spend_usd }[]; overdue: { sku; shortfall_qty; days_overdue }[] }` (목록은 각 최대 10개, 상품명 없음)
+- `AiInput { week; prev_week; kpis: { label; current; previous; change }[]; trend: { week; revenue; profit }[]; movers: { sku; profit_change; revenue; prev_revenue; revenue_change; profit; prev_profit; margin; prev_margin; amazon_revenue; coupang_revenue; ad_spend; prev_ad_spend; acos; break_even_acos }[]; reorder: { sku; status; available; inbound; daily_demand; days_of_cover; lead_time; threshold; suggested_qty; moq }[]; ad_loss: { sku; acos; break_even_acos; ad_spend; ad_sales; revenue; profit; margin }[]; overdue: { sku; expected_date; confirmed_qty; received_qty; shortfall_qty; days_overdue }[] }` (값은 모두 화면 표기 글. `kpis` 6행, `trend` 최대 6, 나머지 목록 각 최대 5. 상품명 없음. 규칙은 DATA_SPEC "AI 입력")
 
 ## 모듈 경계
 모듈 사이의 약속만 정한다. 내부 헬퍼는 테스트를 쓰면서 정한다.
 - **lib/import**: `importFile(file: { name: string; bytes: Uint8Array }): ImportResult`, `applyImport(base: Dataset | null, results: ImportResult[]): Dataset`. 예외를 던지지 않는다. 양식 정의(`FILE_KINDS` 양식 표 순서, `FILE_KIND_LABELS` 한글명, 종류별 컬럼)도 여기 둔다.
 - **lib/metrics**: `computeDashboard(ds: Dataset, settings: Settings): DashboardModel` — **화면이 부르는 유일한 계산 진입점**. 0으로 나누면 `null`. 근거 행 id(`skuRowId(sku)`, `poRowId(poId)`)도 여기서 만든다. `href`와 표의 행 `id`가 같은 함수를 쓴다. 그 밖에 `coverageOf(kind, rows)`(종류별 행 수·기간. 보유 데이터 현황과 업로드 결과 카드가 같이 쓴다), `DEFAULT_SETTINGS`, `validateSettings(s): string | null`(범위 밖이면 사유).
-- **lib/report**: `decisionItems(report): DecisionItem[]`(리포트 화면과 엑셀이 같이 쓴다), `toWorkbook(report, warnings, comment?): Promise<ArrayBuffer>`, `toMarkdown(report, warnings, comment?): string`(메신저용 글, 형식은 DATA_SPEC "메신저용 글"), `toAiInput(report): AiInput`, `cleanComment(text): string`(AI 응답 정리. 규칙은 DATA_SPEC "AI 코멘트")
+- **lib/report**: `decisionItems(report): DecisionItem[]`(리포트 화면과 엑셀이 같이 쓴다), `toWorkbook(report, warnings, comment?): Promise<ArrayBuffer>`, `toMarkdown(report, warnings, comment?): string`(메신저용 글, 형식은 DATA_SPEC "메신저용 글"), `toAiInput(report, trend): AiInput`, `cleanComment(text): string`(AI 응답 정리), `findUnknownNumbers(comment, input): string[]`(입력에 없는 숫자), `productNames(report): Map<string, string>`, `withProductNames(comment, names): string`(SKU 뒤에 상품명. 브라우저에서만 쓴다). 규칙은 DATA_SPEC "AI 코멘트"
 - **lib/sample**: `generateSample(): Dataset`(시드 고정), `templateCsv(kind): string`, `toCsv(kind, rows): string`
 - **lib/store**: `load(): Promise<LoadResult>`, `save(dataset, settings): Promise<boolean>`, `clear(): Promise<void>`. 레코드 `{ v: 1, dataset, settings }`. `load()`는 저장된 값이 없거나 읽기에 실패하면 `{ status: 'empty' }`, 값은 있는데 `v`가 다르거나 모양(종류별 배열, 행의 필드와 값 타입, 설정 범위)이 틀리면 `{ status: 'invalid' }`, 맞으면 `{ status: 'ok', dataset, settings }`. 예외를 던지지 않는다.
 - **components/DataProvider**: `useData() → { ready, mode: 'sample'|'user', dataset, settings, model, upload(files: File[]): Promise<ImportResult[]>, updateSettings(s): string | null, reset(): Promise<void>, storageError: boolean, loadError: boolean, aiComment, setAiComment }`. `loadError`는 `load()`가 `invalid`였고 아직 다시 저장하지 않은 상태다. `aiComment`·`setAiComment`는 5순위에 더한다.
 - **services/gemini**: `summarize(input: AiInput, opts: { apiKey; model; timeoutMs }): Promise<string>`. 시스템 지시는 DATA_SPEC "AI에게 주는 지시". 응답 글이 없거나 시간을 넘기면 예외를 던진다(라우트가 502로 바꾼다)
-- **route** `POST /api/report/comment`: 본문 `AiInput` → zod `.strict()` 검증 실패 시 400 `{ error: 'invalid_input' }`(본문이 16KB를 넘음(JSON으로 읽기 전에 확인), JSON이 아님, 정의에 없는 키(안쪽 객체 포함), 목록 11개 이상, `sku`가 1~100자가 아님, 날짜가 `YYYY-MM-DD`가 아님, 숫자가 유한값이 아님 포함) / `GEMINI_API_KEY`나 `GEMINI_MODEL`이 없으면 Gemini를 부르지 않고, AI 실패·15초 초과·`cleanComment` 결과가 빈 글이면 502 `{ error: 'ai_unavailable' }`(상세 없음. 원인은 서버 로그에만) / 성공 시 200 `{ comment }`(`cleanComment`를 거친 글). 실패 원인은 서버 로그 한 줄(원인 종류, SDK 오류의 `name`·`status`·`message`)에만 쓰고 키·입력·응답 전문은 쓰지 않는다. `export const maxDuration = 30`으로 함수 시간을 15초 제한보다 길게 둔다.
+- **route** `POST /api/report/comment`: 본문 `AiInput` → zod `.strict()` 검증 실패 시 400 `{ error: 'invalid_input' }`(본문이 16KB를 넘음(JSON으로 읽기 전에 확인), JSON이 아님, 정의에 없는 키(안쪽 객체 포함), `kpis`가 6행이 아니거나 `label`이 정한 이름·순서가 아님, `trend`가 7개 이상, 다른 목록이 6개 이상, `sku`가 1~100자가 아님, `status`가 `품절`·`품절 위험`이 아님, 그 밖의 값 글이 30자를 넘음 포함) / `GEMINI_API_KEY`나 `GEMINI_MODEL`이 없으면 Gemini를 부르지 않고, AI 실패·15초 초과·`cleanComment` 결과가 빈 글·`findUnknownNumbers`가 숫자를 찾으면 502 `{ error: 'ai_unavailable' }`(상세 없음. 원인은 서버 로그에만) / 성공 시 200 `{ comment }`(`cleanComment`를 거친 글). 실패 원인은 서버 로그 한 줄(원인 종류, SDK 오류의 `name`·`status`·`message`)에만 쓰고 키·입력·응답 전문은 쓰지 않는다. `export const maxDuration = 30`으로 함수 시간을 15초 제한보다 길게 둔다.
 
 ## 데이터 흐름
 ```
@@ -69,7 +69,8 @@ src/
 업로드: File[] → importFile()×n → applyImport(샘플 모드면 null, 아니면 dataset) → save() → 결과 카드
 리포트: model.report → [엑셀 다운로드] toWorkbook(report, model.warnings)
                      → 메신저용 글 toMarkdown(report, model.warnings) → [복사] 클립보드
-                     → [AI 코멘트 생성] toAiInput → POST /api/report/comment → Gemini → cleanComment → aiComment
+                     → [AI 코멘트 생성] toAiInput(report, model.trend) → POST /api/report/comment
+                       → Gemini → cleanComment → findUnknownNumbers → (브라우저) withProductNames → aiComment
                        (aiComment가 있으면 엑셀과 메신저용 글에 함께 넣는다)
 ```
 - 올린 원본 데이터는 서버로 보내지 않는다. 서버로 가는 것은 `toAiInput`의 집계 수치뿐이다.

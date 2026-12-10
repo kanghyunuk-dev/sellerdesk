@@ -14,7 +14,7 @@ import { DataProvider, useData } from './DataProvider';
 vi.mock('@/lib/store', () => ({ load: vi.fn(), save: vi.fn(), clear: vi.fn() }));
 
 const fetchComment = vi.fn<typeof fetch>();
-const { report: sampleReport } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
+const { report: sampleReport, trend: sampleTrend } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
 if (sampleReport === null) throw new Error('샘플 리포트가 필요합니다');
 
 beforeEach(() => {
@@ -37,7 +37,7 @@ function SampleCard() {
       <button type="button" onClick={() => updateSettings({ ...settings, fx_krw_per_usd: 2_000 })}>
         환율 변경
       </button>
-      <AiCommentCard report={model.report} />
+      <AiCommentCard report={model.report} trend={model.trend} />
     </>
   );
 }
@@ -55,7 +55,7 @@ it('요청 전에는 생성 버튼과 전송 고지를 표시한다', async () =
   expect(fetchComment).not.toHaveBeenCalled();
 });
 
-it('집계 수치와 SKU를 보내고 응답의 여러 줄 코멘트를 표시한다', async () => {
+it('집계 수치와 SKU를 보내고 여러 줄 코멘트의 SKU 뒤에 상품명을 표시한다', async () => {
   const user = userEvent.setup();
   const response = Promise.withResolvers<Response>();
   fetchComment.mockReturnValueOnce(response.promise);
@@ -71,15 +71,19 @@ it('집계 수치와 SKU를 보내고 응답의 여러 줄 코멘트를 표시�
   expect(fetchComment).toHaveBeenCalledExactlyOnceWith('/api/report/comment', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(toAiInput(sampleReport)),
+    body: JSON.stringify(toAiInput(sampleReport, sampleTrend)),
     signal: timeout.mock.results[0].value,
   });
+  const input = JSON.parse(String(fetchComment.mock.calls[0][1]?.body));
+  expect(input.trend.at(-1)).toMatchObject({ week: '11/23~11/29', revenue: '24,825,330원' });
   expect(fetchComment.mock.calls[0][1]?.body).not.toContain('코팅 시트');
 
-  const comment = '첫 줄\n둘째 줄';
+  const comment = '원인 해석.\n1. OF-LAM20은 발주한다.';
   await act(async () => response.resolve(Response.json({ comment })));
 
-  expect(screen.getByText('첫 줄 둘째 줄').textContent).toBe(comment);
+  const displayed = screen.getByText('원인 해석. 1. OF-LAM20(코팅 시트 20매)은 발주한다.');
+  expect(displayed.textContent).toBe('원인 해석.\n1. OF-LAM20(코팅 시트 20매)은 발주한다.');
+  expect(displayed).toHaveClass('whitespace-pre-line');
   expect(screen.getByText('집계 수치만 Google Gemini로 전송됩니다')).toBeInTheDocument();
   expect(screen.getByText('AI 생성 · 수치는 위 표 기준')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'AI 코멘트 생성' })).toBeEnabled();

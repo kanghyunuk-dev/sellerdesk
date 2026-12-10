@@ -30,6 +30,7 @@ const report: WeeklyReport = {
   ad_loss: [],
   overdue: [],
   sku_rows: [],
+  prev_sku_rows: [],
 };
 
 it('전주 대비 증감과 종류별 결정 건수를 순서대로 표시한다', () => {

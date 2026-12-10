@@ -4,6 +4,7 @@ import { COLUMNS, FILE_KINDS } from './schema';
 import { parseCell, type CellValue } from './values';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_SKU_LENGTH = 100;
 
 export const FILE_ERRORS = {
   notCsv: "엑셀 파일은 'CSV UTF-8'로 저장해 올려 주세요",
@@ -96,7 +97,11 @@ export function importFile({ name, bytes }: { name: string; bytes: Uint8Array })
       const invalidColumns: string[] = [];
       for (const column of columns) {
         const parsed = parseCell(column.type, cells[column.index] ?? '');
-        if (!parsed.ok || (column.required && parsed.value === null)) {
+        if (
+          !parsed.ok ||
+          (column.required && parsed.value === null) ||
+          (column.name === 'sku' && typeof parsed.value === 'string' && parsed.value.length > MAX_SKU_LENGTH)
+        ) {
           invalidColumns.push(column.name);
         } else {
           record[column.name] = parsed.value;

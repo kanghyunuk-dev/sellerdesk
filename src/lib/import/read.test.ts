@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import Papa from 'papaparse';
+import { toCsv } from '@/lib/sample/csv';
+import { generateSample } from '@/lib/sample/generate';
 import type { ImportResult, Product } from '@/types';
 import { FILE_ERRORS, importFile, MAX_FILE_BYTES, unmatchedQuoteError } from './read';
+import { FILE_KINDS } from './schema';
 
 const encoder = new TextEncoder();
 const salesHeader = 'date,sku,units_ordered,ordered_product_sales_usd';
@@ -45,8 +48,34 @@ it('브라우저가 파일을 읽지 못하면 다시 올리도록 안내한다'
 });
 
 describe('importFile', () => {
+  const sample = generateSample();
+
   it('아마존 판매 2행을 변환하고 원본 파일명을 유지한다', () => {
     expect(read(salesCsv)).toEqual(salesResult);
+  });
+
+  it.each(FILE_KINDS)('%s에서 SKU는 공백을 지운 뒤 100자까지 반영한다', (kind) => {
+    const sku = '가'.repeat(100);
+    const row = sample[kind][0];
+    const csv = toCsv(kind, [{ ...row, sku: ` ${sku} ` }, { ...row, sku: `${sku}나` }]);
+
+    expect(read(csv)).toEqual({
+      ...salesResult,
+      kind,
+      rows: [{ ...row, sku }],
+      errors: [{ row: 3, message: 'sku 값이 올바르지 않습니다' }],
+    });
+  });
+
+  it('길이가 초과된 SKU와 다른 값 오류를 양식 순서로 모은다', () => {
+    const csv = `units_ordered,sku,date,ordered_product_sales_usd\nabc,${'A'.repeat(101)},2026-02-30,12`;
+
+    expect(read(csv)).toEqual({
+      ...salesResult,
+      rows: [],
+      errors: [{ row: 2, message: 'date, sku, units_ordered 값이 올바르지 않습니다' }],
+      file_error: '올바른 데이터 행이 없습니다',
+    });
   });
 
   it('아마존 판매 파일은 같은 SKU의 행을 모두 반영한다', () => {
@@ -335,6 +364,12 @@ describe('importFile', () => {
         kind: 'amazon_settlement',
         rows: [{ settlement_id: '001', posted_date: '2026-11-06', sku: null, amount_type: 'refund', amount_usd: -12.5 }],
       });
+  });
+
+  it('정산의 공백만 있는 SKU를 null로 읽는다', () => {
+    const csv = 'settlement_id,posted_date,sku,amount_type,amount_usd\n001,2026-11-06,   ,refund,-12.5';
+
+    expect(read(csv)).toEqual(read(csv.replace('   ', '')));
   });
 
   it('CRLF로 구분한 아마존 판매 파일을 읽는다', () => {

@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
 import { toAiInput } from '@/lib/report/ai';
 import { generateSample } from '@/lib/sample/generate';
 import { summarize } from '@/services/gemini';
-import { POST } from './route';
+import { maxDuration, POST } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/services/gemini', () => ({ summarize: vi.fn() }));
@@ -14,6 +14,8 @@ if (report === null) throw new Error('샘플 데이터에 주간 리포트가 �
 
 const input = toAiInput(report);
 const sampleBody = JSON.stringify(input);
+const multibyteBody = JSON.stringify({ ...input, reorder: [{ ...input.reorder[0], sku: '가'.repeat(100) }] });
+const bodyAtLimit = multibyteBody + ' '.repeat(16 * 1024 - new TextEncoder().encode(multibyteBody).length);
 const mockSummarize = vi.mocked(summarize);
 
 function request(body = sampleBody): Request {
@@ -51,6 +53,10 @@ describe('POST /api/report/comment', () => {
     vi.restoreAllMocks();
   });
 
+  it('라우트 함수 실행 시간을 30초로 설정한다', () => {
+    expect(maxDuration).toBe(30);
+  });
+
   it('요청 시점의 환경변수와 15초 제한을 전달하고 정리한 코멘트를 돌려준다', async () => {
     mockSummarize.mockResolvedValue('**A**\n\n- B');
 
@@ -84,6 +90,20 @@ describe('POST /api/report/comment', () => {
 
   it('본문이 JSON이 아니면 400을 돌려준다', async () => {
     await expectInvalidInput('invalid JSON');
+  });
+
+  it('UTF-8로 정확히 16KB인 정상 본문은 받는다', async () => {
+    mockSummarize.mockResolvedValue('코멘트');
+
+    const response = await POST(request(bodyAtLimit));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ comment: '코멘트' });
+    expect(mockSummarize).toHaveBeenCalledTimes(1);
+  });
+
+  it('UTF-8로 16KB를 넘는 정상 JSON 본문은 400으로 거부한다', async () => {
+    await expectInvalidInput(bodyAtLimit + ' ');
   });
 
   it.each([
@@ -138,6 +158,38 @@ describe('POST /api/report/comment', () => {
 
     expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', 'summarize_failed');
   });
+
+  it('Gemini 오류의 이름, 상태, 메시지를 API 키 없이 한 줄에 남긴다', async () => {
+    mockSummarize.mockRejectedValue(Object.assign(new Error('model overloaded'), { status: 503 }));
+
+    await expectAiUnavailable(await POST(request()));
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      '[ai-comment]', 'summarize_failed', 'Error', 503, 'model overloaded',
+    );
+    expect(vi.mocked(console.error).mock.calls[0].join(' ')).not.toContain('test-key');
+  });
+
+  it('오류 메시지의 줄바꿈을 공백으로 바꾸고 300자까지만 남긴다', async () => {
+    mockSummarize.mockRejectedValue(new Error(`first\r\n${'x'.repeat(300)}`));
+
+    await expectAiUnavailable(await POST(request()));
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      '[ai-comment]', 'summarize_failed', 'Error', `first ${'x'.repeat(294)}`,
+    );
+  });
+
+  it.each([sampleBody, JSON.stringify(sampleBody).slice(1, -1)])(
+    'SDK 오류가 요청 내용을 포함하면 실패 종류만 남긴다',
+    async (echoedBody) => {
+      mockSummarize.mockRejectedValue(new Error(`SDK 오류 ${echoedBody}`));
+
+      await expectAiUnavailable(await POST(request(JSON.stringify(input, null, 2))));
+
+      expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', 'summarize_failed');
+    },
+  );
 
   it.each([' \t\n ', '###\n**\n__\n` `'])('정리하면 빈 글이 되는 %j 응답에 502를 돌려준다', async (text) => {
     mockSummarize.mockResolvedValue(text);

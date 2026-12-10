@@ -11,6 +11,8 @@ const MAX_AI_MOVERS = 5;
 const MAX_AI_ACTIONS = 3;
 const MAX_TREND_WEEKS = 6;
 const NUMBERED_LINE_PREFIX = /^\d+[.)] /;
+const NO_PREVIOUS_DATA = '전주 데이터 없음';
+const NO_LEAD_TIME = '리드타임 없음';
 
 function percentChange(change: number | null | undefined, points = false): string {
   const formatted = formatChangeArrow(change, { points });
@@ -38,7 +40,12 @@ function moneyKpi(
   previousKrw: number | null | undefined,
   change: number | null | undefined,
 ): AiInput['kpis'][number] {
-  return { label, current: formatKrw(currentKrw), previous: formatKrw(previousKrw), change: percentChange(change) };
+  return {
+    label,
+    current: formatKrw(currentKrw),
+    previous: previousKrw === undefined ? NO_PREVIOUS_DATA : formatKrw(previousKrw),
+    change: percentChange(change),
+  };
 }
 
 function kpiRows(report: WeeklyReport): AiInput['kpis'] {
@@ -54,7 +61,7 @@ function kpiRows(report: WeeklyReport): AiInput['kpis'] {
     {
       label: '마진율',
       current: formatPercent(current.margin),
-      previous: formatPercent(previous?.margin),
+      previous: previous === null ? NO_PREVIOUS_DATA : formatPercent(previous.margin),
       change: percentChange(change?.margin_pp, true),
     },
     moneyKpi('광고비', current.ad_spend_krw, previous?.ad_spend_krw, change?.ad_spend_krw),
@@ -106,8 +113,10 @@ function moversOf(report: WeeklyReport, previousBySku: ReadonlyMap<string, SkuRo
     });
 }
 
-function stockoutOutlook({ days_of_cover: daysOfCover, lead_time_days: leadTime }: ReorderRow): string {
-  if (daysOfCover === null || leadTime === null) return DASH;
+function stockoutOutlook({ days_of_cover: daysOfCover, lead_time_days: leadTime, status }: ReorderRow): string {
+  if (leadTime === null) return NO_LEAD_TIME;
+  if (daysOfCover === null) return DASH;
+  if (status === 'stockout' && leadTime === 0) return '지금 품절';
 
   const cover = Math.floor(daysOfCover);
   return cover < leadTime
@@ -135,7 +144,7 @@ function actionsOf(report: WeeklyReport, previousBySku: ReadonlyMap<string, SkuR
       inbound: formatInt(row.inbound),
       daily_demand: formatDecimal1(row.daily_demand),
       days_of_cover: formatDays(row.days_of_cover),
-      lead_time: formatDays(row.lead_time_days),
+      lead_time: row.lead_time_days === null ? NO_LEAD_TIME : formatDays(row.lead_time_days),
       suggested_qty: formatInt(row.suggested_qty),
       stockout_outlook: stockoutOutlook(row),
     })),
@@ -147,7 +156,7 @@ function actionsOf(report: WeeklyReport, previousBySku: ReadonlyMap<string, SkuR
         acos: formatPercent(row.acos),
         break_even_acos: formatPercent(row.break_even_acos),
         ad_spend: formatUsd(row.ad_spend_usd),
-        prev_ad_spend: formatUsd(previous?.ad_spend_usd ?? 0),
+        prev_ad_spend: report.previous === null ? NO_PREVIOUS_DATA : formatUsd(previous?.ad_spend_usd ?? 0),
         ad_loss: formatKrw(adLossKrw(row)),
         revenue_change: percentChange(changeRate(row.revenue_krw, previous?.revenue_krw ?? 0)),
         margin: formatPercent(row.margin),
@@ -166,13 +175,16 @@ function actionsOf(report: WeeklyReport, previousBySku: ReadonlyMap<string, SkuR
 }
 
 export function toAiInput(report: WeeklyReport, trend: TrendPoint[]): AiInput {
-  const previousBySku = new Map(report.prev_sku_rows.map((row) => [row.sku, row]));
+  const previousRows = report.previous === null ? [] : report.prev_sku_rows;
+  const previousBySku = new Map(previousRows.map((row) => [row.sku, row]));
+  const recentWeeks = trend.slice(-MAX_TREND_WEEKS);
+  const weeksWithCoupangRevenue = recentWeeks.filter((week) => week.coupang_revenue_krw > 0).length;
 
   return {
     week: formatWeek(report.week),
     prev_week: formatWeek(report.prev_week),
     kpis: kpiRows(report),
-    trend: trend.slice(-MAX_TREND_WEEKS).map((point) => ({
+    trend: recentWeeks.map((point) => ({
       week: formatWeek({ start: point.week_start, end: addDays(point.week_start, 6) }),
       revenue: formatKrw(point.revenue_krw),
       amazon_revenue: formatKrw(point.amazon_revenue_krw),
@@ -181,6 +193,7 @@ export function toAiInput(report: WeeklyReport, trend: TrendPoint[]): AiInput {
     })),
     movers: moversOf(report, previousBySku),
     actions: actionsOf(report, previousBySku),
+    coupang_weeks: `최근 ${recentWeeks.length}주 중 ${weeksWithCoupangRevenue}주`,
   };
 }
 
@@ -279,7 +292,7 @@ export function actionLinesMatch(comment: string, input: AiInput): boolean {
     const action = input.actions[actionIndex];
     if (action === undefined) return false;
     const body = line.slice(prefix[0].length);
-    if (withoutLeadingSku(body, action.sku).trim() === '') return false;
+    if (actionReason(body, action.sku, actionTitle(action)).trim() === '') return false;
     const matches = findSkuMatches(body, skus);
     if (matches.some(({ sku }) => sku !== action.sku)) return false;
     actionIndex += 1;
@@ -287,16 +300,16 @@ export function actionLinesMatch(comment: string, input: AiInput): boolean {
   return actionIndex === input.actions.length;
 }
 
-function actionHead(action: AiAction): string {
+function actionTitle(action: AiAction): string {
   switch (action.kind) {
     case '발주': {
       const quantity = action.suggested_qty === DASH ? '' : `${action.suggested_qty}개 `;
-      return `${action.sku} ${quantity}발주`;
+      return `${quantity}발주`;
     }
     case '광고 축소':
-      return `${action.sku} 광고 축소`;
+      return '광고 축소';
     case '쿠팡 미납':
-      return `${action.sku} 쿠팡 입고 일정 확인`;
+      return '쿠팡 입고 일정 확인';
   }
 }
 
@@ -308,6 +321,15 @@ function withoutLeadingSku(reason: string, sku: string): string {
   return separator === null ? reason : afterSku.slice(separator[0].length);
 }
 
+function actionReason(body: string, sku: string, title: string): string {
+  const reason = withoutLeadingSku(body, sku);
+  if (!reason.startsWith(title)) return reason;
+
+  const afterTitle = reason.slice(title.length);
+  const separator = /^\s*[—–:-]\s*/.exec(afterTitle);
+  return separator === null ? reason : afterTitle.slice(separator[0].length);
+}
+
 export function withActionHeads(comment: string, actions: AiAction[]): string {
   let actionIndex = 0;
   return comment.split('\n').map((line) => {
@@ -316,8 +338,9 @@ export function withActionHeads(comment: string, actions: AiAction[]): string {
     if (prefix === null || action === undefined) return line;
 
     actionIndex += 1;
-    const reason = withoutLeadingSku(line.slice(prefix[0].length), action.sku);
-    return `${actionIndex}. ${actionHead(action)} — ${reason}`;
+    const title = actionTitle(action);
+    const reason = actionReason(line.slice(prefix[0].length), action.sku, title);
+    return `${actionIndex}. ${action.sku} ${title} — ${reason}`;
   }).join('\n');
 }
 

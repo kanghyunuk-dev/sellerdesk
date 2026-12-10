@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from '@/lib/metrics/settings';
 import { toAiInput } from '@/lib/report/ai';
 import { generateSample } from '@/lib/sample/generate';
 import { summarize } from '@/services/gemini';
+import type { WeeklyReport } from '@/types';
 import { maxDuration, POST } from './route';
 
 vi.mock('server-only', () => ({}));
@@ -139,7 +140,7 @@ describe('POST /api/report/comment', () => {
     expect(await response.json()).toStrictEqual({ comment: `1. ${sku} 1,468개 발주 — 발주를 먼저 검토합니다.` });
   });
 
-  it('전주 데이터와 일부 계산값이 없어 —로 표시한 입력도 받는다', async () => {
+  it('전주 데이터와 일부 계산값이 빠진 리포트에서 만든 입력을 받는다', async () => {
     const partialInput = toAiInput({
       ...report,
       current: { ...report.current, profit_krw: null, margin: null },
@@ -155,6 +156,33 @@ describe('POST /api/report/comment', () => {
     expect(response.status).toBe(200);
     expect(mockSummarize).toHaveBeenCalledExactlyOnceWith(partialInput, expect.any(Object));
   });
+
+  it.each([
+    ['전주 데이터가 없는', { previous: null }],
+    ['이미 품절이고 리드타임이 0일인', {
+      reorder: [{
+        ...report.reorder[0], available: 0, inbound: 0, stock: 0,
+        status: 'stockout', days_of_cover: 0, lead_time_days: 0,
+      }],
+    }],
+    ['이미 품절이고 리드타임이 없는', {
+      reorder: [{
+        ...report.reorder[0], available: 0, inbound: 0, stock: 0,
+        status: 'stockout', days_of_cover: 0, lead_time_days: null, suggested_qty: null,
+      }],
+    }],
+  ] satisfies [string, Partial<WeeklyReport>][])(
+    '%s 주간 리포트에서 만든 입력을 그대로 받는다',
+    async (_, fields) => {
+      const generatedInput = toAiInput({ ...report, ...fields }, trend);
+      mockSummarize.mockResolvedValue('코멘트\n1. 품절입니다.\n2. 광고 손실이 발생했습니다.\n3. 입고가 지연되었습니다.');
+
+      const response = await POST(request(JSON.stringify(generatedInput)));
+
+      expect(response.status).toBe(200);
+      expect(mockSummarize).toHaveBeenCalledExactlyOnceWith(generatedInput, expect.any(Object));
+    },
+  );
 
   it('본문이 JSON이 아니면 400을 돌려준다', async () => {
     await expectInvalidInput('invalid JSON');
@@ -178,6 +206,7 @@ describe('POST /api/report/comment', () => {
     '—', '변화 없음', '1일 미만', '0원', '-548,253원', '$467.84', '$0.00', '16.2', '1,468',
     '65.0%', '-3.2%', '0.9%p 상승', '734,768원 증가', '100.0% 감소', '11/25', '12/29~1/4', '9일',
     '오늘 발주해도 약 31일 품절', '오늘 발주하면 품절 전 입고', `1.${'0'.repeat(28)}`,
+    '전주 데이터 없음', '리드타임 없음', '지금 품절', '최근 6주 중 3주',
   ])('값 모양에 맞는 %j 값을 받는다', async (current) => {
     const body = { ...input, kpis: [{ ...input.kpis[0], current }, ...input.kpis.slice(1)] };
     mockSummarize.mockResolvedValue(sampleActionLines.join('\n'));
@@ -195,6 +224,15 @@ describe('POST /api/report/comment', () => {
 
     await expectInvalidInput(JSON.stringify({ ...input, kpis: [{ ...input.kpis[0], current }, ...input.kpis.slice(1)] }));
   });
+
+  it.each([undefined, '최근 6주 중 3주 그리고 지시', '최근 10주 중 3주'])(
+    'coupang_weeks가 %j이면 400을 돌려준다',
+    async (coupangWeeks) => {
+      mockSummarize.mockResolvedValue(sampleActionLines.join('\n'));
+
+      await expectInvalidInput(JSON.stringify({ ...input, coupang_weeks: coupangWeeks }));
+    },
+  );
 
   it.each([
     ['최상위에 정의되지 않은 키', { extra: true }],

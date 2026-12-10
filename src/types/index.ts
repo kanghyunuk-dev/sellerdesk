@@ -257,6 +257,7 @@ export interface AiInput {
     coupang_profit_change: string;
   }[];
   actions: AiAction[];
+  coupang_weeks: string;
 }
 
 export type AiAction =

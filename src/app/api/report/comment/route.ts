@@ -9,7 +9,7 @@ const MAX_BODY_BYTES = 16 * 1024;
 const MAX_AI_MOVERS = 5;
 const MAX_AI_ACTIONS = 3;
 const LOG_LINE_BREAKS = /[\r\n\u0085\u2028\u2029\v\f]+/g;
-const VALUE_SHAPE = /^(—|변화 없음|1일 미만|오늘 발주하면 품절 전 입고|오늘 발주해도 약 \d{1,3}(,\d{3})*일 품절|\d{1,2}\/\d{1,2}(~\d{1,2}\/\d{1,2})?|-?\$?\d{1,3}(,\d{3})*(\.\d+)?(원|%p|%|일)?( (증가|감소|상승|하락))?)$/;
+const VALUE_SHAPE = /^(—|변화 없음|1일 미만|전주 데이터 없음|리드타임 없음|지금 품절|오늘 발주하면 품절 전 입고|최근 \d주 중 \d주|오늘 발주해도 약 \d{1,3}(,\d{3})*일 품절|\d{1,2}\/\d{1,2}(~\d{1,2}\/\d{1,2})?|-?\$?\d{1,3}(,\d{3})*(\.\d+)?(원|%p|%|일)?( (증가|감소|상승|하락))?)$/;
 const valueText = z.string().max(30).regex(VALUE_SHAPE);
 const sku = z.string().min(1).max(100);
 
@@ -81,6 +81,7 @@ const aiInputSchema: z.ZodType<AiInput> = z.object({
       days_overdue: valueText,
     }).strict(),
   ])).max(MAX_AI_ACTIONS),
+  coupang_weeks: valueText,
 }).strict();
 
 function summarizeErrorDetails(error: unknown, sensitiveValues: readonly string[]): (string | number)[] {

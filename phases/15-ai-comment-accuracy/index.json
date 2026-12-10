@@ -47,7 +47,13 @@
       "name": "ai-input-missing-values",
       "status": "completed",
       "summary": "AI 입력에 전주·리드타임 누락 사유, 현재 품절 상태, 쿠팡 매출이 있었던 주 수를 담고, 라우트 값 검증과 할 일 머리 중복 처리를 맞췄습니다.",
-      "started_at": "2026-12-11T00:44:39+0900"
+      "started_at": "2026-12-11T00:44:39+0900",
+      "completed_at": "2026-12-11T00:55:37+0900"
+    },
+    {
+      "step": 6,
+      "name": "route-retry-prompt-v4",
+      "status": "pending"
     }
   ],
   "created_at": "2026-12-10T23:00:34+0900"

@@ -189,6 +189,7 @@ export interface WeeklyReport {
   ad_loss: SkuRow[];
   overdue: OverdueRow[];
   sku_rows: SkuRow[];
+  prev_sku_rows: SkuRow[];
 }
 
 export type DecisionKind = 'reorder' | 'ad_cut' | 'overdue';

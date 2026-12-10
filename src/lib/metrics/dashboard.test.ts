@@ -4,6 +4,7 @@ import { generateSample, SAMPLE_END_DATE } from '@/lib/sample/generate';
 import type { AmazonAd, AmazonSale, CoupangPO, Dataset, InventorySnapshot, Product } from '@/types';
 import { computeDashboard } from './dashboard';
 import { DEFAULT_SETTINGS } from './settings';
+import { computeKpis, computeSkuRows } from './sku';
 
 const week = { start: '2026-11-23', end: '2026-11-29' };
 const prevWeek = { start: '2026-11-16', end: '2026-11-22' };
@@ -202,6 +203,25 @@ describe('computeDashboard', () => {
     expect(model.report?.change).toEqual({
       revenue_krw: 1, profit_krw: 1.5, margin_pp: expect.closeTo(0.1), ad_spend_krw: 0,
     });
+  });
+
+  it('샘플의 전주 SKU 행을 리포트에 포함하고 같은 행으로 전주 KPI를 계산한다', () => {
+    const sample = generateSample();
+    const report = computeDashboard(sample, DEFAULT_SETTINGS).report!;
+
+    expect(report.prev_sku_rows).toEqual(computeSkuRows(sample, report.prev_week, DEFAULT_SETTINGS.fx_krw_per_usd));
+    expect(report.previous).toEqual(computeKpis(report.prev_sku_rows));
+  });
+
+  it('전주 판매·광고·쿠팡 입고가 없으면 전주 SKU 행과 KPI를 비워 둔다', () => {
+    const { report } = computeDashboard(dataset({
+      products: [product(sku)],
+      amazon_sales: [sale(sku, 10)],
+      amazon_ads: [ad(sku, 10, 100)],
+      coupang_po: [order('PO-1', { received_qty: 1_200, received_date: week.end })],
+    }), DEFAULT_SETTINGS);
+
+    expect(report).toMatchObject({ prev_sku_rows: [], previous: null });
   });
 
   it('광고 행만 있는 주도 리포트와 전주 비교에 포함한다', () => {

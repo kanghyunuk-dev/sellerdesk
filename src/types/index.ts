@@ -228,6 +228,7 @@ export interface AiInput {
   week: DateRange;
   current: Kpis;
   previous: Kpis | null;
+  change: KpiChange | null;
   reorder: {
     sku: string;
     days_of_cover: number | null;

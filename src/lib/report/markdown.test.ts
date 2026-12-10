@@ -133,7 +133,16 @@ describe('toMarkdown', () => {
       .toBe('[AI 코멘트 (AI 생성 · 수치는 위 목록 기준)]\n좋은 주였습니다.\n광고비를 확인해 주세요.');
   });
 
-  it.each([undefined, '   '])('코멘트가 %j이면 AI 코멘트 절을 생략한다', (comment) => {
+  it('AI 코멘트의 기호를 지우고 절 사이에만 빈 줄을 둔다', () => {
+    const result = toMarkdown(report, ['데이터를 확인해 주세요.'], '## 요약\n\n**OF-LAM20** 발주\n\n• AR-PST48 광고 축소');
+    const sections = result.split('\n\n');
+
+    expect(sections).toHaveLength(6);
+    expect(sections[4]).toBe('[AI 코멘트 (AI 생성 · 수치는 위 목록 기준)]\n요약\nOF-LAM20 발주\n- AR-PST48 광고 축소');
+    expect(result).not.toMatch(/#|\*\*|\n{3}/);
+  });
+
+  it.each([undefined, '   ', '##\n**'])('코멘트가 %j이면 AI 코멘트 절을 생략한다', (comment) => {
     expect(toMarkdown(report, [], comment)).not.toContain('[AI 코멘트');
   });
 });

@@ -45,7 +45,7 @@ it('파일을 만드는 동안 버튼을 비활성화하고, 완성된 엑셀을
 
   await user.click(screen.getByRole('button', { name: '엑셀 다운로드' }));
 
-  expect(toWorkbook).toHaveBeenCalledExactlyOnceWith(report, warnings);
+  expect(toWorkbook).toHaveBeenCalledExactlyOnceWith(report, warnings, undefined);
   expect(screen.getByRole('button', { name: '만드는 중…' })).toBeDisabled();
   expect(screen.getByRole('status')).toBe(status);
   expect(status).toHaveTextContent('만드는 중…');
@@ -74,6 +74,19 @@ it('파일을 만드는 동안 버튼을 비활성화하고, 완성된 엑셀을
   vi.advanceTimersByTime(1);
   expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith(objectUrl);
   expect(click).toHaveBeenCalledBefore(revokeObjectURL);
+});
+
+it('AI 코멘트를 엑셀 생성 함수로 전달한다', async () => {
+  const user = userEvent.setup();
+  const warnings = ['마진 계산에는 상품 마스터가 필요합니다'];
+  const comment = '발주를 먼저 검토하세요.';
+  vi.mocked(toWorkbook).mockResolvedValueOnce(new ArrayBuffer(4));
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  render(<ExcelDownloadButton report={report} warnings={warnings} comment={comment} />);
+
+  await user.click(screen.getByRole('button', { name: '엑셀 다운로드' }));
+
+  expect(toWorkbook).toHaveBeenCalledExactlyOnceWith(report, warnings, comment);
 });
 
 it('엑셀 생성이 실패하면 오류를 표시하고 다시 누를 수 있게 한다', async () => {

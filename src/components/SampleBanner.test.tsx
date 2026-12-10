@@ -21,6 +21,8 @@ const initialData: DataContextValue = {
   reset: async () => {},
   storageError: false,
   loadError: false,
+  aiComment: null,
+  setAiComment: () => {},
 };
 const message = '샘플 데이터입니다. 가상 브랜드 상품 12개의 90일치로 계산한 화면입니다.';
 

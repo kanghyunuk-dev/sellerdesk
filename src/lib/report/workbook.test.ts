@@ -135,6 +135,23 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
     expect(skuDetails.getCell('B2').value).toBe(name);
   });
 
+  it('요약 시트에 기호와 빈 줄을 정리한 AI 코멘트를 저장한다', async () => {
+    const workbook = await readWorkbook(report, [], '## 요약\r\n\r\n**OF-LAM20** 발주\u2028* AR-PST48 광고 축소');
+    const [summary] = workbook.worksheets;
+
+    expect(summary.lastRow?.values).toEqual([
+      undefined, 'AI 코멘트 (AI 생성 · 수치는 표 기준)', '요약\nOF-LAM20 발주\n- AR-PST48 광고 축소',
+    ]);
+  });
+
+  it.each(['   ', '##\n**'])('코멘트가 %j이면 요약 시트에 AI 코멘트 행을 추가하지 않는다', async (comment) => {
+    const workbook = await readWorkbook(report, [], comment);
+    const [summary] = workbook.worksheets;
+
+    expect(summary.actualRowCount).toBe(7);
+    expect(summary.getCell('A11').value).toBeNull();
+  });
+
   it.each(['+1+1', '-2+2', '@SUM(A1)'])('%s로 시작하는 값을 원문 그대로 텍스트 셀에 저장한다', async (sku) => {
     const name = `${sku} 상품`;
     const comment = `${sku}\n광고비를 확인해 주세요.`;

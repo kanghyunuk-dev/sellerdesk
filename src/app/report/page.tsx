@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AiCommentCard } from '@/components/AiCommentCard';
 import { Card } from '@/components/Card';
 import { useData } from '@/components/DataProvider';
 import { DecisionList } from '@/components/DecisionList';
@@ -16,7 +17,7 @@ import { decisionItems } from '@/lib/report/decisions';
 import { toMarkdown } from '@/lib/report/markdown';
 
 export default function ReportPage() {
-  const { ready, model } = useData();
+  const { ready, model, aiComment } = useData();
   if (!ready || model === null) {
     return <p role="status" className="text-sm text-neutral-500">불러오는 중…</p>;
   }
@@ -29,7 +30,7 @@ export default function ReportPage() {
       <PageHeader
         title="주간 리포트"
         subtitle={periodSubtitle(model)}
-        actions={report !== null && <ExcelDownloadButton report={report} warnings={warnings} />}
+        actions={report !== null && <ExcelDownloadButton report={report} warnings={warnings} comment={aiComment ?? undefined} />}
       />
       <WarningBox warnings={warnings} />
       {report === null ? (
@@ -58,8 +59,11 @@ export default function ReportPage() {
           <Card title="④ SKU 상세">
             <SkuTable rows={report.sku_rows} totals={report.current} />
           </Card>
+          <Card title="AI 코멘트">
+            <AiCommentCard report={report} />
+          </Card>
           <Card title="메신저용 글">
-            <MessengerText text={toMarkdown(report, warnings)} />
+            <MessengerText text={toMarkdown(report, warnings, aiComment ?? undefined)} />
           </Card>
         </>
       )}

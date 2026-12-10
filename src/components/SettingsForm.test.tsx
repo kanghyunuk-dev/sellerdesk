@@ -21,6 +21,8 @@ const userData: DataContextValue = {
   reset: async () => {},
   storageError: false,
   loadError: false,
+  aiComment: null,
+  setAiComment: () => {},
 };
 
 const exchangeHelp = '기본값 1,400 · 범위 500~3,000';

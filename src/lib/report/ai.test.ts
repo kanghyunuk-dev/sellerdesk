@@ -341,6 +341,42 @@ describe('actionLinesMatch', () => {
   );
 
   it.each([
+    ['1. OF-LAM20 1,468개 발주', false],
+    ['1. OF-LAM20 1,468개 발주.', false],
+    ['1. 1,468개 발주', false],
+    ['1. OF-LAM20 1,468개 발주 . — – - :', false],
+    ['1. OF-LAM20 상품', false],
+    ['1. OF-LAM20 —', false],
+    ['1. OF-LAM20 상품은 지금 품절 상태입니다.', true],
+    ['1. OF-LAM20 — 오늘 발주해도 약 31일 품절이 예상됩니다.', true],
+  ] as const)('발주 줄에 실제 이유가 있는지 확인한다 (%s)', (line, expected) => {
+    const comment = ['쿠팡 입고 흐름이 되풀이됩니다.', line, ...actionLines.slice(1)].join('\n');
+
+    expect(actionLinesMatch(comment, input)).toBe(expected);
+  });
+
+  it.each([
+    ['2. AR-PST48 광고 축소', false],
+    ['2. AR-PST48 광고 축소가 필요합니다.', true],
+  ] as const)('광고 축소 줄에 실제 이유가 있는지 확인한다 (%s)', (line, expected) => {
+    const comment = [interpretation, actionLines[0], line, actionLines[2]].join('\n');
+
+    expect(actionLinesMatch(comment, input)).toBe(expected);
+  });
+
+  it('추천 수량이 없는 발주도 이름만 쓰면 실패한다', () => {
+    const [reorder, ...otherActions] = input.actions;
+    if (reorder.kind !== '발주') throw new Error('샘플 첫 할 일은 발주여야 합니다');
+    const withoutQuantity = {
+      ...input,
+      actions: [{ ...reorder, sku: 'HO-COVER', suggested_qty: '—' }, ...otherActions],
+    };
+    const comment = [interpretation, '1. HO-COVER 발주', ...actionLines.slice(1)].join('\n');
+
+    expect(actionLinesMatch(comment, withoutQuantity)).toBe(false);
+  });
+
+  it.each([
     [2, actionLines.slice(0, 2)],
     [4, [...actionLines, '4. 입고를 확인합니다.']],
   ] as const)('할 일은 3개인데 번호 줄이 %d개이면 실패한다', (_, lines) => {
@@ -446,6 +482,28 @@ describe('withActionHeads', () => {
     ['OF-LAM20이번 주에 품절됩니다.', 'OF-LAM20이번 주에 품절됩니다.'],
   ])('맨 앞 SKU 뒤가 조사나 기호로 시작할 때 그 다음 글자도 확인한다 (%s)', (text, reason) => {
     expect(withActionHeads(`1. ${text}`, actions.slice(0, 1))).toBe(`1. OF-LAM20 1,468개 발주 — ${reason}`);
+  });
+
+  it.each([
+    ['OF-LAM20 상품은 지금 품절 상태입니다.', '지금 품절 상태입니다.'],
+    ['OF-LAM20 상품의 재고가 없습니다.', '재고가 없습니다.'],
+    ['OF-LAM20 상품 재고가 없습니다.', '재고가 없습니다.'],
+    ['OF-LAM20 상품명은 코팅 시트입니다.', '상품명은 코팅 시트입니다.'],
+    ['OF-LAM20 — 오늘 발주해도 약 31일 품절이 예상됩니다.', '오늘 발주해도 약 31일 품절이 예상됩니다.'],
+    ['OF-LAM20 - 오늘 발주해도 약 31일 품절이 예상됩니다.', '오늘 발주해도 약 31일 품절이 예상됩니다.'],
+    ['OF-LAM20– 재고가 없습니다.', '재고가 없습니다.'],
+    ['OF-LAM20-B 재고가 없습니다.', 'OF-LAM20-B 재고가 없습니다.'],
+  ])('발주 줄에서 맨 앞 SKU의 상품 표기나 대시를 정리한다 (%s)', (text, reason) => {
+    expect(withActionHeads(`1. ${text}`, actions.slice(0, 1))).toBe(`1. OF-LAM20 1,468개 발주 — ${reason}`);
+  });
+
+  it('광고 축소 줄에서도 맨 앞 SKU의 상품 표기를 지운다', () => {
+    const comment = '1. 품절이 예상됩니다.\n2. AR-PST48 상품은 ACoS 65.0%가 손익분기 ACoS 41.5%보다 높습니다.';
+
+    expect(withActionHeads(comment, actions.slice(0, 2))).toBe([
+      '1. OF-LAM20 1,468개 발주 — 품절이 예상됩니다.',
+      '2. AR-PST48 광고 축소 — ACoS 65.0%가 손익분기 ACoS 41.5%보다 높습니다.',
+    ].join('\n'));
   });
 
   it('다른 코드의 일부인 SKU와 연결할 할 일이 없는 번호 줄은 그대로 둔다', () => {

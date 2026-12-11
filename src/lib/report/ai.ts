@@ -317,7 +317,7 @@ function withoutLeadingSku(reason: string, sku: string): string {
   if (sku === '' || !reason.startsWith(sku)) return reason;
 
   const afterSku = reason.slice(sku.length);
-  const separator = /^[은는이가을를의도에와과:,]?(?=\s|$)\s*/.exec(afterSku);
+  const separator = /^(?:\s*[—–:-](?=\s|$)|(?:\s+상품)?[은는이가을를의도에와과:,]?(?=\s|$))\s*/.exec(afterSku);
   return separator === null ? reason : afterSku.slice(separator[0].length);
 }
 
@@ -326,6 +326,8 @@ function actionReason(body: string, sku: string, title: string): string {
   if (!reason.startsWith(title)) return reason;
 
   const afterTitle = reason.slice(title.length);
+  if (/^[\s.—–:-]*$/.test(afterTitle)) return '';
+
   const separator = /^\s*[—–:-]\s*/.exec(afterTitle);
   return separator === null ? reason : afterTitle.slice(separator[0].length);
 }

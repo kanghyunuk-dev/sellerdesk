@@ -28,7 +28,7 @@ export function AiCommentCard({ report, trend }: { report: WeeklyReport; trend: 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(toAiInput(report, trend)),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(35_000),
       });
       if (response.status === 200) {
         const body: { comment?: unknown } | null = await response.json();

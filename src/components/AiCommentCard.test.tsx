@@ -67,7 +67,7 @@ it('집계 수치와 SKU를 보내고 여러 줄 코멘트의 SKU 뒤에 상품�
   expect(loadingButton).toBeDisabled();
   expect(loadingButton).toHaveAttribute('aria-busy', 'true');
   expect(screen.getByRole('status')).toHaveTextContent('만드는 중…');
-  expect(timeout).toHaveBeenCalledExactlyOnceWith(30_000);
+  expect(timeout).toHaveBeenCalledExactlyOnceWith(35_000);
   expect(fetchComment).toHaveBeenCalledExactlyOnceWith('/api/report/comment', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

@@ -139,6 +139,18 @@ describe('POST /api/report/comment', () => {
     expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', reason, 'attempt=1', ...details);
   });
 
+  it('첫 응답에 할 일 이름만 쓴 줄이 있으면 다시 시도해 정상 코멘트를 돌려준다', async () => {
+    const withoutReason = [...sampleAnalysis, '1. OF-LAM20 1,468개 발주', ...sampleActionLines.slice(1)].join('\n');
+    mockSummarize.mockResolvedValueOnce(withoutReason).mockResolvedValueOnce(sampleComment);
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ comment: expectedComment });
+    expect(mockSummarize).toHaveBeenCalledTimes(2);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('[ai-comment]', 'action_mismatch', 'attempt=1');
+  });
+
   it.each([429, 404])('Gemini가 %i를 돌려주면 재시도 없이 502를 돌려준다', async (status) => {
     mockSummarize.mockRejectedValue(Object.assign(new Error('request rejected'), { status }));
 

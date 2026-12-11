@@ -1,0 +1,72 @@
+{
+  "project": "SellerDesk",
+  "phase": "15-ai-comment-accuracy",
+  "steps": [
+    {
+      "step": 0,
+      "name": "trend-channels",
+      "status": "completed",
+      "started_at": "2026-12-10T23:00:34+0900",
+      "summary": "주별 추세에 KPI의 아마존·쿠팡 매출을 추가하고 샘플 주별 채널 매출과 합계를 검증했습니다.",
+      "completed_at": "2026-12-10T23:04:06+0900"
+    },
+    {
+      "step": 1,
+      "name": "ai-input-v3",
+      "status": "completed",
+      "started_at": "2026-12-10T23:04:07+0900",
+      "summary": "AI 입력에 채널별 매출과 순이익 증감, 품절 전망과 광고 손실액을 담은 우선순위 할 일 최대 3개를 추가하고 라우트 검증을 맞췄습니다.",
+      "completed_at": "2026-12-10T23:11:26+0900"
+    },
+    {
+      "step": 2,
+      "name": "comment-lines",
+      "status": "completed",
+      "started_at": "2026-12-10T23:11:27+0900",
+      "summary": "AI 코멘트의 해석을 문장별로 나누고, 할 일 번호 줄과 SKU를 검증하며, SKU·수량·할 일 이름을 붙이는 함수를 구현했습니다.",
+      "completed_at": "2026-12-10T23:18:29+0900"
+    },
+    {
+      "step": 3,
+      "name": "route-prompt-v3",
+      "status": "completed",
+      "started_at": "2026-12-10T23:18:29+0900",
+      "summary": "Gemini 시스템 지시를 명세 원문으로 교체하고, 라우트에 값 형식과 할 일 줄 검증 및 할 일 머리 생성을 적용했습니다.",
+      "completed_at": "2026-12-10T23:25:47+0900"
+    },
+    {
+      "step": 4,
+      "name": "review-fixes",
+      "status": "completed",
+      "started_at": "2026-12-10T23:49:00+0900",
+      "summary": "숫자 SKU와 단위가 붙은 수치를 구분하고, 할 일 줄 맨 앞 SKU의 제거 조건을 맞추고, 이유가 빈 줄을 거부하도록 수정했습니다.",
+      "completed_at": "2026-12-10T23:53:09+0900"
+    },
+    {
+      "step": 5,
+      "name": "ai-input-missing-values",
+      "status": "completed",
+      "summary": "AI 입력에 전주·리드타임 누락 사유, 현재 품절 상태, 쿠팡 매출이 있었던 주 수를 담고, 라우트 값 검증과 할 일 머리 중복 처리를 맞췄습니다.",
+      "started_at": "2026-12-11T00:44:39+0900",
+      "completed_at": "2026-12-11T00:55:37+0900"
+    },
+    {
+      "step": 6,
+      "name": "route-retry-prompt-v4",
+      "status": "completed",
+      "summary": "Gemini 시스템 지시를 명세 원문으로 교체하고 서버의 조건부 1회 재시도와 브라우저의 30초 요청 제한을 적용했습니다.",
+      "started_at": "2026-12-11T00:55:38+0900",
+      "completed_at": "2026-12-11T01:06:09+0900"
+    },
+    {
+      "step": 7,
+      "name": "review-fixes-2",
+      "status": "completed",
+      "summary": "AI 할 일 줄에서 SKU 뒤 상품 표기와 대시를 정리하고 이유 없는 줄의 재시도를 검증했으며 브라우저 요청 제한을 35초로 늘렸습니다.",
+      "started_at": "2026-12-11T15:44:50+0900",
+      "completed_at": "2026-12-11T15:51:28+0900"
+    }
+  ],
+  "created_at": "2026-12-10T23:00:34+0900",
+  "completed_at": "2026-12-11T15:51:29+0900"
+}

@@ -7,8 +7,14 @@ import { TrendChart } from './TrendChart';
 
 it('화면 읽기 프로그램용 표에 날짜 범위와 주별 매출·순이익을 표시한다', () => {
   const points: TrendPoint[] = [
-    { week_start: '2026-09-07', revenue_krw: 24_825_330, profit_krw: 9_471_583 },
-    { week_start: '2026-09-14', revenue_krw: 0, profit_krw: null },
+    {
+      week_start: '2026-09-07',
+      revenue_krw: 24_825_330,
+      amazon_revenue_krw: 20_116_530,
+      coupang_revenue_krw: 4_708_800,
+      profit_krw: 9_471_583,
+    },
+    { week_start: '2026-09-14', revenue_krw: 0, amazon_revenue_krw: 0, coupang_revenue_krw: 0, profit_krw: null },
   ];
   render(<TrendChart points={points} />);
 

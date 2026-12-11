@@ -39,10 +39,32 @@ describe('computeTrend', () => {
   it('샘플의 마지막 주 매출과 순이익은 주간 리포트의 이번 주 KPI와 같다', () => {
     const sample = generateSample();
     const { report } = computeDashboard(sample, DEFAULT_SETTINGS);
-    const { revenue_krw, profit_krw } = report!.current;
+    const { revenue_krw, amazon_revenue_krw, coupang_revenue_krw, profit_krw } = report!.current;
 
-    expect(computeTrend(sample, lastWeek, fx).at(-1))
-      .toEqual({ week_start: lastWeek.start, revenue_krw, profit_krw });
+    expect(computeTrend(sample, lastWeek, fx).at(-1)).toEqual({
+      week_start: lastWeek.start,
+      revenue_krw,
+      amazon_revenue_krw,
+      coupang_revenue_krw,
+      profit_krw,
+    });
+  });
+
+  it('샘플에서 쿠팡 입고 주와 입고가 없는 주의 채널별 매출을 계산한다', () => {
+    const trend = computeTrend(generateSample(), lastWeek, fx);
+
+    expect(trend.slice(-2)).toMatchObject([
+      { week_start: '2026-11-16', amazon_revenue_krw: 20_134_646, coupang_revenue_krw: 0 },
+      { week_start: '2026-11-23', amazon_revenue_krw: 20_116_530, coupang_revenue_krw: 4_708_800 },
+    ]);
+  });
+
+  it('샘플의 모든 주에서 채널별 매출의 합이 전체 매출과 같다', () => {
+    const trend = computeTrend(generateSample(), lastWeek, fx);
+
+    for (const { amazon_revenue_krw, coupang_revenue_krw, revenue_krw } of trend) {
+      expect(amazon_revenue_krw + coupang_revenue_krw).toBe(revenue_krw);
+    }
   });
 
   it('완성된 13주 중 최근 12주만 포함한다', () => {
@@ -89,9 +111,9 @@ describe('computeTrend', () => {
     const ds = dataset({ amazon_sales: [sale('2026-11-09'), sale(lastWeek.end, 2)] });
 
     expect(computeTrend(ds, lastWeek, fx)).toEqual([
-      { week_start: '2026-11-09', revenue_krw: 14_000, profit_krw: null },
-      { week_start: '2026-11-16', revenue_krw: 0, profit_krw: null },
-      { week_start: lastWeek.start, revenue_krw: 28_000, profit_krw: null },
+      { week_start: '2026-11-09', revenue_krw: 14_000, amazon_revenue_krw: 14_000, coupang_revenue_krw: 0, profit_krw: null },
+      { week_start: '2026-11-16', revenue_krw: 0, amazon_revenue_krw: 0, coupang_revenue_krw: 0, profit_krw: null },
+      { week_start: lastWeek.start, revenue_krw: 28_000, amazon_revenue_krw: 28_000, coupang_revenue_krw: 0, profit_krw: null },
     ]);
   });
 
@@ -99,8 +121,8 @@ describe('computeTrend', () => {
     const ds = dataset({ amazon_sales: [sale('2026-11-16', 2), sale(lastWeek.start, 3)] });
 
     expect(computeTrend(ds, lastWeek, fx)).toEqual([
-      { week_start: '2026-11-16', revenue_krw: 28_000, profit_krw: null },
-      { week_start: lastWeek.start, revenue_krw: 42_000, profit_krw: null },
+      { week_start: '2026-11-16', revenue_krw: 28_000, amazon_revenue_krw: 28_000, coupang_revenue_krw: 0, profit_krw: null },
+      { week_start: lastWeek.start, revenue_krw: 42_000, amazon_revenue_krw: 42_000, coupang_revenue_krw: 0, profit_krw: null },
     ]);
   });
 

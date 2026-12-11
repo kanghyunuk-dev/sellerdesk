@@ -205,6 +205,8 @@ export interface DecisionItem {
 export interface TrendPoint {
   week_start: string;
   revenue_krw: number;
+  amazon_revenue_krw: number;
+  coupang_revenue_krw: number;
   profit_krw: number | null;
 }
 
@@ -234,7 +236,7 @@ export interface AiInput {
     previous: string;
     change: string;
   }[];
-  trend: { week: string; revenue: string; profit: string }[];
+  trend: { week: string; revenue: string; amazon_revenue: string; coupang_revenue: string; profit: string }[];
   movers: {
     sku: string;
     profit_change: string;
@@ -251,8 +253,16 @@ export interface AiInput {
     prev_ad_spend: string;
     acos: string;
     break_even_acos: string;
+    amazon_profit_change: string;
+    coupang_profit_change: string;
   }[];
-  reorder: {
+  actions: AiAction[];
+  coupang_weeks: string;
+}
+
+export type AiAction =
+  | {
+    kind: '발주';
     sku: string;
     status: '품절' | '품절 위험';
     available: string;
@@ -260,26 +270,26 @@ export interface AiInput {
     daily_demand: string;
     days_of_cover: string;
     lead_time: string;
-    threshold: string;
     suggested_qty: string;
-    moq: string;
-  }[];
-  ad_loss: {
+    stockout_outlook: string;
+  }
+  | {
+    kind: '광고 축소';
     sku: string;
     acos: string;
     break_even_acos: string;
     ad_spend: string;
-    ad_sales: string;
-    revenue: string;
-    profit: string;
+    prev_ad_spend: string;
+    ad_loss: string;
+    revenue_change: string;
     margin: string;
-  }[];
-  overdue: {
+  }
+  | {
+    kind: '쿠팡 미납';
     sku: string;
     expected_date: string;
     confirmed_qty: string;
     received_qty: string;
     shortfall_qty: string;
     days_overdue: string;
-  }[];
-}
+  };

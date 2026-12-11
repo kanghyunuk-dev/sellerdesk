@@ -74,6 +74,11 @@
       "dir": "14-ai-comment-quality",
       "status": "completed",
       "completed_at": "2026-12-10T21:53:03+0900"
+    },
+    {
+      "dir": "15-ai-comment-accuracy",
+      "status": "completed",
+      "completed_at": "2026-12-11T15:51:29+0900"
     }
   ]
 }

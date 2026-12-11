@@ -137,7 +137,7 @@ rounded px-1.5 py-0.5 text-xs font-medium
 - 주간 리포트의 ④ SKU 상세 아래, 메신저용 글 위에 둔다. 카드 제목은 "AI 코멘트"다.
 - 카드 맨 위는 버튼 줄이다: [AI 코멘트 생성](Secondary)과 그 오른쪽 고지 "집계 수치만 Google Gemini로 전송됩니다"(`text-xs text-neutral-500`). 폭이 좁으면 고지가 아래 줄로 내려간다(`flex flex-wrap items-center gap-x-3 gap-y-1`). 버튼 줄은 코멘트가 있어도 남아, 다시 누르면 새 코멘트로 바꾼다.
 - 만드는 중: 버튼을 비활성으로 하고 글자를 "만드는 중…"으로 바꾼다(`aria-busy="true"`).
-- 성공: 버튼 줄 아래(`mt-3`)에 코멘트(`text-sm leading-relaxed text-neutral-700`, `whitespace-pre-line`). 그 아래에 "AI 생성 · 수치는 위 표 기준"(`mt-2 text-xs text-neutral-500`). 코멘트는 해석 한 문단과 `1. `로 시작하는 할 일 줄 2~3개이고, SKU 뒤 괄호에 상품명이 붙는다(DATA_SPEC "상품명 붙이기"). 줄마다 따로 꾸미지 않는다.
+- 성공: 버튼 줄 아래(`mt-3`)에 코멘트(`text-sm leading-relaxed text-neutral-700`, `whitespace-pre-line`). 그 아래에 "AI 생성 · 수치는 위 표 기준"(`mt-2 text-xs text-neutral-500`). 코멘트는 해석 2~3문장(한 줄에 한 문장)과 할 일 줄 최대 3개(`1. <SKU>(상품명) <할 일> — <이유>`)이고, 말투는 존댓말이다. SKU가 처음 나오는 곳 뒤 괄호에 상품명이 붙는다(DATA_SPEC "할 일 줄", "상품명 붙이기"). 줄마다 따로 꾸미지 않는다.
 - 실패: 버튼 이름이 [다시 시도]로 바뀌고, 고지 자리 앞에 빨간 문구 "AI 코멘트를 만들지 못했습니다"(`text-sm text-red-700`, `role="alert"`)를 둔다. 이전 코멘트가 있으면 그대로 둔다. 다시 시도해 성공하면 문구를 지운다.
 - 코멘트가 없고 실패도 아니면 버튼 줄만 보인다. AI 출력은 텍스트로만 그린다.
 

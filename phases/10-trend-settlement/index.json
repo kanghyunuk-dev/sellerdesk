@@ -1,0 +1,48 @@
+{
+  "project": "SellerDesk",
+  "phase": "10-trend-settlement",
+  "steps": [
+    {
+      "step": 0,
+      "name": "trend-lib",
+      "status": "completed",
+      "started_at": "2026-12-09T19:53:10+0900",
+      "summary": "기존 KPI 계산을 사용해 최근 완성 주 최대 12개의 매출·순이익 추세를 대시보드 모델에 연결하고 테스트를 추가했습니다.",
+      "completed_at": "2026-12-09T19:56:26+0900"
+    },
+    {
+      "step": 1,
+      "name": "settlement-lib",
+      "status": "completed",
+      "started_at": "2026-12-09T19:56:27+0900",
+      "summary": "정산 ID별 달러 금액과 기간을 집계해 완성된 주와 관계없이 대시보드 모델에 연결했습니다.",
+      "completed_at": "2026-12-09T22:28:17+0900"
+    },
+    {
+      "step": 2,
+      "name": "trend-chart",
+      "status": "completed",
+      "started_at": "2026-12-09T22:28:18+0900",
+      "summary": "개요에 주별 매출·순이익 차트를 연결하고 만원 축, 주간 툴팁, 화면 읽기용 표와 테스트를 추가했습니다.",
+      "completed_at": "2026-12-09T22:36:56+0900"
+    },
+    {
+      "step": 3,
+      "name": "settlement-table",
+      "status": "completed",
+      "started_at": "2026-12-09T22:36:56+0900",
+      "summary": "SKU 성과 화면에 달러 정산 요약 표와 안내를 추가하고 정산 데이터가 없는 상태를 테스트했습니다.",
+      "completed_at": "2026-12-09T22:41:56+0900"
+    },
+    {
+      "step": 4,
+      "name": "review-fixes",
+      "status": "completed",
+      "started_at": "2026-12-09T22:44:31+0900",
+      "summary": "정산 금액의 음의 0을 일반 0으로 바꾸고 회귀 테스트를 추가했으며, 정산 표의 불필요한 스타일 분기를 제거했습니다.",
+      "completed_at": "2026-12-09T22:47:25+0900"
+    }
+  ],
+  "created_at": "2026-12-09T19:53:10+0900",
+  "completed_at": "2026-12-09T22:47:26+0900"
+}

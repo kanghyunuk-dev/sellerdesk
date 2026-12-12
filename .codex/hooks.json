@@ -1,0 +1,42 @@
+{
+  "description": "SellerDesk 하네스 훅. .claude/settings.json과 같은 검사를 Codex에서 한다. Windows에서는 훅이 PowerShell로 실행되므로 commandWindows에서 Git Bash를 직접 부른다.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/hooks/tdd-guard.sh\"",
+            "commandWindows": "& 'C:\\Program Files\\Git\\bin\\bash.exe' \"$(git rev-parse --show-toplevel)/scripts/hooks/tdd-guard.sh\"; exit $LASTEXITCODE",
+            "statusMessage": "TDD 가드 검사"
+          }
+        ]
+      },
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/hooks/block-dangerous.sh\"",
+            "commandWindows": "& 'C:\\Program Files\\Git\\bin\\bash.exe' \"$(git rev-parse --show-toplevel)/scripts/hooks/block-dangerous.sh\"; exit $LASTEXITCODE",
+            "statusMessage": "위험 명령 검사"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/hooks/stop-check.sh\"",
+            "commandWindows": "& 'C:\\Program Files\\Git\\bin\\bash.exe' \"$(git rev-parse --show-toplevel)/scripts/hooks/stop-check.sh\"; exit $LASTEXITCODE",
+            "timeout": 600,
+            "statusMessage": "lint·build·test 확인"
+          }
+        ]
+      }
+    ]
+  }
+}

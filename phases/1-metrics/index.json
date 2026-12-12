@@ -1,0 +1,80 @@
+{
+  "project": "SellerDesk",
+  "phase": "1-metrics",
+  "steps": [
+    {
+      "step": 0,
+      "name": "period-fx",
+      "status": "completed",
+      "started_at": "2026-12-07T18:09:11+0900",
+      "summary": "UTC 날짜 헬퍼 isValidDate, addDays, diffDays, dayOfWeek, lastCompleteWeek, previousWeek, inRange와 원화 환산 함수 toKrw 및 테스트를 추가했다.",
+      "completed_at": "2026-12-07T18:11:47+0900"
+    },
+    {
+      "step": 1,
+      "name": "format",
+      "status": "completed",
+      "started_at": "2026-12-07T18:11:47+0900",
+      "summary": "DASH와 formatKrw, formatUsd, formatPercent, formatDays, formatInt, formatDecimal1, formatChangeRate, formatPointChange, formatShortDate, formatWeek 및 테스트를 추가했다.",
+      "completed_at": "2026-12-07T18:14:46+0900"
+    },
+    {
+      "step": 2,
+      "name": "sku-metrics",
+      "status": "completed",
+      "started_at": "2026-12-07T18:14:46+0900",
+      "summary": "주간 SKU 성과·KPI·전주 대비·원가 누락을 계산하는 computeSkuRows, computeKpis, computeChange, findMissingCostFields와 테스트를 추가했다.",
+      "completed_at": "2026-12-07T18:19:56+0900"
+    },
+    {
+      "step": 3,
+      "name": "reorder-metrics",
+      "status": "completed",
+      "started_at": "2026-12-07T18:19:56+0900",
+      "summary": "최신 재고와 28일 수요로 발주를 추천하는 computeReorder, 쿠팡 미납의 부족 수량과 지연 일수를 계산하는 computeOverdue 및 테스트를 추가했다.",
+      "completed_at": "2026-12-07T18:24:14+0900"
+    },
+    {
+      "step": 4,
+      "name": "dashboard",
+      "status": "completed",
+      "started_at": "2026-12-07T18:24:14+0900",
+      "summary": "src/lib/metrics/settings.ts의 DEFAULT_SETTINGS, src/lib/metrics/summary.ts의 reportHeadline과 summaryLines, src/lib/metrics/dashboard.ts의 computeDashboard와 각 모듈의 테스트를 추가했다.",
+      "completed_at": "2026-12-07T18:29:21+0900"
+    },
+    {
+      "step": 5,
+      "name": "sample",
+      "status": "completed",
+      "started_at": "2026-12-07T18:29:22+0900",
+      "summary": "상품 12개의 90일치 샘플 생성기와 테스트를 추가했다(광고 손실 AR-PST48, 품절 위험 OF-LAM20, 쿠팡 미납 PE-GRIP의 PO-2026-11-25-PE-GRIP).",
+      "completed_at": "2026-12-07T18:34:32+0900"
+    },
+    {
+      "step": 6,
+      "name": "review-fixes",
+      "status": "completed",
+      "started_at": "2026-12-07T18:37:37+0900",
+      "summary": "일수·증감·날짜 표시와 원화 환산의 음수 0을 수정하고 날짜 순서 비교를 period.ts로 모았으며 회귀 테스트를 추가했다.",
+      "completed_at": "2026-12-07T18:40:45+0900"
+    },
+    {
+      "step": 7,
+      "name": "margin-rules",
+      "status": "completed",
+      "started_at": "2026-12-07T19:01:09+0900",
+      "summary": "광고비만 있는 주의 아마존 순이익, KPI 마진율 분모, 순이익 계산에 필요한 원가 경고, 1일 미만 소진 예상일 표시를 수정하고 회귀 테스트를 추가했다.",
+      "completed_at": "2026-12-07T19:04:16+0900"
+    },
+    {
+      "step": 8,
+      "name": "inventory-warning",
+      "status": "completed",
+      "started_at": "2026-12-07T19:12:22+0900",
+      "summary": "최근 28일에 판매·입고가 있었지만 최신 재고에 행이 없는 SKU 경고와 회귀 테스트를 추가했다.",
+      "completed_at": "2026-12-07T19:15:40+0900"
+    }
+  ],
+  "created_at": "2026-12-07T18:09:11+0900",
+  "completed_at": "2026-12-07T19:15:41+0900"
+}

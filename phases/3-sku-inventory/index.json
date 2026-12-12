@@ -1,0 +1,48 @@
+{
+  "project": "SellerDesk",
+  "phase": "3-sku-inventory",
+  "steps": [
+    {
+      "step": 0,
+      "name": "table-parts",
+      "status": "completed",
+      "started_at": "2026-12-07T19:38:59+0900",
+      "summary": "TermTooltip·TERM_TIPS, skuRowId·poRowId, HIGHLIGHT_ROW_CLASS·HIGHLIGHT_CELL_CLASS, useHashTarget과 jsdom 테스트 구현",
+      "completed_at": "2026-12-07T19:42:38+0900"
+    },
+    {
+      "step": 1,
+      "name": "sku-page",
+      "status": "completed",
+      "started_at": "2026-12-07T19:42:38+0900",
+      "summary": "SKU 성과 화면과 재사용 표, 광고 상태 툴팁, 해시 근거 행 이동, 사이드바 메뉴 및 jsdom 테스트 구현",
+      "completed_at": "2026-12-07T19:49:29+0900"
+    },
+    {
+      "step": 2,
+      "name": "inventory-page",
+      "status": "completed",
+      "started_at": "2026-12-07T19:49:29+0900",
+      "summary": "재고·발주 화면, 발주 추천·쿠팡 미납 표, 근거 툴팁과 해시 행 이동, 사이드바 메뉴 및 jsdom 테스트 구현",
+      "completed_at": "2026-12-07T19:55:50+0900"
+    },
+    {
+      "step": 3,
+      "name": "review-fixes",
+      "status": "completed",
+      "started_at": "2026-12-07T19:58:21+0900",
+      "summary": "미납 PO 행 앵커와 강조, 해시 감지, 툴팁 닫기, SKU 광고 표시, 메뉴 활성 판정, 기간 부제를 수정하고 회귀 테스트로 검증",
+      "completed_at": "2026-12-07T20:01:51+0900"
+    },
+    {
+      "step": 4,
+      "name": "tooltip-follow",
+      "status": "completed",
+      "started_at": "2026-12-07T20:07:37+0900",
+      "summary": "스크롤·창 크기 변경 시 툴팁 위치와 화면 여백을 유지하고, 같은 해시의 행으로 중복 스크롤하지 않도록 수정",
+      "completed_at": "2026-12-07T20:11:26+0900"
+    }
+  ],
+  "created_at": "2026-12-07T19:38:59+0900",
+  "completed_at": "2026-12-07T20:11:27+0900"
+}

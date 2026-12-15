@@ -51,7 +51,7 @@ it('샘플 SKU 12개와 광고 손실 배지 1개, 순이익 안내를 표시한
   const [, body] = within(skuTable).getAllByRole('rowgroup');
   expect(within(body).getAllByRole('row')).toHaveLength(12);
   expect(within(body).getAllByText('광고 손실')).toHaveLength(1);
-  expect(screen.getByText('순이익은 환불 제외 금액입니다. 아마존 수수료는 상품 마스터의 판매 수수료율과 FBA 수수료로 계산합니다.')).toBeInTheDocument();
+  expect(screen.getByText('순이익은 환불을 차감하기 전 금액입니다. 아마존 수수료는 상품 마스터의 판매 수수료율과 FBA 수수료로 계산합니다.')).toBeInTheDocument();
 });
 
 it('샘플 SKU 표 아래에 정산 요약 안내와 정산 행을 표시한다', () => {

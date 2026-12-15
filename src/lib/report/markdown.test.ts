@@ -28,7 +28,7 @@ describe('toMarkdown', () => {
       [
         '[KPI (전주 대비)]',
         `- 매출 ${formatKrw(current.revenue_krw)} (${formatChangeArrow(change.revenue_krw)?.text})`,
-        `- 순이익(환불 제외) ${formatKrw(current.profit_krw)} (${formatChangeArrow(change.profit_krw)?.text})`,
+        `- 순이익(환불 차감 전) ${formatKrw(current.profit_krw)} (${formatChangeArrow(change.profit_krw)?.text})`,
         `- 마진율 ${formatPercent(current.margin)} (${formatChangeArrow(change.margin_pp, { points: true })?.text})`,
         `- 광고비 ${formatKrw(current.ad_spend_krw)} (${formatChangeArrow(change.ad_spend_krw, { invert: true })?.text})`,
       ],
@@ -95,7 +95,7 @@ describe('toMarkdown', () => {
 
     expect(kpiLines).toEqual([
       `- 매출 ${formatKrw(current.revenue_krw)} (전주 데이터 없음)`,
-      `- 순이익(환불 제외) ${formatKrw(current.profit_krw)} (전주 데이터 없음)`,
+      `- 순이익(환불 차감 전) ${formatKrw(current.profit_krw)} (전주 데이터 없음)`,
       `- 마진율 ${formatPercent(current.margin)} (전주 데이터 없음)`,
       `- 광고비 ${formatKrw(current.ad_spend_krw)} (전주 데이터 없음)`,
     ]);
@@ -106,7 +106,7 @@ describe('toMarkdown', () => {
     const [, ...kpiLines] = result.split('\n\n')[3].split('\n');
 
     expect(kpiLines.filter((line) => line.endsWith('(—)')))
-      .toEqual([`- 순이익(환불 제외) ${formatKrw(current.profit_krw)} (—)`]);
+      .toEqual([`- 순이익(환불 차감 전) ${formatKrw(current.profit_krw)} (—)`]);
   });
 
   it('경고 두 개를 마지막 절에 입력 순서대로 담는다', () => {

@@ -32,7 +32,7 @@ export function toMarkdown(report: WeeklyReport, warnings: readonly string[], co
 
   const indicators = [
     ['매출', formatKrw(current.revenue_krw), formatChangeArrow(change?.revenue_krw)?.text],
-    ['순이익(환불 제외)', formatKrw(current.profit_krw), formatChangeArrow(change?.profit_krw)?.text],
+    ['순이익(환불 차감 전)', formatKrw(current.profit_krw), formatChangeArrow(change?.profit_krw)?.text],
     ['마진율', formatPercent(current.margin), formatChangeArrow(change?.margin_pp, { points: true })?.text],
     ['광고비', formatKrw(current.ad_spend_krw), formatChangeArrow(change?.ad_spend_krw, { invert: true })?.text],
   ];

@@ -64,7 +64,7 @@ export default function Home() {
               previousMissing={report.previous === null}
             />
             <KpiCard
-              label="순이익(환불 제외)"
+              label="순이익(환불 차감 전)"
               tip={TERM_TIPS.profit}
               value={formatKrw(report.current.profit_krw)}
               change={report.change?.profit_krw ?? null}

@@ -37,7 +37,7 @@ export default function SkuPage() {
         <Card title={`SKU ${report.sku_rows.length}개 · 매출 높은 순`}>
           <SkuTable rows={report.sku_rows} totals={report.current} highlightId={highlightId} />
           <p className="mt-2 text-sm text-neutral-500">
-            순이익은 환불 제외 금액입니다. 아마존 수수료는 상품 마스터의 판매 수수료율과 FBA 수수료로 계산합니다.
+            순이익은 환불을 차감하기 전 금액입니다. 아마존 수수료는 상품 마스터의 판매 수수료율과 FBA 수수료로 계산합니다.
           </p>
         </Card>
       )}

@@ -70,7 +70,7 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
 
     expect(skuDetails.actualRowCount - 1).toBe(12);
     expect(skuDetails.getRow(1).values).toEqual([
-      undefined, 'SKU', '상품명', '아마존 매출(원)', '쿠팡 매출(원)', '순이익(원, 환불 제외)',
+      undefined, 'SKU', '상품명', '아마존 매출(원)', '쿠팡 매출(원)', '순이익(원, 환불 차감 전)',
       '마진율', '광고비(원)', 'ACoS', '손익분기 ACoS', '광고 상태', '비고',
     ]);
     expect(skuDetails.getCell('A2').value).toBe(report.sku_rows[0].sku);

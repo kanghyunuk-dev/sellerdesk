@@ -4,7 +4,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { WeeklyReport } from '@/types';
 import { KpiCompareTable } from './KpiCompareTable';
-import { TERM_TIPS } from './TermTooltip';
 
 const report: WeeklyReport = {
   week: { start: '2026-11-23', end: '2026-11-29' },
@@ -34,7 +33,7 @@ it('두 주의 KPI와 증감을 표시하고 광고비 감소를 긍정색으로
 
   for (const [label, current, previous, change, color] of [
     ['매출', '12,000원', '10,000원', '+20.0%', 'text-emerald-700'],
-    ['순이익(환불 제외)', '2,400원', '3,000원', '−20.0%', 'text-red-600'],
+    ['순이익(환불 차감 전)', '2,400원', '3,000원', '−20.0%', 'text-red-600'],
     ['마진율', '20.0%', '30.0%', '−10.0%p', 'text-red-600'],
     ['광고비', '1,600원', '2,000원', '−20.0%', 'text-emerald-700'],
   ]) {
@@ -44,8 +43,8 @@ it('두 주의 KPI와 증감을 표시하고 광고비 감소를 긍정색으로
     expect(cells[2]).toHaveClass(color);
   }
 
-  fireEvent.focus(screen.getByText('순이익(환불 제외)'));
-  expect(screen.getByRole('tooltip')).toHaveTextContent(TERM_TIPS.profit);
+  fireEvent.focus(screen.getByText('순이익(환불 차감 전)'));
+  expect(screen.getByRole('tooltip')).toHaveTextContent('판매액 − 수수료 − 광고비 − 원가(공장 단가 + 운송·관세). 환불은 차감하지 않았습니다.');
 });
 
 it('반올림한 증감이 0이면 중립색으로 표시하고 광고비 증가를 부정색으로 표시한다', () => {

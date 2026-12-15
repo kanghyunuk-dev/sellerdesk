@@ -7,7 +7,7 @@ import { TERM_TIPS, TermTooltip } from './TermTooltip';
 
 const indicators = [
   { label: '매출', valueKey: 'revenue_krw', changeKey: 'revenue_krw' },
-  { label: '순이익(환불 제외)', valueKey: 'profit_krw', changeKey: 'profit_krw' },
+  { label: '순이익(환불 차감 전)', valueKey: 'profit_krw', changeKey: 'profit_krw' },
   { label: '마진율', valueKey: 'margin', changeKey: 'margin_pp' },
   { label: '광고비', valueKey: 'ad_spend_krw', changeKey: 'ad_spend_krw' },
 ] as const;

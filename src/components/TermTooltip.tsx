@@ -16,7 +16,7 @@ type TermKey =
   | 'suggested_qty';
 
 export const TERM_TIPS: Record<TermKey, string> = {
-  profit: '판매액 − 수수료 − 광고비 − 원가(공장 단가 + 운송·관세). 환불은 넣지 않습니다.',
+  profit: '판매액 − 수수료 − 광고비 − 원가(공장 단가 + 운송·관세). 환불은 차감하지 않았습니다.',
   margin: '순이익 ÷ 매출. 원가 정보가 빠져 이익을 계산하지 못한 SKU·채널의 매출은 나누는 값에서 뺍니다.',
   acos: '광고비 ÷ 광고 매출',
   break_even_acos: '광고비를 광고 매출의 몇 %까지 써도 손해가 아닌지. 광고 전 마진율과 같습니다. ACoS가 이보다 크면 광고 손실입니다.',

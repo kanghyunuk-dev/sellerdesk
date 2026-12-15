@@ -50,7 +50,7 @@ it('샘플 KPI 4개, 3줄 요약과 확인 필요 링크 3건을 표시한다', 
   )).toBeInTheDocument();
   for (const [label, value] of [
     ['매출', formatKrw(current.revenue_krw)],
-    ['순이익(환불 제외)', formatKrw(current.profit_krw)],
+    ['순이익(환불 차감 전)', formatKrw(current.profit_krw)],
     ['마진율', formatPercent(current.margin)],
     ['광고비', formatKrw(current.ad_spend_krw)],
   ]) {

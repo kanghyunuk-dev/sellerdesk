@@ -23,7 +23,8 @@
       "name": "channel-summary",
       "status": "completed",
       "summary": "리포트 결론과 3줄 요약에 아마존 증감, 쿠팡 입고 주 매출, 발주 후 품절 전망을 반영했습니다.",
-      "started_at": "2026-12-15T20:20:26+0900"
+      "started_at": "2026-12-15T20:20:26+0900",
+      "completed_at": "2026-12-15T20:28:44+0900"
     },
     {
       "step": 3,

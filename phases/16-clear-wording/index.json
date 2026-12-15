@@ -1,0 +1,88 @@
+{
+  "project": "SellerDesk",
+  "phase": "16-clear-wording",
+  "steps": [
+    {
+      "step": 0,
+      "name": "ai-outlook-wording",
+      "status": "completed",
+      "summary": "품절 예상 일수 계산을 stockoutGapDays로 공통화하고 AI 입력·라우트 검증·Gemini 지시문에 새 품절 전망 문구를 적용했습니다.",
+      "started_at": "2026-12-15T20:11:31+0900",
+      "completed_at": "2026-12-15T20:16:12+0900"
+    },
+    {
+      "step": 1,
+      "name": "reorder-rule",
+      "status": "completed",
+      "summary": "품절·품절 위험 판정을 공통화해 추천 수량 계산과 재고·발주 화면, 주간 리포트에 적용하고 툴팁에 계산 조건을 표시했습니다.",
+      "started_at": "2026-12-15T20:16:12+0900",
+      "completed_at": "2026-12-15T20:20:26+0900"
+    },
+    {
+      "step": 2,
+      "name": "channel-summary",
+      "status": "completed",
+      "summary": "리포트 결론과 3줄 요약에 아마존 증감, 쿠팡 입고 주 매출, 발주 후 품절 전망을 반영했습니다.",
+      "started_at": "2026-12-15T20:20:26+0900",
+      "completed_at": "2026-12-15T20:28:44+0900"
+    },
+    {
+      "step": 3,
+      "name": "refund-label-icon",
+      "status": "completed",
+      "summary": "순이익 문구를 환불 차감 전으로 명확히 하고 브라우저 탭 아이콘을 추가했습니다.",
+      "started_at": "2026-12-15T20:28:45+0900",
+      "completed_at": "2026-12-15T20:32:42+0900"
+    },
+    {
+      "step": 4,
+      "name": "trend-table-gap",
+      "status": "completed",
+      "summary": "추세 차트의 화면 읽기용 표를 sr-only div로 감싸 개요 하단 여백의 원인을 제거했습니다.",
+      "started_at": "2026-12-15T20:32:43+0900",
+      "completed_at": "2026-12-15T20:35:34+0900"
+    },
+    {
+      "step": 5,
+      "name": "unknown-amazon-profit",
+      "status": "completed",
+      "summary": "아마존 이익을 모르는 SKU가 있으면 아마존 증감을 생략하고, Gemini 시스템 지시문을 데이터 명세와 일치시켰습니다.",
+      "started_at": "2026-12-15T20:48:02+0900",
+      "completed_at": "2026-12-15T20:54:19+0900"
+    },
+    {
+      "step": 6,
+      "name": "inbound-premise",
+      "status": "completed",
+      "summary": "입고 예정 의존 조건을 공통화해 3줄 요약과 AI 품절 전망에 제때 입고된다는 전제를 표시하고 라우트에서 새 문구를 검증합니다.",
+      "started_at": "2026-12-15T20:54:20+0900",
+      "completed_at": "2026-12-15T20:59:59+0900"
+    },
+    {
+      "step": 7,
+      "name": "kpi-grid-width",
+      "status": "completed",
+      "summary": "개요 KPI 격자를 1280px 미만에서 2열, 1280px 이상에서 4열로 배치하고 배치 테스트에 반영했습니다.",
+      "started_at": "2026-12-15T21:00:00+0900",
+      "completed_at": "2026-12-15T21:03:27+0900"
+    },
+    {
+      "step": 8,
+      "name": "gap-premise",
+      "status": "completed",
+      "summary": "입고 예정 의존 판정의 경계 오차를 바로잡고, 품절 예상 기간이 있을 때 3줄 요약과 AI 품절 전망에 제때 입고된다는 전제를 표시했습니다.",
+      "started_at": "2026-12-15T21:12:22+0900",
+      "completed_at": "2026-12-15T21:17:23+0900"
+    },
+    {
+      "step": 9,
+      "name": "outlook-full-phrase",
+      "status": "completed",
+      "summary": "제때 입고되고 바로 발주해도 품절이 예상되는 경우의 AI 문구와 Gemini 지시문을 맞추고, 라우트 값 모양과 40자 제한을 갱신했습니다.",
+      "started_at": "2026-12-15T21:23:05+0900",
+      "completed_at": "2026-12-15T21:27:07+0900"
+    }
+  ],
+  "created_at": "2026-12-15T20:11:31+0900",
+  "completed_at": "2026-12-15T21:27:08+0900"
+}

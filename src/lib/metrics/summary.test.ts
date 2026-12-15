@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OverdueRow, ReorderRow, SkuRow, WeeklyReport } from '@/types';
+import { computeChange } from './sku';
 import { headlineParts, reportHeadline, summaryLines } from './summary';
 
 const report: WeeklyReport = {
@@ -11,6 +12,7 @@ const report: WeeklyReport = {
     amazon_revenue_krw: 12_345_678,
     coupang_revenue_krw: 0,
     profit_krw: 3_456_789,
+    amazon_profit_krw: 3_456_789,
     margin: 0.28,
     ad_spend_krw: 420_000,
   },
@@ -21,6 +23,20 @@ const report: WeeklyReport = {
   overdue: [],
   sku_rows: [],
   prev_sku_rows: [],
+};
+
+const previousWithCoupang = {
+  ...report.current,
+  revenue_krw: 11_000_000,
+  amazon_revenue_krw: 10_000_000,
+  coupang_revenue_krw: 1_000_000,
+  profit_krw: 3_600_000,
+  amazon_profit_krw: 3_000_000,
+};
+const reportWithPreviousCoupang = {
+  ...report,
+  previous: previousWithCoupang,
+  change: computeChange(report.current, previousWithCoupang),
 };
 
 const risk: ReorderRow = {
@@ -36,6 +52,10 @@ const risk: ReorderRow = {
   moq: null,
   suggested_qty: 760,
   status: 'risk',
+};
+
+const stockout: ReorderRow = {
+  ...risk, sku: 'SKU-OUT', name: null, available: 0, stock: 0, days_of_cover: 0, status: 'stockout',
 };
 
 const adLoss: SkuRow = {
@@ -78,6 +98,7 @@ describe('headlineParts', () => {
       overdue: [overdue, { ...overdue, po_id: 'PO-2' }, { ...overdue, po_id: 'PO-3' }],
     })).toEqual({
       showChange: true,
+      amazonChange: null,
       counts: { reorder: 2, ad_cut: 1, overdue: 3 },
       total: 6,
     });
@@ -86,6 +107,7 @@ describe('headlineParts', () => {
   it('증감과 결정할 일이 없으면 금액 표시와 0건을 반환한다', () => {
     expect(headlineParts(report)).toEqual({
       showChange: false,
+      amazonChange: null,
       counts: { reorder: 0, ad_cut: 0, overdue: 0 },
       total: 0,
     });
@@ -96,10 +118,12 @@ describe('headlineParts', () => {
     { label: '매출 증감이 NaN', revenue_krw: NaN, profit_krw: -0.045 },
     { label: '매출 증감이 Infinity', revenue_krw: Infinity, profit_krw: -0.045 },
   ])('$label — 금액을 표시한다', ({ revenue_krw, profit_krw }) => {
-    expect(headlineParts({
-      ...report,
+    const parts = headlineParts({
+      ...reportWithPreviousCoupang,
       change: { revenue_krw, profit_krw, margin_pp: null, ad_spend_krw: null },
-    }).showChange).toBe(false);
+    });
+    expect(parts.showChange).toBe(false);
+    expect(parts.amazonChange).toBeNull();
   });
 });
 
@@ -159,10 +183,6 @@ describe('summaryLines', () => {
   });
 
   it('전주 대비의 부호와 품절인 첫 SKU를 표시한다', () => {
-    const stockout: ReorderRow = {
-      ...risk, sku: 'SKU-OUT', name: null, available: 0, stock: 0, days_of_cover: 0, status: 'stockout',
-    };
-
     expect(summaryLines({
       ...report,
       previous: { ...report.current, revenue_krw: 10_993_480, profit_krw: 3_619_674 },
@@ -172,14 +192,70 @@ describe('summaryLines', () => {
       overdue: [overdue],
     })).toEqual([
       '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 대비 매출 +12.3%, 순이익 −4.5%.',
-      '품절·품절 위험 SKU는 2개입니다. 가장 급한 SKU는 SKU-OUT(품절)입니다.',
+      '품절·품절 위험 SKU는 2개입니다. 가장 급한 SKU는 SKU-OUT(품절)입니다. 리드타임이 40일이라 바로 발주해도 약 40일간 품절이 예상됩니다.',
       '광고 손실 SKU는 1개, 쿠팡 미납은 1건입니다.',
     ]);
   });
 
   it('품절 위험인 첫 SKU의 상품명과 소진 예상일을 표시한다', () => {
     expect(summaryLines({ ...report, reorder: [risk] })[1]).toBe(
-      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 24일)입니다.',
+      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 24일)입니다. 리드타임이 40일이라 바로 발주해도 약 16일간 품절이 예상됩니다.',
+    );
+  });
+
+  it('이번 주 쿠팡 매출이 0원이어도 전주 쿠팡 매출과 아마존 증감을 표시한다', () => {
+    expect(headlineParts(reportWithPreviousCoupang).amazonChange).toEqual({
+      revenue_krw: expect.closeTo(0.2345678), profit_krw: expect.closeTo(0.152263),
+    });
+    expect(reportHeadline(reportWithPreviousCoupang)).toBe(
+      '전주 대비 매출 +12.2%(아마존 +23.5%), 순이익 −4.0%(아마존 +15.2%). 결정할 일이 없습니다.',
+    );
+    expect(summaryLines(reportWithPreviousCoupang)[0]).toBe(
+      '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 대비 매출 +12.2%(아마존 +23.5%), 순이익 −4.0%(아마존 +15.2%). 쿠팡 매출은 입고된 주에 잡히며 0원(전주 1,000,000원)입니다.',
+    );
+  });
+
+  it.each([
+    { current: { ...report.current, amazon_profit_krw: null } },
+    { previous: { ...previousWithCoupang, amazon_profit_krw: null } },
+    { previous: { ...previousWithCoupang, amazon_revenue_krw: 0 } },
+    { current: { ...report.current, amazon_profit_krw: Infinity } },
+  ])('아마존 증감률을 둘 다 구할 수 없으면 쿠팡 매출만 설명한다 (%#)', (overrides) => {
+    const weeklyReport = { ...reportWithPreviousCoupang, ...overrides };
+
+    expect(headlineParts(weeklyReport).amazonChange).toBeNull();
+    expect(reportHeadline(weeklyReport)).toBe('전주 대비 매출 +12.2%, 순이익 −4.0%. 결정할 일이 없습니다.');
+    expect(summaryLines(weeklyReport)[0]).toBe(
+      '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 대비 매출 +12.2%, 순이익 −4.0%. 쿠팡 매출은 입고된 주에 잡히며 0원(전주 1,000,000원)입니다.',
+    );
+  });
+
+  it('쿠팡 매출이 있어도 전주가 없으면 전주 데이터 없음으로 끝난다', () => {
+    const current = { ...report.current, coupang_revenue_krw: 1_000_000, amazon_revenue_krw: 11_345_678 };
+
+    expect(summaryLines({ ...report, current })[0]).toBe(
+      '11/23~11/29 매출 12,345,678원, 순이익 3,456,789원(마진율 28.0%). 전주 데이터 없음.',
+    );
+  });
+
+  it.each([null, 0])('이미 품절이고 리드타임이 %s이면 품절 전망을 덧붙이지 않는다', (lead_time_days) => {
+    expect(summaryLines({ ...report, reorder: [{ ...stockout, lead_time_days }] })[1]).toBe(
+      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 SKU-OUT(품절)입니다.',
+    );
+  });
+
+  it.each([
+    [{ available: 5_357, stock: 5_357, daily_demand: 100, days_of_cover: 53.57 }, '53일',
+      '바로 발주하면 품절 전에 입고할 수 있습니다.'],
+    [{ available: 5, stock: 5, days_of_cover: 0.5 }, '1일 미만',
+      '리드타임이 40일이라 바로 발주해도 약 40일간 품절이 예상됩니다.'],
+    [{ available: 0, inbound: 430, stock: 430, days_of_cover: 43 }, '43일',
+      '입고 예정 재고가 제때 들어오면, 바로 발주해 그 재고가 떨어지기 전에 입고할 수 있습니다.'],
+    [{ available: 430, inbound: 0, stock: 430, days_of_cover: 43 }, '43일',
+      '바로 발주하면 품절 전에 입고할 수 있습니다.'],
+  ] as const)('재고가 %j인 품절 위험 SKU의 전망을 표시한다', (row, displayDays, outlook) => {
+    expect(summaryLines({ ...report, reorder: [{ ...risk, ...row }] })[1]).toBe(
+      `품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 ${displayDays})입니다. ${outlook}`,
     );
   });
 

@@ -56,7 +56,7 @@ export default function Home() {
         </>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
             <KpiCard
               label="매출"
               value={formatKrw(report.current.revenue_krw)}
@@ -64,7 +64,7 @@ export default function Home() {
               previousMissing={report.previous === null}
             />
             <KpiCard
-              label="순이익(환불 제외)"
+              label="순이익(환불 차감 전)"
               tip={TERM_TIPS.profit}
               value={formatKrw(report.current.profit_krw)}
               change={report.change?.profit_krw ?? null}

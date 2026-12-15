@@ -46,6 +46,7 @@ const totals: Kpis = {
   amazon_revenue_krw: 1_100_000,
   coupang_revenue_krw: 134_000,
   profit_krw: 308_500,
+  amazon_profit_krw: 250_000,
   margin: 0.25,
   ad_spend_krw: 80_000,
 };

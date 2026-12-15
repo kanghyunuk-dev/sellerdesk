@@ -1,7 +1,7 @@
 'use client';
 
 import type { JSX } from 'react';
-import { DASH, formatChangeArrow, formatInt, formatKrw, formatWeek } from '@/lib/format';
+import { DASH, formatChangeArrow, formatInt, formatKrw, formatWeek, type ChangeArrow } from '@/lib/format';
 import { headlineParts } from '@/lib/metrics/summary';
 import type { WeeklyReport } from '@/types';
 import { Badge } from './Badge';
@@ -9,12 +9,27 @@ import { Card } from './Card';
 import { decisionBadges } from './DecisionList';
 import { CHANGE_TONE_CLASSES } from './KpiCard';
 
+function ChangeValue({ comparison }: { comparison: ChangeArrow }): JSX.Element {
+  const { direction, magnitude } = comparison;
+  return (
+    <>
+      {direction && (
+        <>
+          <span aria-hidden="true">{direction === 'increase' ? '▲ ' : '▼ '}</span>
+          <span className="sr-only">{direction === 'increase' ? '증가 ' : '감소 '}</span>
+        </>
+      )}
+      {magnitude}
+    </>
+  );
+}
+
 export function ReportHeadline({ report }: { report: WeeklyReport }): JSX.Element {
-  const { showChange, counts, total } = headlineParts(report);
+  const { showChange, amazonChange, counts, total } = headlineParts(report);
   const performance = [
-    { label: '매출', change: report.change?.revenue_krw, amount: report.current.revenue_krw },
-    { label: '순이익', change: report.change?.profit_krw, amount: report.current.profit_krw },
-  ];
+    { label: '매출', key: 'revenue_krw' },
+    { label: '순이익', key: 'profit_krw' },
+  ] as const;
   const decisionKinds = ['reorder', 'ad_cut', 'overdue'] as const;
 
   return (
@@ -23,23 +38,23 @@ export function ReportHeadline({ report }: { report: WeeklyReport }): JSX.Elemen
         <div>
           <p className="text-xs text-neutral-500">{showChange ? '전주 대비' : formatWeek(report.week)}</p>
           <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
-            {performance.map(({ label, change, amount }) => {
-              const comparison = showChange ? formatChangeArrow(change) : null;
-              const amountText = formatKrw(amount);
+            {performance.map(({ label, key }) => {
+              const comparison = showChange ? formatChangeArrow(report.change?.[key]) : null;
+              const amazonComparison = formatChangeArrow(amazonChange?.[key]);
+              const amountText = formatKrw(report.current[key]);
               const amountColor = amountText === DASH ? 'text-neutral-400' : 'text-neutral-900';
               const color = comparison ? CHANGE_TONE_CLASSES[comparison.tone] : amountColor;
               return (
                 <div key={label}>
                   <p className="text-xs text-neutral-500">{label}</p>
                   <p className={`text-2xl font-semibold tabular-nums ${color}`}>
-                    {comparison?.direction && (
-                      <>
-                        <span aria-hidden="true">{comparison.direction === 'increase' ? '▲ ' : '▼ '}</span>
-                        <span className="sr-only">{comparison.direction === 'increase' ? '증가 ' : '감소 '}</span>
-                      </>
-                    )}
-                    {comparison?.magnitude ?? amountText}
+                    {comparison ? <ChangeValue comparison={comparison} /> : amountText}
                   </p>
+                  {amazonComparison && (
+                    <p className={`mt-1 text-xs tabular-nums ${CHANGE_TONE_CLASSES[amazonComparison.tone]}`}>
+                      아마존 <ChangeValue comparison={amazonComparison} />
+                    </p>
+                  )}
                 </div>
               );
             })}

@@ -50,7 +50,7 @@ it('샘플 KPI 4개, 3줄 요약과 확인 필요 링크 3건을 표시한다', 
   )).toBeInTheDocument();
   for (const [label, value] of [
     ['매출', formatKrw(current.revenue_krw)],
-    ['순이익(환불 제외)', formatKrw(current.profit_krw)],
+    ['순이익(환불 차감 전)', formatKrw(current.profit_krw)],
     ['마진율', formatPercent(current.margin)],
     ['광고비', formatKrw(current.ad_spend_krw)],
   ]) {
@@ -80,7 +80,8 @@ it('좁은 화면에서 KPI는 2열, 3줄 요약과 확인 필요는 1열로 배
   const kpiGrid = screen.getByRole('heading', { name: '매출' }).closest('section')?.parentElement;
   const summaryGrid = screen.getByRole('heading', { name: '3줄 요약' }).closest('section')?.parentElement;
 
-  expect(kpiGrid).toHaveClass('grid-cols-2', 'md:grid-cols-4');
+  expect(kpiGrid).toHaveClass('grid-cols-2', 'xl:grid-cols-4');
+  expect(kpiGrid).not.toHaveClass('md:grid-cols-4');
   expect(summaryGrid).toHaveClass('grid-cols-1', 'md:grid-cols-2');
   expect(screen.getByRole('heading', { name: '확인 필요' }).closest('section')?.parentElement).toBe(summaryGrid);
 });

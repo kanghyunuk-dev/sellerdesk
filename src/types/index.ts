@@ -167,6 +167,7 @@ export interface Kpis {
   amazon_revenue_krw: number;
   coupang_revenue_krw: number;
   profit_krw: number | null;
+  amazon_profit_krw: number | null;
   margin: number | null;
   ad_spend_krw: number;
 }

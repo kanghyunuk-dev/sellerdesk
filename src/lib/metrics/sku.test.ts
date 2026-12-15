@@ -272,6 +272,7 @@ describe('computeKpis', () => {
       coupang_revenue_krw: 24_000,
       ad_spend_krw: 4_200,
       profit_krw: 24_900,
+      amazon_profit_krw: null,
       margin: 24_900 / 52_000,
     });
   });
@@ -308,8 +309,13 @@ describe('computeKpis', () => {
       coupang_revenue_krw: 48_000,
       ad_spend_krw: 1_400,
       profit_krw: 51_200,
+      amazon_profit_krw: null,
       margin: 51_200 / 104_000,
     });
+    expect(computeKpis(rows.filter((row) => row.sku === 'MISSING-FEE'))).toMatchObject({
+      profit_krw: 13_400, amazon_profit_krw: null,
+    });
+    expect(computeKpis(rows.filter((row) => row.sku !== 'MISSING-FEE')).amazon_profit_krw).toBe(24_400);
   });
 
   it('이익이 계산된 SKU에 매출 없이 광고비만 있으면 합계 마진율은 null이다', () => {
@@ -328,14 +334,17 @@ describe('computeKpis', () => {
       coupang_revenue_krw: 0,
       ad_spend_krw: 0,
       profit_krw: null,
+      amazon_profit_krw: null,
       margin: null,
     });
-    expect(computeKpis(fixtureRows().slice(1))).toMatchObject({ revenue_krw: 14_000, profit_krw: null, margin: null });
+    expect(computeKpis(fixtureRows().slice(1))).toMatchObject({
+      revenue_krw: 14_000, profit_krw: null, amazon_profit_krw: null, margin: null,
+    });
   });
 
   it('이익 0은 합계에 반영하고 매출 0의 마진율은 null이다', () => {
     const inactive = computeSkuRows(dataset({ products: [product(sku)] }), week, fx);
-    expect(computeKpis(inactive)).toMatchObject({ revenue_krw: 0, profit_krw: 0, margin: null });
+    expect(computeKpis(inactive)).toMatchObject({ revenue_krw: 0, profit_krw: 0, amazon_profit_krw: 0, margin: null });
   });
 });
 
@@ -345,6 +354,7 @@ describe('computeChange', () => {
     amazon_revenue_krw: 100,
     coupang_revenue_krw: 0,
     profit_krw: -100,
+    amazon_profit_krw: -100,
     margin: -1,
     ad_spend_krw: 20,
   };

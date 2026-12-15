@@ -51,8 +51,8 @@ it('전주 데이터가 없으면 보조 색으로 안내한다', () => {
 
 it('제목의 라벨에 포커스하면 전달한 용어 설명을 표시한다', async () => {
   const user = userEvent.setup();
-  const label = '순이익(환불 제외)';
-  const tip = '환불은 넣지 않습니다.';
+  const label = '순이익(환불 차감 전)';
+  const tip = '환불은 차감하지 않았습니다.';
   render(<KpiCard label={label} tip={tip} value="1,234원" change={null} previousMissing />);
 
   const heading = screen.getByRole('heading', { name: label });

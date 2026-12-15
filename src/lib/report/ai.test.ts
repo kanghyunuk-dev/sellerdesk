@@ -38,7 +38,7 @@ describe('toAiInput', () => {
     expect(input.actions).toEqual([
       {
         kind: '발주', sku: 'OF-LAM20', status: '품절 위험', available: '120', inbound: '30', daily_demand: '16.2',
-        days_of_cover: '9일', lead_time: '40일', suggested_qty: '1,468', stockout_outlook: '오늘 발주해도 약 31일 품절',
+        days_of_cover: '9일', lead_time: '40일', suggested_qty: '1,468', stockout_outlook: '입고 예정 재고가 제때 들어오고 바로 발주해도 약 31일간 품절',
       },
       {
         kind: '광고 축소', sku: 'AR-PST48', acos: '65.0%', break_even_acos: '41.5%', ad_spend: '$467.84',
@@ -91,26 +91,34 @@ describe('toAiInput', () => {
   });
 
   it.each([
-    [50, 40, '오늘 발주하면 품절 전 입고'],
-    [40, 40, '오늘 발주하면 품절 전 입고'],
-    [0, 36, '오늘 발주해도 약 36일 품절'],
-    [9.9, 40, '오늘 발주해도 약 31일 품절'],
-    [9, 0, '오늘 발주하면 품절 전 입고'],
-    [9, null, '리드타임 없음'],
-    [null, 40, '—'],
-  ] as const)('소진 예상일 %s, 리드타임 %s이면 품절 전망은 %s이다', (daysOfCover, leadTime, outlook) => {
-    const input = toAiInput({
-      ...report,
-      reorder: [{ ...report.reorder[0], days_of_cover: daysOfCover, lead_time_days: leadTime }],
-    }, []);
+    [50, 40, 810, 0, '바로 발주하면 품절 전 입고'],
+    [40, 40, 648, 0, '바로 발주하면 품절 전 입고'],
+    [43, 40, 0, 700, '입고 예정 재고가 제때 오면 품절 전 입고'],
+    [0, 36, 120, 30, '입고 예정 재고가 제때 들어오고 바로 발주해도 약 36일간 품절'],
+    [9.9, 40, 120, 30, '입고 예정 재고가 제때 들어오고 바로 발주해도 약 31일간 품절'],
+    [37, 40, 600, 0, '바로 발주해도 약 3일간 품절'],
+    [9, 0, 120, 30, '바로 발주하면 품절 전 입고'],
+    [9, null, 120, 30, '리드타임 없음'],
+    [null, 40, 120, 30, '—'],
+  ] as const)(
+    '소진 예상일 %s, 리드타임 %s, 가용 %i개, 입고 예정 %i개이면 품절 전망은 %s이다',
+    (daysOfCover, leadTime, available, inbound, outlook) => {
+      const input = toAiInput({
+        ...report,
+        reorder: [{
+          ...report.reorder[0], available, inbound, stock: available + inbound, daily_demand: 16.2,
+          days_of_cover: daysOfCover, lead_time_days: leadTime,
+        }],
+      }, []);
 
-    expect(input.actions[0]).toMatchObject({ kind: '발주', stockout_outlook: outlook });
-  });
+      expect(input.actions[0]).toMatchObject({ kind: '발주', stockout_outlook: outlook });
+    },
+  );
 
   it.each([
     [0, 0, '0일', '지금 품절'],
     [0, null, '리드타임 없음', '리드타임 없음'],
-    [0, 40, '40일', '오늘 발주해도 약 40일 품절'],
+    [0, 40, '40일', '바로 발주해도 약 40일간 품절'],
     [null, 0, '0일', '—'],
     [null, null, '리드타임 없음', '리드타임 없음'],
   ] as const)('품절 행의 소진 예상일이 %s이고 리드타임이 %s이면 리드타임은 %s, 전망은 %s이다',
@@ -278,7 +286,7 @@ describe('cleanComment', () => {
   it('해석은 문장마다 나누고 할 일의 이유는 한 줄에 둔다', () => {
     const first = '매출이 줄었습니다.';
     const second = '쿠팡 입고가 없는 주입니다.';
-    const action = '1. 오늘 발주해도 약 31일 품절이 예상됩니다. 리드타임이 40일입니다.';
+    const action = '1. 바로 발주해도 약 31일간 품절이 예상됩니다. 리드타임이 40일입니다.';
     const otherAction = '2) 광고 손실이 발생했습니다. 광고비가 늘었습니다.';
 
     expect(cleanComment(`${first} ${second}\n${action}\n${otherAction}`))
@@ -328,7 +336,7 @@ describe('actionLinesMatch', () => {
       actions: input.actions.slice(0, 1),
     };
 
-    expect(actionLinesMatch('1. 오늘 발주해도 약 31일 품절이 예상됩니다.', withNumericSku)).toBe(true);
+    expect(actionLinesMatch('1. 바로 발주해도 약 31일간 품절이 예상됩니다.', withNumericSku)).toBe(true);
   });
 
   it.each(['1. OF-LAM20', '1. OF-LAM20:', '1. OF-LAM20을  ', '1.   ', '1. OF-LAM20 1,468개 발주 —'])(
@@ -348,7 +356,7 @@ describe('actionLinesMatch', () => {
     ['1. OF-LAM20 상품', false],
     ['1. OF-LAM20 —', false],
     ['1. OF-LAM20 상품은 지금 품절 상태입니다.', true],
-    ['1. OF-LAM20 — 오늘 발주해도 약 31일 품절이 예상됩니다.', true],
+    ['1. OF-LAM20 — 바로 발주해도 약 31일간 품절이 예상됩니다.', true],
   ] as const)('발주 줄에 실제 이유가 있는지 확인한다 (%s)', (line, expected) => {
     const comment = ['쿠팡 입고 흐름이 되풀이됩니다.', line, ...actionLines.slice(1)].join('\n');
 
@@ -427,7 +435,7 @@ describe('withActionHeads', () => {
     const interpretation = '쿠팡 입고 흐름이 되풀이됩니다.';
     const comment = [
       interpretation,
-      '1. OF-LAM20은 오늘 발주해도 약 31일 품절이 예상됩니다.',
+      '1. OF-LAM20은 바로 발주해도 약 31일간 품절이 예상됩니다.',
       '2) 광고 손실 236,462원이 발생했습니다.',
       '7. PE-GRIP 입고가 지연되었습니다.',
     ].join('\n');
@@ -435,12 +443,19 @@ describe('withActionHeads', () => {
 
     expect(result).toBe([
       interpretation,
-      '1. OF-LAM20 1,468개 발주 — 오늘 발주해도 약 31일 품절이 예상됩니다.',
+      '1. OF-LAM20 1,468개 발주 — 바로 발주해도 약 31일간 품절이 예상됩니다.',
       '2. AR-PST48 광고 축소 — 광고 손실 236,462원이 발생했습니다.',
       '3. PE-GRIP 쿠팡 입고 일정 확인 — 입고가 지연되었습니다.',
     ].join('\n'));
     expect(withProductNames(result, productNames(report)))
-      .toContain('1. OF-LAM20(코팅 시트 20매) 1,468개 발주 — 오늘 발주해도 약 31일 품절이 예상됩니다.');
+      .toContain('1. OF-LAM20(코팅 시트 20매) 1,468개 발주 — 바로 발주해도 약 31일간 품절이 예상됩니다.');
+  });
+
+  it('입고 예정 전제가 있는 이유 앞에 발주 머리를 붙인다', () => {
+    const comment = '1. 입고 예정 재고가 제때 들어오고 바로 발주해도 약 31일간 품절이 예상됩니다.';
+
+    expect(withActionHeads(comment, actions.slice(0, 1)))
+      .toBe('1. OF-LAM20 1,468개 발주 — 입고 예정 재고가 제때 들어오고 바로 발주해도 약 31일간 품절이 예상됩니다.');
   });
 
   it('추천 수량이 없으면 발주 머리에서 수량을 생략한다', () => {
@@ -452,12 +467,12 @@ describe('withActionHeads', () => {
   });
 
   it.each([
-    'OF-LAM20 1,468개 발주 — 오늘 발주해도 약 31일 품절이 예상됩니다.',
-    '1,468개 발주: 오늘 발주해도 약 31일 품절이 예상됩니다.',
-    'OF-LAM20은 1,468개 발주–오늘 발주해도 약 31일 품절이 예상됩니다.',
+    'OF-LAM20 1,468개 발주 — 바로 발주해도 약 31일간 품절이 예상됩니다.',
+    '1,468개 발주: 바로 발주해도 약 31일간 품절이 예상됩니다.',
+    'OF-LAM20은 1,468개 발주–바로 발주해도 약 31일간 품절이 예상됩니다.',
   ])('발주 줄에 이미 있는 머리는 한 번만 붙인다 (%s)', (body) => {
     expect(withActionHeads(`1. ${body}`, actions.slice(0, 1)))
-      .toBe('1. OF-LAM20 1,468개 발주 — 오늘 발주해도 약 31일 품절이 예상됩니다.');
+      .toBe('1. OF-LAM20 1,468개 발주 — 바로 발주해도 약 31일간 품절이 예상됩니다.');
   });
 
   it('광고 축소와 쿠팡 미납 줄에서 기호가 붙은 머리만 교체한다', () => {
@@ -478,7 +493,7 @@ describe('withActionHeads', () => {
 
   it.each([
     ['OF-LAM20을 오늘 발주해야 합니다.', '오늘 발주해야 합니다.'],
-    ['OF-LAM20: 오늘 발주해도 약 31일 품절이 예상됩니다.', '오늘 발주해도 약 31일 품절이 예상됩니다.'],
+    ['OF-LAM20: 바로 발주해도 약 31일간 품절이 예상됩니다.', '바로 발주해도 약 31일간 품절이 예상됩니다.'],
     ['OF-LAM20이번 주에 품절됩니다.', 'OF-LAM20이번 주에 품절됩니다.'],
   ])('맨 앞 SKU 뒤가 조사나 기호로 시작할 때 그 다음 글자도 확인한다 (%s)', (text, reason) => {
     expect(withActionHeads(`1. ${text}`, actions.slice(0, 1))).toBe(`1. OF-LAM20 1,468개 발주 — ${reason}`);
@@ -489,8 +504,8 @@ describe('withActionHeads', () => {
     ['OF-LAM20 상품의 재고가 없습니다.', '재고가 없습니다.'],
     ['OF-LAM20 상품 재고가 없습니다.', '재고가 없습니다.'],
     ['OF-LAM20 상품명은 코팅 시트입니다.', '상품명은 코팅 시트입니다.'],
-    ['OF-LAM20 — 오늘 발주해도 약 31일 품절이 예상됩니다.', '오늘 발주해도 약 31일 품절이 예상됩니다.'],
-    ['OF-LAM20 - 오늘 발주해도 약 31일 품절이 예상됩니다.', '오늘 발주해도 약 31일 품절이 예상됩니다.'],
+    ['OF-LAM20 — 바로 발주해도 약 31일간 품절이 예상됩니다.', '바로 발주해도 약 31일간 품절이 예상됩니다.'],
+    ['OF-LAM20 - 바로 발주해도 약 31일간 품절이 예상됩니다.', '바로 발주해도 약 31일간 품절이 예상됩니다.'],
     ['OF-LAM20– 재고가 없습니다.', '재고가 없습니다.'],
     ['OF-LAM20-B 재고가 없습니다.', 'OF-LAM20-B 재고가 없습니다.'],
   ])('발주 줄에서 맨 앞 SKU의 상품 표기나 대시를 정리한다 (%s)', (text, reason) => {
@@ -568,8 +583,8 @@ describe('findUnknownNumbers', () => {
       actions: [reorder],
     };
 
-    expect(findUnknownNumbers('약 31일 품절', withNumericSkus)).toEqual([]);
-    expect(findUnknownNumbers('약 47일 품절', withNumericSkus)).toEqual(['47']);
+    expect(findUnknownNumbers('바로 발주해도 약 31일간 품절', withNumericSkus)).toEqual([]);
+    expect(findUnknownNumbers('바로 발주해도 약 47일간 품절', withNumericSkus)).toEqual(['47']);
   });
 
   it('긴 SKU부터 모든 출현을 지우고 SKU의 숫자를 허용 목록에 넣지 않는다', () => {
@@ -583,7 +598,7 @@ describe('findUnknownNumbers', () => {
   });
 
   it('쉼표와 소수점을 유지하여 금액, 비율, 날짜에 쓰인 숫자를 비교한다', () => {
-    expect(findUnknownNumbers('11/23~11/29: $467.84, 65.0%, 11/25, 1,468개, 236,462원, 약 31일', input))
+    expect(findUnknownNumbers('11/23~11/29: $467.84, 65.0%, 11/25, 1,468개, 236,462원, 바로 발주해도 약 31일간 품절', input))
       .toEqual([]);
     expect(findUnknownNumbers('입고 예정일 2026-11-25, 발주 수량 1468개', input)).toEqual(['2026', '1468']);
   });
@@ -635,7 +650,7 @@ describe('withProductNames', () => {
 
   it('숫자 뒤에 단위가 붙으면 건너뛰고 조사가 붙으면 상품명을 더한다', () => {
     const codes = new Map([['31', '가'], ['36', '나'], ['5', '다']]);
-    const quantities = '약 31일 품절, 36개 부족, 5% 증가';
+    const quantities = '바로 발주해도 약 31일간 품절, 36개 부족, 5% 증가';
 
     expect(withProductNames(quantities, codes)).toBe(quantities);
     expect(withProductNames('31은 재고가 없습니다.', codes)).toBe('31(가)은 재고가 없습니다.');

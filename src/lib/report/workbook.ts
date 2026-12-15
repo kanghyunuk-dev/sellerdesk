@@ -6,7 +6,7 @@ import { decisionItems } from './decisions';
 
 const KRW_FORMAT = '#,##0';
 const PERCENT_FORMAT = '0.0%';
-const PROFIT_LABEL = '순이익(원, 환불 제외)';
+const PROFIT_LABEL = '순이익(원, 환불 차감 전)';
 const MISSING_PRODUCT_NAME = '상품 마스터에 없음';
 
 const decisionLabels: Record<DecisionKind, string> = {

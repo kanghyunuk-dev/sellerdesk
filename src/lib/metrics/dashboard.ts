@@ -3,7 +3,7 @@ import type { ActionItem, DashboardModel, Dataset, DateRange, OverdueRow, Reorde
 import { poRowId, skuRowId } from './anchor';
 import { coverageOf } from './coverage';
 import { compareDates, inRange, lastCompleteWeek, previousWeek } from './period';
-import { compareText, computeOverdue, computeReorder, findSkusMissingFromInventory } from './reorder';
+import { compareText, computeOverdue, computeReorder, findSkusMissingFromInventory, isUrgentReorder } from './reorder';
 import { computeSettlementSummary } from './settlement';
 import { computeChange, computeKpis, computeSkuRows, findMissingCostFields } from './sku';
 import { reportHeadline, summaryLines } from './summary';
@@ -156,7 +156,7 @@ export function computeDashboard(ds: Dataset, settings: Settings): DashboardMode
   const week = baseDate === null ? null : lastCompleteWeek(baseDate);
   const reorder = computeReorder(ds, baseDate, settings);
   const overdue = computeOverdue(ds, baseDate);
-  const urgentReorder = reorder.filter(({ status }) => status === 'stockout' || status === 'risk');
+  const urgentReorder = reorder.filter(({ status }) => isUrgentReorder(status));
   const report = week === null
     ? null
     : computeReport(ds, week, settings.fx_krw_per_usd, urgentReorder, overdue);

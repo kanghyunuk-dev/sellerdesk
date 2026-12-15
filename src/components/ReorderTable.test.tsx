@@ -72,7 +72,7 @@ it('발주 추천 열과 용어 툴팁을 표시한다', async () => {
     ['일평균 수요', TERM_TIPS.daily_demand],
     ['소진 예상일', TERM_TIPS.days_of_cover],
     ['기준 일수', TERM_TIPS.threshold_days],
-    ['추천 수량', TERM_TIPS.suggested_qty],
+    ['추천 수량', 'max(일평균 수요 × (리드타임 + 목표 보유일) − 재고, MOQ). 품절·품절 위험일 때만 계산합니다.'],
   ]) {
     const trigger = within(screen.getByRole('columnheader', { name: term })).getByText(term);
     await user.hover(trigger);
@@ -99,6 +99,7 @@ it('입력 순서를 유지하고 발주 수치, MOQ, 빈 값과 해시 강조�
   for (const cell of riskCells.slice(3)) expect(cell).toHaveClass('text-right', 'tabular-nums');
   expect(screen.getByText('MOQ')).toHaveClass('text-neutral-500');
   expect(within(rows[1]).getByRole('cell', { name: '320' })).toBeInTheDocument();
+  expect(within(rows[2]).getAllByRole('cell').at(-1)).toHaveTextContent('—');
   const noDemandCells = within(rows[3]).getAllByRole('cell');
   expect(noDemandCells.slice(2).map((cell) => cell.textContent)).toEqual([
     '상품 마스터에 없음', '240', '0.0', '—', '—', '—', '—',

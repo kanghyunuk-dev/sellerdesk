@@ -55,6 +55,10 @@ function getReorderStatus(stock: number, daysOfCover: number | null, thresholdDa
   return daysOfCover < thresholdDays ? 'risk' : 'ok';
 }
 
+export function isUrgentReorder(status: ReorderStatus): boolean {
+  return status === 'stockout' || status === 'risk';
+}
+
 function computeSuggestedQty(
   dailyDemand: number,
   stock: number,
@@ -101,6 +105,7 @@ export function computeReorder(ds: Dataset, baseDate: string | null, settings: S
     const dailyDemand = demandUnits / DEMAND_DAYS;
     const daysOfCover = demandUnits > 0 ? (stock * DEMAND_DAYS) / demandUnits : null;
     const thresholdDays = leadTime === null ? null : leadTime + settings.safety_days;
+    const status = getReorderStatus(stock, daysOfCover, thresholdDays);
 
     rows.push({
       sku,
@@ -113,12 +118,32 @@ export function computeReorder(ds: Dataset, baseDate: string | null, settings: S
       lead_time_days: leadTime,
       threshold_days: thresholdDays,
       moq,
-      suggested_qty: computeSuggestedQty(dailyDemand, stock, leadTime, settings.target_days, moq),
-      status: getReorderStatus(stock, daysOfCover, thresholdDays),
+      suggested_qty: isUrgentReorder(status)
+        ? computeSuggestedQty(dailyDemand, stock, leadTime, settings.target_days, moq)
+        : null,
+      status,
     });
   }
 
   return rows.sort(compareReorderRows);
+}
+
+export function stockoutGapDays({
+  days_of_cover: daysOfCover,
+  lead_time_days: leadTime,
+}: Pick<ReorderRow, 'days_of_cover' | 'lead_time_days'>): number | null {
+  if (daysOfCover === null || leadTime === null) return null;
+  return Math.max(leadTime - Math.floor(daysOfCover), 0);
+}
+
+export function reliesOnInbound({
+  available,
+  inbound,
+  daily_demand: dailyDemand,
+  lead_time_days: leadTime,
+}: Pick<ReorderRow, 'available' | 'inbound' | 'daily_demand' | 'lead_time_days'>): boolean {
+  return inbound > 0 && leadTime !== null
+    && (available === 0 || available < Number((leadTime * dailyDemand).toFixed(9)));
 }
 
 export function findSkusMissingFromInventory(

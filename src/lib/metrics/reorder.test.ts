@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AmazonSale, CoupangPO, Dataset, InventorySnapshot, Product, Settings } from '@/types';
-import { computeOverdue, computeReorder, findSkusMissingFromInventory } from './reorder';
+import { computeOverdue, computeReorder, findSkusMissingFromInventory, reliesOnInbound, stockoutGapDays } from './reorder';
 
 const baseDate = '2026-11-29';
 const sku = 'SKU-01';
@@ -202,10 +202,21 @@ describe('computeReorder', () => {
     });
   });
 
-  it.each([105, 106])('재고 %i개에서 계산 수량이 0 이하면 MOQ가 있어도 추천하지 않는다', (available) => {
+  it.each([52, 60])('품절 위험이고 재고 %i개에서 계산 수량이 0 이하면 MOQ가 있어도 추천하지 않는다', (available) => {
     const ds = dataset({
       products: [product(sku, { moq: 500 })],
       inventory: [snapshot(sku, available)],
+      amazon_sales: [sale(sku, 28)],
+    });
+
+    expect(computeReorder(ds, baseDate, { ...settings, safety_days: 60, target_days: 7 })[0])
+      .toMatchObject({ suggested_qty: null, status: 'risk' });
+  });
+
+  it('재고 상태가 정상이면 계산식으로 양수가 나와도 발주 수량을 추천하지 않는다', () => {
+    const ds = dataset({
+      products: [product(sku)],
+      inventory: [snapshot(sku, 70)],
       amazon_sales: [sale(sku, 28)],
     });
 
@@ -245,6 +256,51 @@ describe('computeReorder', () => {
       ['A-위험', 'risk'], ['A-리드타임 없음', 'no_lead_time'], ['Z-리드타임 없음', 'no_lead_time'],
       ['A-정상', 'ok'], ['Z-정상', 'ok'], ['A-수요 없음', 'no_demand'],
     ]);
+  });
+});
+
+describe('stockoutGapDays', () => {
+  it.each([
+    [9.27, 40, 31],
+    [9.99, 40, 31],
+    [0, 36, 36],
+    [0.5, 40, 40],
+    [40, 40, 0],
+    [40.5, 40, 0],
+    [50, 40, 0],
+    [0, 0, 0],
+    [null, 40, null],
+    [9.27, null, null],
+  ])('소진 예상일이 %s일이고 리드타임이 %s일이면 품절 예상 일수는 %s이다', (daysOfCover, leadTime, expected) => {
+    expect(stockoutGapDays({ days_of_cover: daysOfCover, lead_time_days: leadTime })).toBe(expected);
+  });
+});
+
+describe('reliesOnInbound', () => {
+  it.each([
+    [0, 500, 40, true],
+    [50, 450, 40, true],
+    [399, 100, 40, true],
+    [400, 100, 40, false],
+    [500, 0, 40, false],
+    [0, 0, 40, false],
+    [0, 50, 0, true],
+    [10, 50, 0, false],
+    [0, 500, null, false],
+  ])('가용 %i개, 입고 예정 %i개, 리드타임 %s일이면 입고 예정 의존은 %s이다',
+    (available, inbound, lead_time_days, expected) => {
+      expect(reliesOnInbound({ available, inbound, daily_demand: 10, lead_time_days })).toBe(expected);
+    });
+
+  it.each([
+    [116, 7, 29],
+    [58, 14, 29],
+    [36, 21, 27],
+  ])('28일 수요가 %i개이고 리드타임이 %i일이면 가용 %i개가 경계다', (demand, lead_time_days, available) => {
+    const row = { available, inbound: 10, daily_demand: demand / 28, lead_time_days };
+
+    expect(reliesOnInbound(row)).toBe(false);
+    expect(reliesOnInbound({ ...row, available: available - 1 })).toBe(true);
   });
 });
 

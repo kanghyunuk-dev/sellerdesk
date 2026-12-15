@@ -139,7 +139,7 @@ python scripts/execute.py {task-name} --push
 Windows에서는 `python3`가 아니라 `python`으로 실행한다.
 
 1. 실행 전에 확인한다. 아니면 멈추고 사용자에게 알린다.
-   - 현재 브랜치가 develop이다.
+   - 현재 브랜치가 develop이거나 이번 phase의 `feat-{task-name}`이다.
    - 작업 트리에 이번 phase 파일(`phases/`) 말고 다른 변경이나 추적하지 않는 파일이 없다. 이유: execute.py가 `git add -A`로 모두 커밋한다.
 2. 실행은 오래 걸리므로 백그라운드로 실행하고 끝날 때까지 기다린다. 기다리는 동안 저장소 파일을 고치거나 브랜치를 바꾸지 않는다. 이유: Codex가 같은 폴더에서 작업 중이다.
 3. 종료 코드에 따라 진행한다.

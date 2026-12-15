@@ -28,11 +28,14 @@ describe('toMarkdown', () => {
       [
         '[KPI (전주 대비)]',
         `- 매출 ${formatKrw(current.revenue_krw)} (${formatChangeArrow(change.revenue_krw)?.text})`,
-        `- 순이익(환불 제외) ${formatKrw(current.profit_krw)} (${formatChangeArrow(change.profit_krw)?.text})`,
+        `- 순이익(환불 차감 전) ${formatKrw(current.profit_krw)} (${formatChangeArrow(change.profit_krw)?.text})`,
         `- 마진율 ${formatPercent(current.margin)} (${formatChangeArrow(change.margin_pp, { points: true })?.text})`,
         `- 광고비 ${formatKrw(current.ad_spend_krw)} (${formatChangeArrow(change.ad_spend_krw, { invert: true })?.text})`,
       ],
     ]);
+    expect(result.split('\n')[0]).toContain('매출 +23.3%(아마존 −0.1%), 순이익 +26.4%(아마존 −7.6%)');
+    expect(result).toContain('쿠팡 매출은 입고된 주에 잡히며 4,708,800원(전주 0원)입니다.');
+    expect(result).toContain('리드타임이 40일이라 입고 예정 재고가 제때 들어오고 바로 발주해도 약 31일간 품절이 예상됩니다.');
     expect(result).toContain(`- 매출 ${formatKrw(current.revenue_krw)} (▲ `);
     expect(result).not.toMatch(/#|\*\*|\||\r|\n{3}/);
     expect(result.endsWith('\n')).toBe(false);
@@ -92,7 +95,7 @@ describe('toMarkdown', () => {
 
     expect(kpiLines).toEqual([
       `- 매출 ${formatKrw(current.revenue_krw)} (전주 데이터 없음)`,
-      `- 순이익(환불 제외) ${formatKrw(current.profit_krw)} (전주 데이터 없음)`,
+      `- 순이익(환불 차감 전) ${formatKrw(current.profit_krw)} (전주 데이터 없음)`,
       `- 마진율 ${formatPercent(current.margin)} (전주 데이터 없음)`,
       `- 광고비 ${formatKrw(current.ad_spend_krw)} (전주 데이터 없음)`,
     ]);
@@ -103,7 +106,7 @@ describe('toMarkdown', () => {
     const [, ...kpiLines] = result.split('\n\n')[3].split('\n');
 
     expect(kpiLines.filter((line) => line.endsWith('(—)')))
-      .toEqual([`- 순이익(환불 제외) ${formatKrw(current.profit_krw)} (—)`]);
+      .toEqual([`- 순이익(환불 차감 전) ${formatKrw(current.profit_krw)} (—)`]);
   });
 
   it('경고 두 개를 마지막 절에 입력 순서대로 담는다', () => {

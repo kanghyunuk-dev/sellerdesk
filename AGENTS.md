@@ -38,7 +38,7 @@
 - 브랜치: main(릴리스, v0.0 = 하네스 기초 뼈대) ← develop(개발 통합) ← feat-<작업명>(기능 작업)
 - main과 develop에는 직접 커밋하거나 push하지 않는다. develop에서 feat-<작업명> 브랜치를 만들어 작업하고, develop으로 PR을 연다
 - develop으로 가는 PR은 CI(`.github/workflows/ci.yml`)를 통과해야 머지한다
-- scripts/execute.py는 develop 브랜치에서 실행한다 (실행한 브랜치를 기준으로 feat-<작업명> 브랜치가 만들어진다)
+- phase마다 feat-<작업명> 브랜치 하나, PR 하나만 쓴다. 그 phase의 문서 수정은 이 브랜치에 먼저 커밋하고, 같은 브랜치에서 scripts/execute.py를 실행한다 (develop에서 실행하면 execute.py가 브랜치를 만든다)
 
 ## 버전 규칙
 - 버전 태그는 GitHub Actions(.github/workflows/version-tag.yml → scripts/version-tag.sh)가 자동으로 붙인다. 직접 붙이지 않는다
@@ -53,4 +53,5 @@ npm run dev      # 개발 서버
 npm run build    # 프로덕션 빌드
 npm run lint     # ESLint
 npm run test     # 테스트
+npx vitest run <테스트 파일>   # 테스트 파일 하나만
 python scripts/execute.py <phase> --push   # phase의 step을 Codex로 실행 (Windows에서는 python3가 아니라 python)

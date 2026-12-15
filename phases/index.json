@@ -82,7 +82,8 @@
     },
     {
       "dir": "16-clear-wording",
-      "status": "pending"
+      "status": "completed",
+      "completed_at": "2026-12-15T20:35:34+0900"
     }
   ]
 }

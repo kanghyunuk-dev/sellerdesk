@@ -53,7 +53,9 @@
     {
       "step": 6,
       "name": "inbound-premise",
-      "status": "pending"
+      "status": "completed",
+      "summary": "입고 예정 의존 조건을 공통화해 3줄 요약과 AI 품절 전망에 제때 입고된다는 전제를 표시하고 라우트에서 새 문구를 검증합니다.",
+      "started_at": "2026-12-15T20:54:20+0900"
     },
     {
       "step": 7,

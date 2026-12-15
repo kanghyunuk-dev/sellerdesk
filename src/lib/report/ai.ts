@@ -3,7 +3,7 @@ import {
   formatPercent, formatShortDate, formatUsd, formatWeek,
 } from '@/lib/format';
 import { addDays } from '@/lib/metrics/period';
-import { compareText, stockoutGapDays } from '@/lib/metrics/reorder';
+import { compareText, reliesOnInbound, stockoutGapDays } from '@/lib/metrics/reorder';
 import { changeRate } from '@/lib/metrics/sku';
 import type { AiAction, AiInput, ReorderRow, SkuRow, TrendPoint, WeeklyReport } from '@/types';
 
@@ -119,8 +119,9 @@ function stockoutOutlook(row: ReorderRow): string {
   if (gapDays === null) return DASH;
   if (row.status === 'stockout' && row.lead_time_days === 0) return '지금 품절';
 
-  return gapDays > 0
-    ? `바로 발주해도 약 ${formatInt(gapDays)}일간 품절`
+  if (gapDays > 0) return `바로 발주해도 약 ${formatInt(gapDays)}일간 품절`;
+  return reliesOnInbound(row)
+    ? '입고 예정 재고가 제때 오면 품절 전 입고'
     : '바로 발주하면 품절 전 입고';
 }
 

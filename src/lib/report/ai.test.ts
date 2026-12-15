@@ -91,21 +91,28 @@ describe('toAiInput', () => {
   });
 
   it.each([
-    [50, 40, '바로 발주하면 품절 전 입고'],
-    [40, 40, '바로 발주하면 품절 전 입고'],
-    [0, 36, '바로 발주해도 약 36일간 품절'],
-    [9.9, 40, '바로 발주해도 약 31일간 품절'],
-    [9, 0, '바로 발주하면 품절 전 입고'],
-    [9, null, '리드타임 없음'],
-    [null, 40, '—'],
-  ] as const)('소진 예상일 %s, 리드타임 %s이면 품절 전망은 %s이다', (daysOfCover, leadTime, outlook) => {
-    const input = toAiInput({
-      ...report,
-      reorder: [{ ...report.reorder[0], days_of_cover: daysOfCover, lead_time_days: leadTime }],
-    }, []);
+    [50, 40, 810, 0, '바로 발주하면 품절 전 입고'],
+    [40, 40, 648, 0, '바로 발주하면 품절 전 입고'],
+    [43, 40, 0, 700, '입고 예정 재고가 제때 오면 품절 전 입고'],
+    [0, 36, 120, 30, '바로 발주해도 약 36일간 품절'],
+    [9.9, 40, 120, 30, '바로 발주해도 약 31일간 품절'],
+    [9, 0, 120, 30, '바로 발주하면 품절 전 입고'],
+    [9, null, 120, 30, '리드타임 없음'],
+    [null, 40, 120, 30, '—'],
+  ] as const)(
+    '소진 예상일 %s, 리드타임 %s, 가용 %i개, 입고 예정 %i개이면 품절 전망은 %s이다',
+    (daysOfCover, leadTime, available, inbound, outlook) => {
+      const input = toAiInput({
+        ...report,
+        reorder: [{
+          ...report.reorder[0], available, inbound, stock: available + inbound, daily_demand: 16.2,
+          days_of_cover: daysOfCover, lead_time_days: leadTime,
+        }],
+      }, []);
 
-    expect(input.actions[0]).toMatchObject({ kind: '발주', stockout_outlook: outlook });
-  });
+      expect(input.actions[0]).toMatchObject({ kind: '발주', stockout_outlook: outlook });
+    },
+  );
 
   it.each([
     [0, 0, '0일', '지금 품절'],

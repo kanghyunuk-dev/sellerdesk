@@ -136,6 +136,15 @@ export function stockoutGapDays({
   return Math.max(leadTime - Math.floor(daysOfCover), 0);
 }
 
+export function reliesOnInbound({
+  available,
+  inbound,
+  daily_demand: dailyDemand,
+  lead_time_days: leadTime,
+}: Pick<ReorderRow, 'available' | 'inbound' | 'daily_demand' | 'lead_time_days'>): boolean {
+  return inbound > 0 && leadTime !== null && (available === 0 || available < leadTime * dailyDemand);
+}
+
 export function findSkusMissingFromInventory(
   ds: Dataset,
   baseDate: string | null,

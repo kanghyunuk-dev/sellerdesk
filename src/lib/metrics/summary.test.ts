@@ -245,10 +245,16 @@ describe('summaryLines', () => {
   });
 
   it.each([
-    [53.57, '53일', '바로 발주하면 품절 전에 입고할 수 있습니다.'],
-    [0.5, '1일 미만', '리드타임이 40일이라 바로 발주해도 약 40일간 품절이 예상됩니다.'],
-  ])('소진 예상이 %s일인 품절 위험 SKU의 전망을 표시한다', (days_of_cover, displayDays, outlook) => {
-    expect(summaryLines({ ...report, reorder: [{ ...risk, days_of_cover }] })[1]).toBe(
+    [{ available: 5_357, stock: 5_357, daily_demand: 100, days_of_cover: 53.57 }, '53일',
+      '바로 발주하면 품절 전에 입고할 수 있습니다.'],
+    [{ available: 5, stock: 5, days_of_cover: 0.5 }, '1일 미만',
+      '리드타임이 40일이라 바로 발주해도 약 40일간 품절이 예상됩니다.'],
+    [{ available: 0, inbound: 430, stock: 430, days_of_cover: 43 }, '43일',
+      '입고 예정 재고가 제때 들어오면, 바로 발주해 그 재고가 떨어지기 전에 입고할 수 있습니다.'],
+    [{ available: 430, inbound: 0, stock: 430, days_of_cover: 43 }, '43일',
+      '바로 발주하면 품절 전에 입고할 수 있습니다.'],
+  ] as const)('재고가 %j인 품절 위험 SKU의 전망을 표시한다', (row, displayDays, outlook) => {
+    expect(summaryLines({ ...report, reorder: [{ ...risk, ...row }] })[1]).toBe(
       `품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 ${displayDays})입니다. ${outlook}`,
     );
   });

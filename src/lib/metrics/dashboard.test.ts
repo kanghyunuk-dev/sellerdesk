@@ -78,6 +78,20 @@ describe('computeDashboard', () => {
     ]);
   });
 
+  it.each([
+    [0, 700, '입고 예정 재고가 제때 들어오면, 바로 발주해 그 재고가 떨어지기 전에 입고할 수 있습니다.'],
+    [700, 0, '바로 발주하면 품절 전에 입고할 수 있습니다.'],
+  ])('샘플 OF-LAM20의 가용 재고가 %i개, 입고 예정 재고가 %i개일 때 요약에 품절 전망을 표시한다',
+    (available, inbound, outlook) => {
+      const sample = generateSample();
+      sample.inventory = sample.inventory.map((row) => (
+        row.sku === 'OF-LAM20' ? { ...row, available, inbound } : row
+      ));
+      const { summary } = computeDashboard(sample, DEFAULT_SETTINGS);
+
+      expect(summary[1]).toBe(`품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트 20매(소진 예상 43일)입니다. ${outlook}`);
+    });
+
   it('샘플에서 아마존 이익을 모르는 SKU가 있으면 결론과 요약에서 아마존 증감을 뺀다', () => {
     const sample = generateSample();
     sample.products = sample.products.map((product) => (

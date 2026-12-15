@@ -1,6 +1,6 @@
 import { formatChangeRate, formatDays, formatInt, formatKrw, formatPercent, formatWeek } from '@/lib/format';
 import type { KpiChange, Kpis, WeeklyReport } from '@/types';
-import { stockoutGapDays } from './reorder';
+import { reliesOnInbound, stockoutGapDays } from './reorder';
 import { changeRate } from './sku';
 
 export interface HeadlineParts {
@@ -89,7 +89,9 @@ export function summaryLines(report: WeeklyReport): string[] {
     if (gapDays !== null && gapDays > 0) {
       reorderLine += ` 리드타임이 ${formatDays(urgent.lead_time_days)}이라 바로 발주해도 약 ${formatInt(gapDays)}일간 품절이 예상됩니다.`;
     } else if (gapDays === 0 && urgent.status === 'risk') {
-      reorderLine += ' 바로 발주하면 품절 전에 입고할 수 있습니다.';
+      reorderLine += reliesOnInbound(urgent)
+        ? ' 입고 예정 재고가 제때 들어오면, 바로 발주해 그 재고가 떨어지기 전에 입고할 수 있습니다.'
+        : ' 바로 발주하면 품절 전에 입고할 수 있습니다.';
     }
   }
 

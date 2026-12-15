@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AmazonSale, CoupangPO, Dataset, InventorySnapshot, Product, Settings } from '@/types';
-import { computeOverdue, computeReorder, findSkusMissingFromInventory, stockoutGapDays } from './reorder';
+import { computeOverdue, computeReorder, findSkusMissingFromInventory, reliesOnInbound, stockoutGapDays } from './reorder';
 
 const baseDate = '2026-11-29';
 const sku = 'SKU-01';
@@ -274,6 +274,23 @@ describe('stockoutGapDays', () => {
   ])('소진 예상일이 %s일이고 리드타임이 %s일이면 품절 예상 일수는 %s이다', (daysOfCover, leadTime, expected) => {
     expect(stockoutGapDays({ days_of_cover: daysOfCover, lead_time_days: leadTime })).toBe(expected);
   });
+});
+
+describe('reliesOnInbound', () => {
+  it.each([
+    [0, 500, 40, true],
+    [50, 450, 40, true],
+    [399, 100, 40, true],
+    [400, 100, 40, false],
+    [500, 0, 40, false],
+    [0, 0, 40, false],
+    [0, 50, 0, true],
+    [10, 50, 0, false],
+    [0, 500, null, false],
+  ])('가용 %i개, 입고 예정 %i개, 리드타임 %s일이면 입고 예정 의존은 %s이다',
+    (available, inbound, lead_time_days, expected) => {
+      expect(reliesOnInbound({ available, inbound, daily_demand: 10, lead_time_days })).toBe(expected);
+    });
 });
 
 describe('findSkusMissingFromInventory', () => {

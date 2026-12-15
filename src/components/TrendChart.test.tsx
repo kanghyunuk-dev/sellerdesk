@@ -19,7 +19,9 @@ it('화면 읽기 프로그램용 표에 날짜 범위와 주별 매출·순이�
   render(<TrendChart points={points} />);
 
   const table = screen.getByRole('table', { name: '주별 매출·순이익' });
-  expect(table).toHaveClass('sr-only');
+  expect(table.parentElement?.tagName).toBe('DIV');
+  expect(table.parentElement).toHaveClass('sr-only');
+  expect(table).not.toHaveClass('sr-only');
   expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
     '주', '매출', '순이익',
   ]);

@@ -46,25 +46,27 @@ export function TrendChart({ points }: { points: TrendPoint[] }): JSX.Element {
           />
         </ComposedChart>
       </ResponsiveContainer>
-      <table className="sr-only">
-        <caption>주별 매출·순이익</caption>
-        <thead>
-          <tr>
-            <th scope="col">주</th>
-            <th scope="col">매출</th>
-            <th scope="col">순이익</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map(({ week_start, revenue_krw, profit_krw }) => (
-            <tr key={week_start}>
-              <td>{formatTrendWeek(week_start)}</td>
-              <td>{formatKrw(revenue_krw)}</td>
-              <td>{formatKrw(profit_krw)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>주별 매출·순이익</caption>
+          <thead>
+            <tr>
+              <th scope="col">주</th>
+              <th scope="col">매출</th>
+              <th scope="col">순이익</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {points.map(({ week_start, revenue_krw, profit_krw }) => (
+              <tr key={week_start}>
+                <td>{formatTrendWeek(week_start)}</td>
+                <td>{formatKrw(revenue_krw)}</td>
+                <td>{formatKrw(profit_krw)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

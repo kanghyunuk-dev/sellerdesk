@@ -56,7 +56,7 @@ export default function Home() {
         </>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
             <KpiCard
               label="매출"
               value={formatKrw(report.current.revenue_krw)}

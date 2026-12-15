@@ -80,7 +80,8 @@ it('좁은 화면에서 KPI는 2열, 3줄 요약과 확인 필요는 1열로 배
   const kpiGrid = screen.getByRole('heading', { name: '매출' }).closest('section')?.parentElement;
   const summaryGrid = screen.getByRole('heading', { name: '3줄 요약' }).closest('section')?.parentElement;
 
-  expect(kpiGrid).toHaveClass('grid-cols-2', 'md:grid-cols-4');
+  expect(kpiGrid).toHaveClass('grid-cols-2', 'xl:grid-cols-4');
+  expect(kpiGrid).not.toHaveClass('md:grid-cols-4');
   expect(summaryGrid).toHaveClass('grid-cols-1', 'md:grid-cols-2');
   expect(screen.getByRole('heading', { name: '확인 필요' }).closest('section')?.parentElement).toBe(summaryGrid);
 });

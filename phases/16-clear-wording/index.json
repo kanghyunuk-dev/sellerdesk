@@ -45,8 +45,8 @@
     {
       "step": 5,
       "name": "unknown-amazon-profit",
-      "status": "blocked",
-      "blocked_reason": "6단계 입고 예정 문구가 데이터 명세에 먼저 반영되어 Gemini 시스템 지시문과 다릅니다. 전체 테스트를 통과하려면 6단계 변경을 반영하거나 작업 범위를 조정해야 합니다.",
+      "status": "completed",
+      "summary": "아마존 이익을 모르는 SKU가 있으면 아마존 증감을 생략하고, Gemini 시스템 지시문을 데이터 명세와 일치시켰습니다.",
       "started_at": "2026-12-15T20:48:02+0900"
     }
   ],

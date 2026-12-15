@@ -157,7 +157,7 @@ export function computeKpis(rows: SkuRow[]): Kpis {
   let coupangRevenueKrw = 0;
   let adSpendKrw = 0;
   let profitKrw: number | null = null;
-  let amazonProfitKrw: number | null = null;
+  let amazonProfitKrw: number | null = rows.length === 0 ? null : 0;
   let revenueWithProfitKrw = 0;
 
   for (const row of rows) {
@@ -168,9 +168,9 @@ export function computeKpis(rows: SkuRow[]): Kpis {
     if (row.profit_krw !== null) {
       profitKrw = (profitKrw ?? 0) + row.profit_krw;
     }
-    if (row.amazon_profit_krw !== null) {
-      amazonProfitKrw = (amazonProfitKrw ?? 0) + row.amazon_profit_krw;
-    }
+    amazonProfitKrw = amazonProfitKrw === null || row.amazon_profit_krw === null
+      ? null
+      : amazonProfitKrw + row.amazon_profit_krw;
     revenueWithProfitKrw += revenueWithProfit(row.amazon_revenue_krw, row.amazon_profit_krw)
       + revenueWithProfit(row.coupang_revenue_krw, row.coupang_profit_krw);
   }

@@ -78,6 +78,22 @@ describe('computeDashboard', () => {
     ]);
   });
 
+  it('샘플에서 아마존 이익을 모르는 SKU가 있으면 결론과 요약에서 아마존 증감을 뺀다', () => {
+    const sample = generateSample();
+    sample.products = sample.products.map((product) => (
+      product.sku === 'OF-LAM100' ? { ...product, amazon_fba_fee_usd: null } : product
+    ));
+    const { report, summary } = computeDashboard(sample, DEFAULT_SETTINGS);
+
+    expect(report?.current.amazon_profit_krw).toBeNull();
+    expect(report?.previous?.amazon_profit_krw).toBeNull();
+    expect(report?.headline).toBe(
+      '전주 대비 매출 +23.3%, 순이익 +29.5%. 결정할 일 3건(발주 1, 광고 축소 1, 쿠팡 미납 1).',
+    );
+    expect(summary[0]).not.toContain('(아마존');
+    expect(summary[0]).toMatch(/쿠팡 매출은 입고된 주에 잡히며 4,708,800원\(전주 0원\)입니다\.$/);
+  });
+
   it('샘플의 기본 설정에서는 OF-LAM20에만 수량을 추천하고 리포트에서도 발주 1건을 센다', () => {
     const { reorder, report } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
 

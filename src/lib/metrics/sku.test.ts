@@ -272,7 +272,7 @@ describe('computeKpis', () => {
       coupang_revenue_krw: 24_000,
       ad_spend_krw: 4_200,
       profit_krw: 24_900,
-      amazon_profit_krw: 11_500,
+      amazon_profit_krw: null,
       margin: 24_900 / 52_000,
     });
   });
@@ -309,12 +309,13 @@ describe('computeKpis', () => {
       coupang_revenue_krw: 48_000,
       ad_spend_krw: 1_400,
       profit_krw: 51_200,
-      amazon_profit_krw: 24_400,
+      amazon_profit_krw: null,
       margin: 51_200 / 104_000,
     });
     expect(computeKpis(rows.filter((row) => row.sku === 'MISSING-FEE'))).toMatchObject({
       profit_krw: 13_400, amazon_profit_krw: null,
     });
+    expect(computeKpis(rows.filter((row) => row.sku !== 'MISSING-FEE')).amazon_profit_krw).toBe(24_400);
   });
 
   it('이익이 계산된 SKU에 매출 없이 광고비만 있으면 합계 마진율은 null이다', () => {

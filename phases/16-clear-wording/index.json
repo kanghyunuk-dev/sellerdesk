@@ -47,7 +47,18 @@
       "name": "unknown-amazon-profit",
       "status": "completed",
       "summary": "아마존 이익을 모르는 SKU가 있으면 아마존 증감을 생략하고, Gemini 시스템 지시문을 데이터 명세와 일치시켰습니다.",
-      "started_at": "2026-12-15T20:48:02+0900"
+      "started_at": "2026-12-15T20:48:02+0900",
+      "completed_at": "2026-12-15T20:54:19+0900"
+    },
+    {
+      "step": 6,
+      "name": "inbound-premise",
+      "status": "pending"
+    },
+    {
+      "step": 7,
+      "name": "kpi-grid-width",
+      "status": "pending"
     }
   ],
   "created_at": "2026-12-15T20:11:31+0900",

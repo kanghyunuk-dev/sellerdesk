@@ -3,7 +3,7 @@
 ## 디렉토리 구조
 ```
 src/
-├── app/                              # 페이지 / 개요, /sku SKU 성과, /inventory 재고·발주, /report 주간 리포트, /data 데이터. layout.tsx, error.tsx, global-error.tsx, globals.css
+├── app/                              # 페이지 / 개요, /sku SKU 성과, /inventory 재고·발주, /report 주간 리포트, /data 데이터. layout.tsx, error.tsx, global-error.tsx, globals.css, icon.svg(탭 아이콘)
 │   └── api/report/comment/route.ts   # 유일한 서버 API: 집계 수치 → Gemini AI 코멘트
 ├── components/                       # UI 컴포넌트: 표, KPI 카드, 용어 툴팁 등
 │   └── DataProvider.tsx              # 유일한 React 상태. useData()
@@ -44,7 +44,7 @@ src/
 - `SettlementSummaryRow { settlement_id; start; end; sales_usd; fees_usd; refund_usd; other_usd; total_usd }`
 - `ActionItem { kind: 'stockout'|'stockout_risk'|'ad_loss'|'coupang_overdue'; sku; name; detail; href }`
 - `DecisionItem { kind: 'reorder'|'ad_cut'|'overdue'; sku; name; text; href }`(리포트 ② 결정할 일과 엑셀 결정할 일 시트)
-- `Kpis { revenue_krw; amazon_revenue_krw; coupang_revenue_krw; profit_krw; margin; ad_spend_krw }`
+- `Kpis { revenue_krw; amazon_revenue_krw; coupang_revenue_krw; profit_krw; amazon_profit_krw; margin; ad_spend_krw }`
 - `KpiChange { revenue_krw; profit_krw; margin_pp; ad_spend_krw }`(전주 대비, 각 `number | null`)
 - `WeeklyReport { week; prev_week; headline; current: Kpis; previous: Kpis | null; change: KpiChange | null; reorder: ReorderRow[]; ad_loss: SkuRow[]; overdue: OverdueRow[]; sku_rows: SkuRow[]; prev_sku_rows: SkuRow[] }`(`prev_sku_rows`는 전주 SKU 표. 전주 데이터가 없으면 빈 배열)
 - `DashboardModel { base_date: string | null; week: DateRange | null; report: WeeklyReport | null; summary: string[]; trend: { week_start; revenue_krw; amazon_revenue_krw; coupang_revenue_krw; profit_krw }[]; sku_rows; settlement; reorder; overdue; actions; warnings: string[]; coverage: Record<FileKind, { rows; start; end }> }`

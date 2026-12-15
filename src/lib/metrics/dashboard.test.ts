@@ -63,6 +63,21 @@ function order(id: string, overrides: Partial<CoupangPO> = {}): CoupangPO {
 }
 
 describe('computeDashboard', () => {
+  it('샘플의 결론과 3줄 요약에 아마존 증감, 쿠팡 매출, 품절 전망을 담는다', () => {
+    const { report, summary } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
+
+    expect(report?.current.amazon_profit_krw).toBe(6_925_184);
+    expect(report?.previous?.amazon_profit_krw).toBe(7_492_764);
+    expect(report?.headline).toBe(
+      '전주 대비 매출 +23.3%(아마존 −0.1%), 순이익 +26.4%(아마존 −7.6%). 결정할 일 3건(발주 1, 광고 축소 1, 쿠팡 미납 1).',
+    );
+    expect(summary).toEqual([
+      '11/23~11/29 매출 24,825,330원, 순이익 9,471,584원(마진율 38.2%). 전주 대비 매출 +23.3%(아마존 −0.1%), 순이익 +26.4%(아마존 −7.6%). 쿠팡 매출은 입고된 주에 잡히며 4,708,800원(전주 0원)입니다.',
+      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트 20매(소진 예상 9일)입니다. 리드타임이 40일이라 바로 발주해도 약 31일간 품절이 예상됩니다.',
+      '광고 손실 SKU는 1개, 쿠팡 미납은 1건입니다.',
+    ]);
+  });
+
   it('샘플의 기본 설정에서는 OF-LAM20에만 수량을 추천하고 리포트에서도 발주 1건을 센다', () => {
     const { reorder, report } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
 
@@ -213,11 +228,11 @@ describe('computeDashboard', () => {
 
     expect(model.report?.current).toEqual({
       revenue_krw: 140_000, amazon_revenue_krw: 140_000, coupang_revenue_krw: 0,
-      profit_krw: 70_000, margin: 0.5, ad_spend_krw: 14_000,
+      profit_krw: 70_000, amazon_profit_krw: 70_000, margin: 0.5, ad_spend_krw: 14_000,
     });
     expect(model.report?.previous).toEqual({
       revenue_krw: 70_000, amazon_revenue_krw: 70_000, coupang_revenue_krw: 0,
-      profit_krw: 28_000, margin: 0.4, ad_spend_krw: 14_000,
+      profit_krw: 28_000, amazon_profit_krw: 28_000, margin: 0.4, ad_spend_krw: 14_000,
     });
     expect(model.report?.change).toEqual({
       revenue_krw: 1, profit_krw: 1.5, margin_pp: expect.closeTo(0.1), ad_spend_krw: 0,
@@ -319,7 +334,7 @@ describe('computeDashboard', () => {
       kind: 'stockout_risk', detail: '소진 예상 53일 < 리드타임 40일 + 안전재고 14일',
     }]);
     expect(model.summary[1]).toBe(
-      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 53일)입니다.',
+      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 53일)입니다. 바로 발주하면 품절 전에 입고할 수 있습니다.',
     );
   });
 
@@ -335,7 +350,7 @@ describe('computeDashboard', () => {
       kind: 'stockout_risk', detail: '소진 예상 1일 미만 < 리드타임 40일 + 안전재고 14일',
     }]);
     expect(model.summary[1]).toBe(
-      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 1일 미만)입니다.',
+      '품절·품절 위험 SKU는 1개입니다. 가장 급한 SKU는 코팅 시트(소진 예상 1일 미만)입니다. 리드타임이 40일이라 바로 발주해도 약 40일간 품절이 예상됩니다.',
     );
   });
 

@@ -12,11 +12,11 @@ const report: WeeklyReport = {
   headline: '결정할 일이 없습니다',
   current: {
     revenue_krw: 12_000, amazon_revenue_krw: 12_000, coupang_revenue_krw: 0,
-    profit_krw: 2_400, margin: 0.2, ad_spend_krw: 1_600,
+    profit_krw: 2_400, amazon_profit_krw: 2_400, margin: 0.2, ad_spend_krw: 1_600,
   },
   previous: {
     revenue_krw: 10_000, amazon_revenue_krw: 10_000, coupang_revenue_krw: 0,
-    profit_krw: 3_000, margin: 0.3, ad_spend_krw: 2_000,
+    profit_krw: 3_000, amazon_profit_krw: 3_000, margin: 0.3, ad_spend_krw: 2_000,
   },
   change: { revenue_krw: 0.2, profit_krw: -0.2, margin_pp: -0.1, ad_spend_krw: -0.2 },
   reorder: [],

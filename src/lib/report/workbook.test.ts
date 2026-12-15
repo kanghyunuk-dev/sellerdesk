@@ -37,8 +37,11 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
     expect(summary.getCell('A1').value).toBe('SellerDesk 주간 리포트');
     expect(summary.getCell('B2').value).toBe(`${report.week.start} ~ ${report.week.end}`);
     expect(summary.getCell('B4').value).toBe(report.headline);
+    expect(summary.getCell('B4').value).toContain('매출 +23.3%(아마존 −0.1%), 순이익 +26.4%(아마존 −7.6%)');
     expect(summary.getCell('A6').value).toBe('3줄 요약');
     expect([7, 8, 9].map((row) => summary.getCell(row, 2).value)).toEqual(summaryLines(report));
+    expect(summary.getCell('B7').value).toContain('쿠팡 매출은 입고된 주에 잡히며 4,708,800원(전주 0원)입니다.');
+    expect(summary.getCell('B8').value).toContain('리드타임이 40일이라 바로 발주해도 약 31일간 품절이 예상됩니다.');
     expect(summary.actualRowCount).toBe(7);
     expect(summary.getCell('A11').value).toBeNull();
     expect(summary.getCell('A12').value).toBeNull();

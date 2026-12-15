@@ -157,6 +157,7 @@ export function computeKpis(rows: SkuRow[]): Kpis {
   let coupangRevenueKrw = 0;
   let adSpendKrw = 0;
   let profitKrw: number | null = null;
+  let amazonProfitKrw: number | null = null;
   let revenueWithProfitKrw = 0;
 
   for (const row of rows) {
@@ -166,6 +167,9 @@ export function computeKpis(rows: SkuRow[]): Kpis {
     adSpendKrw += row.ad_spend_krw;
     if (row.profit_krw !== null) {
       profitKrw = (profitKrw ?? 0) + row.profit_krw;
+    }
+    if (row.amazon_profit_krw !== null) {
+      amazonProfitKrw = (amazonProfitKrw ?? 0) + row.amazon_profit_krw;
     }
     revenueWithProfitKrw += revenueWithProfit(row.amazon_revenue_krw, row.amazon_profit_krw)
       + revenueWithProfit(row.coupang_revenue_krw, row.coupang_profit_krw);
@@ -177,6 +181,7 @@ export function computeKpis(rows: SkuRow[]): Kpis {
     coupang_revenue_krw: coupangRevenueKrw,
     ad_spend_krw: adSpendKrw,
     profit_krw: profitKrw,
+    amazon_profit_krw: amazonProfitKrw,
     margin: divide(profitKrw, revenueWithProfitKrw),
   };
 }

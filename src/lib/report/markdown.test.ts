@@ -33,6 +33,9 @@ describe('toMarkdown', () => {
         `- 광고비 ${formatKrw(current.ad_spend_krw)} (${formatChangeArrow(change.ad_spend_krw, { invert: true })?.text})`,
       ],
     ]);
+    expect(result.split('\n')[0]).toContain('매출 +23.3%(아마존 −0.1%), 순이익 +26.4%(아마존 −7.6%)');
+    expect(result).toContain('쿠팡 매출은 입고된 주에 잡히며 4,708,800원(전주 0원)입니다.');
+    expect(result).toContain('리드타임이 40일이라 바로 발주해도 약 31일간 품절이 예상됩니다.');
     expect(result).toContain(`- 매출 ${formatKrw(current.revenue_krw)} (▲ `);
     expect(result).not.toMatch(/#|\*\*|\||\r|\n{3}/);
     expect(result.endsWith('\n')).toBe(false);

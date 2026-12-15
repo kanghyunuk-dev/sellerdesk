@@ -7,7 +7,8 @@
       "name": "ai-outlook-wording",
       "status": "completed",
       "summary": "품절 예상 일수 계산을 stockoutGapDays로 공통화하고 AI 입력·라우트 검증·Gemini 지시문에 새 품절 전망 문구를 적용했습니다.",
-      "started_at": "2026-12-15T20:11:31+0900"
+      "started_at": "2026-12-15T20:11:31+0900",
+      "completed_at": "2026-12-15T20:16:12+0900"
     },
     {
       "step": 1,

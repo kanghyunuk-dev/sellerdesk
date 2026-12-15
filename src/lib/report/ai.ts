@@ -121,7 +121,7 @@ function stockoutOutlook(row: ReorderRow): string {
 
   const needsInbound = reliesOnInbound(row);
   if (gapDays > 0) {
-    const premise = needsInbound ? '입고 예정 재고가 제때 와도' : '바로 발주해도';
+    const premise = needsInbound ? '입고 예정 재고가 제때 들어오고 바로 발주해도' : '바로 발주해도';
     return `${premise} 약 ${formatInt(gapDays)}일간 품절`;
   }
   return needsInbound

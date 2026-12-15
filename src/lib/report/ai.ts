@@ -119,8 +119,12 @@ function stockoutOutlook(row: ReorderRow): string {
   if (gapDays === null) return DASH;
   if (row.status === 'stockout' && row.lead_time_days === 0) return '지금 품절';
 
-  if (gapDays > 0) return `바로 발주해도 약 ${formatInt(gapDays)}일간 품절`;
-  return reliesOnInbound(row)
+  const needsInbound = reliesOnInbound(row);
+  if (gapDays > 0) {
+    const premise = needsInbound ? '입고 예정 재고가 제때 와도' : '바로 발주해도';
+    return `${premise} 약 ${formatInt(gapDays)}일간 품절`;
+  }
+  return needsInbound
     ? '입고 예정 재고가 제때 오면 품절 전 입고'
     : '바로 발주하면 품절 전 입고';
 }

@@ -87,7 +87,8 @@ export function summaryLines(report: WeeklyReport): string[] {
       + `가장 급한 SKU는 ${urgent.name ?? urgent.sku}(${urgency})입니다.`;
     const gapDays = stockoutGapDays(urgent);
     if (gapDays !== null && gapDays > 0) {
-      reorderLine += ` 리드타임이 ${formatDays(urgent.lead_time_days)}이라 바로 발주해도 약 ${formatInt(gapDays)}일간 품절이 예상됩니다.`;
+      const inboundPremise = reliesOnInbound(urgent) ? '입고 예정 재고가 제때 들어오고 ' : '';
+      reorderLine += ` 리드타임이 ${formatDays(urgent.lead_time_days)}이라 ${inboundPremise}바로 발주해도 약 ${formatInt(gapDays)}일간 품절이 예상됩니다.`;
     } else if (gapDays === 0 && urgent.status === 'risk') {
       reorderLine += reliesOnInbound(urgent)
         ? ' 입고 예정 재고가 제때 들어오면, 바로 발주해 그 재고가 떨어지기 전에 입고할 수 있습니다.'

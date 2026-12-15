@@ -38,7 +38,7 @@ describe('toAiInput', () => {
     expect(input.actions).toEqual([
       {
         kind: '발주', sku: 'OF-LAM20', status: '품절 위험', available: '120', inbound: '30', daily_demand: '16.2',
-        days_of_cover: '9일', lead_time: '40일', suggested_qty: '1,468', stockout_outlook: '바로 발주해도 약 31일간 품절',
+        days_of_cover: '9일', lead_time: '40일', suggested_qty: '1,468', stockout_outlook: '입고 예정 재고가 제때 와도 약 31일간 품절',
       },
       {
         kind: '광고 축소', sku: 'AR-PST48', acos: '65.0%', break_even_acos: '41.5%', ad_spend: '$467.84',
@@ -94,8 +94,9 @@ describe('toAiInput', () => {
     [50, 40, 810, 0, '바로 발주하면 품절 전 입고'],
     [40, 40, 648, 0, '바로 발주하면 품절 전 입고'],
     [43, 40, 0, 700, '입고 예정 재고가 제때 오면 품절 전 입고'],
-    [0, 36, 120, 30, '바로 발주해도 약 36일간 품절'],
-    [9.9, 40, 120, 30, '바로 발주해도 약 31일간 품절'],
+    [0, 36, 120, 30, '입고 예정 재고가 제때 와도 약 36일간 품절'],
+    [9.9, 40, 120, 30, '입고 예정 재고가 제때 와도 약 31일간 품절'],
+    [37, 40, 600, 0, '바로 발주해도 약 3일간 품절'],
     [9, 0, 120, 30, '바로 발주하면 품절 전 입고'],
     [9, null, 120, 30, '리드타임 없음'],
     [null, 40, 120, 30, '—'],
@@ -448,6 +449,13 @@ describe('withActionHeads', () => {
     ].join('\n'));
     expect(withProductNames(result, productNames(report)))
       .toContain('1. OF-LAM20(코팅 시트 20매) 1,468개 발주 — 바로 발주해도 약 31일간 품절이 예상됩니다.');
+  });
+
+  it('입고 예정 전제가 있는 이유 앞에 발주 머리를 붙인다', () => {
+    const comment = '1. 입고 예정 재고가 제때 들어오고 바로 발주해도 약 31일간 품절이 예상됩니다.';
+
+    expect(withActionHeads(comment, actions.slice(0, 1)))
+      .toBe('1. OF-LAM20 1,468개 발주 — 입고 예정 재고가 제때 들어오고 바로 발주해도 약 31일간 품절이 예상됩니다.');
   });
 
   it('추천 수량이 없으면 발주 머리에서 수량을 생략한다', () => {

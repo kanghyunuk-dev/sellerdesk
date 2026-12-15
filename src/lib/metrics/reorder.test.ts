@@ -291,6 +291,17 @@ describe('reliesOnInbound', () => {
     (available, inbound, lead_time_days, expected) => {
       expect(reliesOnInbound({ available, inbound, daily_demand: 10, lead_time_days })).toBe(expected);
     });
+
+  it.each([
+    [116, 7, 29],
+    [58, 14, 29],
+    [36, 21, 27],
+  ])('28일 수요가 %i개이고 리드타임이 %i일이면 가용 %i개가 경계다', (demand, lead_time_days, available) => {
+    const row = { available, inbound: 10, daily_demand: demand / 28, lead_time_days };
+
+    expect(reliesOnInbound(row)).toBe(false);
+    expect(reliesOnInbound({ ...row, available: available - 1 })).toBe(true);
+  });
 });
 
 describe('findSkusMissingFromInventory', () => {

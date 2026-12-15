@@ -41,7 +41,7 @@ describe('toWorkbook', { timeout: 15_000 }, () => {
     expect(summary.getCell('A6').value).toBe('3줄 요약');
     expect([7, 8, 9].map((row) => summary.getCell(row, 2).value)).toEqual(summaryLines(report));
     expect(summary.getCell('B7').value).toContain('쿠팡 매출은 입고된 주에 잡히며 4,708,800원(전주 0원)입니다.');
-    expect(summary.getCell('B8').value).toContain('리드타임이 40일이라 바로 발주해도 약 31일간 품절이 예상됩니다.');
+    expect(summary.getCell('B8').value).toContain('리드타임이 40일이라 입고 예정 재고가 제때 들어오고 바로 발주해도 약 31일간 품절이 예상됩니다.');
     expect(summary.actualRowCount).toBe(7);
     expect(summary.getCell('A11').value).toBeNull();
     expect(summary.getCell('A12').value).toBeNull();

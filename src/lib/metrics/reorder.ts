@@ -142,7 +142,8 @@ export function reliesOnInbound({
   daily_demand: dailyDemand,
   lead_time_days: leadTime,
 }: Pick<ReorderRow, 'available' | 'inbound' | 'daily_demand' | 'lead_time_days'>): boolean {
-  return inbound > 0 && leadTime !== null && (available === 0 || available < leadTime * dailyDemand);
+  return inbound > 0 && leadTime !== null
+    && (available === 0 || available < Number((leadTime * dailyDemand).toFixed(9)));
 }
 
 export function findSkusMissingFromInventory(

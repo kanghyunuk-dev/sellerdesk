@@ -202,10 +202,21 @@ describe('computeReorder', () => {
     });
   });
 
-  it.each([105, 106])('재고 %i개에서 계산 수량이 0 이하면 MOQ가 있어도 추천하지 않는다', (available) => {
+  it.each([52, 60])('품절 위험이고 재고 %i개에서 계산 수량이 0 이하면 MOQ가 있어도 추천하지 않는다', (available) => {
     const ds = dataset({
       products: [product(sku, { moq: 500 })],
       inventory: [snapshot(sku, available)],
+      amazon_sales: [sale(sku, 28)],
+    });
+
+    expect(computeReorder(ds, baseDate, { ...settings, safety_days: 60, target_days: 7 })[0])
+      .toMatchObject({ suggested_qty: null, status: 'risk' });
+  });
+
+  it('재고 상태가 정상이면 계산식으로 양수가 나와도 발주 수량을 추천하지 않는다', () => {
+    const ds = dataset({
+      products: [product(sku)],
+      inventory: [snapshot(sku, 70)],
       amazon_sales: [sale(sku, 28)],
     });
 

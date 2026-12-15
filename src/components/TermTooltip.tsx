@@ -25,7 +25,7 @@ export const TERM_TIPS: Record<TermKey, string> = {
   daily_demand: '기준일까지 28일 동안의 아마존 판매 수량 + 쿠팡 입고 수량 ÷ 28',
   days_of_cover: '재고(가용 + 입고 예정) ÷ 일평균 수요',
   threshold_days: '리드타임 + 안전재고 일수. 소진 예상일이 이보다 짧으면 품절 위험입니다.',
-  suggested_qty: 'max(일평균 수요 × (리드타임 + 목표 보유일) − 재고, MOQ)',
+  suggested_qty: 'max(일평균 수요 × (리드타임 + 목표 보유일) − 재고, MOQ). 품절·품절 위험일 때만 계산합니다.',
 };
 
 interface TermTooltipProps {

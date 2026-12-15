@@ -63,6 +63,25 @@ function order(id: string, overrides: Partial<CoupangPO> = {}): CoupangPO {
 }
 
 describe('computeDashboard', () => {
+  it('샘플의 기본 설정에서는 OF-LAM20에만 수량을 추천하고 리포트에서도 발주 1건을 센다', () => {
+    const { reorder, report } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
+
+    expect(reorder.filter(({ suggested_qty }) => suggested_qty !== null)).toMatchObject([
+      { sku: 'OF-LAM20', status: 'risk', suggested_qty: 1_468 },
+    ]);
+    expect(reorder.find(({ sku }) => sku === 'OF-LAM100')).toMatchObject({ status: 'ok', suggested_qty: null });
+    expect(report?.reorder.map(({ sku }) => sku)).toEqual(['OF-LAM20']);
+  });
+
+  it('샘플의 안전재고를 60일로 늘리면 두 품절 위험 SKU에만 수량을 추천한다', () => {
+    const { reorder } = computeDashboard(generateSample(), { ...DEFAULT_SETTINGS, safety_days: 60 });
+
+    expect(reorder.filter(({ suggested_qty }) => suggested_qty !== null)).toMatchObject([
+      { sku: 'OF-LAM20', status: 'risk', suggested_qty: 1_468 },
+      { sku: 'OF-LAM100', status: 'risk', suggested_qty: 500, moq: 500 },
+    ]);
+  });
+
   it('샘플의 주별 추세 12개를 계산하고 마지막 주는 리포트 KPI와 일치한다', () => {
     const { report, trend } = computeDashboard(generateSample(), DEFAULT_SETTINGS);
     const { revenue_krw, amazon_revenue_krw, coupang_revenue_krw, profit_krw } = report!.current;

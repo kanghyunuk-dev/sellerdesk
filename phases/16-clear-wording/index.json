@@ -13,7 +13,9 @@
     {
       "step": 1,
       "name": "reorder-rule",
-      "status": "pending"
+      "status": "completed",
+      "summary": "품절·품절 위험 판정을 공통화해 추천 수량 계산과 재고·발주 화면, 주간 리포트에 적용하고 툴팁에 계산 조건을 표시했습니다.",
+      "started_at": "2026-12-15T20:16:12+0900"
     },
     {
       "step": 2,

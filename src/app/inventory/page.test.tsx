@@ -49,11 +49,15 @@ it('샘플의 설정, 품절 위험 SKU 1개와 쿠팡 미납 1행을 표시한�
   const settingsLink = screen.getByRole('link', { name: '데이터 화면' });
   expect(settingsLink).toHaveAttribute('href', '/data');
   expect(settingsLink.closest('p')?.textContent).toBe('안전재고 14일 · 목표 보유일 60일 기준입니다. 설정은 데이터 화면에서 바꿉니다.');
-  expect(screen.getByRole('heading', { name: '발주 추천' })).toBeInTheDocument();
+  const reorderHeading = screen.getByRole('heading', { name: '발주 추천' });
+  expect(reorderHeading).toBeInTheDocument();
+  expect(reorderHeading.nextElementSibling).toHaveTextContent(/^1$/);
   expect(screen.getByRole('heading', { name: '쿠팡 미납' })).toBeInTheDocument();
 
   const [reorderTable, overdueTable] = screen.getAllByRole('table');
   expect(within(reorderTable).getAllByText('품절 위험')).toHaveLength(1);
+  const [, reorderBody] = within(reorderTable).getAllByRole('rowgroup');
+  expect(within(reorderBody).getAllByRole('row')).toHaveLength(12);
   const [, overdueBody] = within(overdueTable).getAllByRole('rowgroup');
   expect(within(overdueBody).getAllByRole('row')).toHaveLength(1);
 });

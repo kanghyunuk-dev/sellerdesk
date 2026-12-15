@@ -3,7 +3,7 @@ import {
   formatPercent, formatShortDate, formatUsd, formatWeek,
 } from '@/lib/format';
 import { addDays } from '@/lib/metrics/period';
-import { compareText } from '@/lib/metrics/reorder';
+import { compareText, stockoutGapDays } from '@/lib/metrics/reorder';
 import { changeRate } from '@/lib/metrics/sku';
 import type { AiAction, AiInput, ReorderRow, SkuRow, TrendPoint, WeeklyReport } from '@/types';
 
@@ -113,15 +113,15 @@ function moversOf(report: WeeklyReport, previousBySku: ReadonlyMap<string, SkuRo
     });
 }
 
-function stockoutOutlook({ days_of_cover: daysOfCover, lead_time_days: leadTime, status }: ReorderRow): string {
-  if (leadTime === null) return NO_LEAD_TIME;
-  if (daysOfCover === null) return DASH;
-  if (status === 'stockout' && leadTime === 0) return '지금 품절';
+function stockoutOutlook(row: ReorderRow): string {
+  if (row.lead_time_days === null) return NO_LEAD_TIME;
+  const gapDays = stockoutGapDays(row);
+  if (gapDays === null) return DASH;
+  if (row.status === 'stockout' && row.lead_time_days === 0) return '지금 품절';
 
-  const cover = Math.floor(daysOfCover);
-  return cover < leadTime
-    ? `오늘 발주해도 약 ${formatInt(leadTime - cover)}일 품절`
-    : '오늘 발주하면 품절 전 입고';
+  return gapDays > 0
+    ? `바로 발주해도 약 ${formatInt(gapDays)}일간 품절`
+    : '바로 발주하면 품절 전 입고';
 }
 
 function adLossKrw({ ad_spend_krw: spendKrw, acos, break_even_acos: breakEvenAcos }: SkuRow): number | null {

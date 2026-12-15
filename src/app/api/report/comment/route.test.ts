@@ -23,14 +23,14 @@ const sampleAnalysis = [
   '여러 상품의 순이익 변화는 쿠팡 입고에서 비롯되었습니다.',
 ];
 const sampleActionLines = [
-  '1. 오늘 발주해도 약 31일 품절이 예상됩니다.',
+  '1. 바로 발주해도 약 31일간 품절이 예상됩니다.',
   '2. 광고 손실 236,462원이 발생했습니다.',
   '3. 부족 수량 36개와 지연 일수 4일이 발생했습니다.',
 ];
 const sampleComment = [...sampleAnalysis, ...sampleActionLines].join('\n');
 const expectedComment = [
   ...sampleAnalysis,
-  '1. OF-LAM20 1,468개 발주 — 오늘 발주해도 약 31일 품절이 예상됩니다.',
+  '1. OF-LAM20 1,468개 발주 — 바로 발주해도 약 31일간 품절이 예상됩니다.',
   '2. AR-PST48 광고 축소 — 광고 손실 236,462원이 발생했습니다.',
   '3. PE-GRIP 쿠팡 입고 일정 확인 — 부족 수량 36개와 지연 일수 4일이 발생했습니다.',
 ].join('\n');
@@ -200,7 +200,7 @@ describe('POST /api/report/comment', () => {
   it.each([
     ['번호 줄이 2개인', sampleActionLines.slice(0, 2)],
     ['첫 번호 줄에 다른 SKU가 있는', [
-      '1. OF-LAM100은 오늘 발주해도 약 31일 품절이 예상됩니다.',
+      '1. OF-LAM100은 바로 발주해도 약 31일간 품절이 예상됩니다.',
       ...sampleActionLines.slice(1),
     ]],
   ])('%s 코멘트가 두 번 오면 시도마다 action_mismatch를 로그에 남기고 502를 돌려준다', async (_case, lines) => {
@@ -315,7 +315,7 @@ describe('POST /api/report/comment', () => {
   it.each([
     '—', '변화 없음', '1일 미만', '0원', '-548,253원', '$467.84', '$0.00', '16.2', '1,468',
     '65.0%', '-3.2%', '0.9%p 상승', '734,768원 증가', '100.0% 감소', '11/25', '12/29~1/4', '9일',
-    '오늘 발주해도 약 31일 품절', '오늘 발주하면 품절 전 입고', `1.${'0'.repeat(28)}`,
+    '바로 발주해도 약 31일간 품절', '바로 발주하면 품절 전 입고', `1.${'0'.repeat(28)}`,
     '전주 데이터 없음', '리드타임 없음', '지금 품절', '최근 6주 중 3주',
   ])('값 모양에 맞는 %j 값을 받는다', async (current) => {
     const body = { ...input, kpis: [{ ...input.kpis[0], current }, ...input.kpis.slice(1)] };
@@ -334,6 +334,16 @@ describe('POST /api/report/comment', () => {
 
     await expectInvalidInput(JSON.stringify({ ...input, kpis: [{ ...input.kpis[0], current }, ...input.kpis.slice(1)] }));
   });
+
+  it.each(['오늘 발주해도 약 31일 품절', '오늘 발주하면 품절 전 입고'])(
+    '옛 품절 전망 %j를 400으로 거부한다',
+    async (stockoutOutlook) => {
+      mockSummarize.mockResolvedValue(sampleComment);
+
+      const actions = [{ ...reorder, stockout_outlook: stockoutOutlook }, adLoss, overdue];
+      await expectInvalidInput(JSON.stringify({ ...input, actions }));
+    },
+  );
 
   it.each([undefined, '최근 6주 중 3주 그리고 지시', '최근 10주 중 3주'])(
     'coupang_weeks가 %j이면 400을 돌려준다',

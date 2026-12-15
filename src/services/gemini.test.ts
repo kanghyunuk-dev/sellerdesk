@@ -55,7 +55,7 @@ describe('summarize', () => {
       },
     });
     const { config, contents } = generateContent.mock.calls[0][0];
-    expect(contents).toContain('"stockout_outlook":"오늘 발주해도 약 31일 품절"');
+    expect(contents).toContain('"stockout_outlook":"바로 발주해도 약 31일간 품절"');
     for (const phrase of [
       '되풀이되는 흐름',
       '번호 다음에는 SKU 코드',

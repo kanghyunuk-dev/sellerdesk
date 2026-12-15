@@ -121,6 +121,14 @@ export function computeReorder(ds: Dataset, baseDate: string | null, settings: S
   return rows.sort(compareReorderRows);
 }
 
+export function stockoutGapDays({
+  days_of_cover: daysOfCover,
+  lead_time_days: leadTime,
+}: Pick<ReorderRow, 'days_of_cover' | 'lead_time_days'>): number | null {
+  if (daysOfCover === null || leadTime === null) return null;
+  return Math.max(leadTime - Math.floor(daysOfCover), 0);
+}
+
 export function findSkusMissingFromInventory(
   ds: Dataset,
   baseDate: string | null,

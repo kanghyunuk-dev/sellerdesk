@@ -31,7 +31,8 @@
       "name": "refund-label-icon",
       "status": "completed",
       "summary": "순이익 문구를 환불 차감 전으로 명확히 하고 브라우저 탭 아이콘을 추가했습니다.",
-      "started_at": "2026-12-15T20:28:45+0900"
+      "started_at": "2026-12-15T20:28:45+0900",
+      "completed_at": "2026-12-15T20:32:42+0900"
     },
     {
       "step": 4,
